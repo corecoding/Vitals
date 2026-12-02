@@ -37,6 +37,14 @@ const NM = imports.gi.NM;
 // is exactly when a wake from sleep happens (times in CLOCK_MONOTONIC seconds)
 let resumeState = { sleepTotal: null, resumeTime: 0, minResume: 0, lookups: 0, lookupPending: false };
 
+// local wall clock time (GLib.DateTime) the Since Resume timer counts from
+function getResumeDateTime() {
+    if (resumeState.sleepTotal === null) return null;
+
+    let elapsed = GLib.get_monotonic_time() / 1000000 - resumeState.resumeTime;
+    return GLib.DateTime.new_now_local().add_seconds(-elapsed);
+}
+
 let GTop, hasGTop = true;
 try {
     GTop = imports.gi.GTop;

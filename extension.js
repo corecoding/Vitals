@@ -1,4 +1,4 @@
-const {Clutter, Gio, St, GObject} = imports.gi;
+const {Clutter, Gio, GLib, St, GObject} = imports.gi;
 const PanelMenu = imports.ui.panelMenu;
 const PopupMenu = imports.ui.popupMenu;
 const Main = imports.ui.main;
@@ -38,6 +38,19 @@ var VitalsMenuButton = GObject.registerClass({
                 'storage' : { 'icon': 'storage-symbolic.svg' },
                 'battery' : { 'icon': 'battery-symbolic.svg' }
         }
+
+        // optional hover tooltips for panel sensors, keyed by sensor key
+        this._hotTooltips = {
+            '_system-resume_since_resume_': () => {
+                let started = Sensors.getResumeDateTime();
+                if (!started) return null;
+
+                let today = started.format('%F') == GLib.DateTime.new_now_local().format('%F');
+                return _('Since %s').format(started.format(today ? '%H:%M' : '%-d.%m %H:%M'));
+            }
+        };
+        this._tooltip = null;
+        this._tooltipHideId = 0;
 
         this._warnings = [];
         this._sensorMenuItems = {};
@@ -165,6 +178,9 @@ var VitalsMenuButton = GObject.registerClass({
         // query sensors on menu open
         this._menuStateChangeId = this.menu.connect('open-state-changed', (self, isMenuOpen) => {
             if (isMenuOpen) {
+                // tooltip would cover the menu
+                this._hideTooltip(true);
+
                 // make sure timer fires at next full interval
                 this._updateTimeChanged();
 
@@ -254,6 +270,97 @@ var VitalsMenuButton = GObject.registerClass({
 
         // support for fixed widths #55, save label (text) width
         this._widths[key] = label.width;
+
+        if (key in this._hotTooltips)
+            this._addHotTooltip(key, icon, label);
+    }
+
+    _addHotTooltip(key, icon, label) {
+        let actors = [icon, label];
+        let update = () => {
+            let text = (actors.some(actor => actor.hover) && !this.menu.isOpen) ? this._hotTooltips[key]() : null;
+
+            if (text)
+                this._showTooltip(text, icon, label);
+            else
+                this._hideTooltip();
+        };
+
+        for (let actor of actors) {
+            actor.reactive = true;
+            actor.track_hover = true;
+            actor.connect('notify::hover', update);
+        }
+
+        label.connect('destroy', () => this._hideTooltip(true));
+    }
+
+    _showTooltip(text, icon, label) {
+        // moving between icon and label briefly leaves both, keep tooltip up
+        if (this._tooltipHideId) {
+            GLib.source_remove(this._tooltipHideId);
+            this._tooltipHideId = 0;
+        }
+
+        if (!this._tooltip) {
+            this._tooltip = new St.Label({ style_class: 'dash-label vitals-tooltip' });
+            this._tooltip.hide();
+            Main.uiGroup.add_actor(this._tooltip);
+        }
+
+        let tooltip = this._tooltip;
+        let wasVisible = tooltip.visible;
+        tooltip.text = text;
+        tooltip.show();
+
+        // center under the icon and label, inside the monitor
+        let [left] = icon.get_transformed_position();
+        let [labelX] = label.get_transformed_position();
+        let right = labelX + label.get_transformed_size()[0];
+        let [, panelY] = this.get_transformed_position();
+        let panelHeight = this.get_transformed_size()[1];
+        let monitor = Main.layoutManager.findMonitorForActor(this);
+        let [width, height] = [tooltip.width, tooltip.height];
+        let gap = 6;
+
+        let x = Math.round((left + right - width) / 2);
+        x = Math.max(monitor.x, Math.min(x, monitor.x + monitor.width - width));
+
+        let y = panelY + panelHeight + gap;
+        if (y + height > monitor.y + monitor.height)
+            y = panelY - height - gap;
+
+        tooltip.set_position(x, Math.round(y));
+
+        if (!wasVisible) {
+            tooltip.opacity = 0;
+            tooltip.ease({
+                opacity: 255,
+                duration: 150,
+                mode: Clutter.AnimationMode.EASE_OUT_QUAD
+            });
+        }
+    }
+
+    _hideTooltip(immediate = false) {
+        if (this._tooltipHideId) {
+            GLib.source_remove(this._tooltipHideId);
+            this._tooltipHideId = 0;
+        }
+
+        if (!this._tooltip || !this._tooltip.visible) return;
+
+        let hide = () => {
+            this._tooltipHideId = 0;
+            this._tooltip.remove_all_transitions();
+            this._tooltip.hide();
+            return GLib.SOURCE_REMOVE;
+        };
+
+        if (immediate)
+            hide();
+        else
+            this._tooltipHideId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 100, hide);
     }
 
     _showHideSensorsChanged(self, sensor) {
@@ -543,6 +650,16 @@ var VitalsMenuButton = GObject.registerClass({
 
     destroy() {
         this._destroyTimer();
+
+        if (this._tooltipHideId) {
+            GLib.source_remove(this._tooltipHideId);
+            this._tooltipHideId = 0;
+        }
+
+        if (this._tooltip) {
+            this._tooltip.destroy();
+            this._tooltip = null;
+        }
 
         for (let signal of Object.values(this._settingChangedSignals))
             this._settings.disconnect(signal);
