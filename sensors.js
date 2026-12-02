@@ -25,11 +25,17 @@
 */
 
 const GObject = imports.gi.GObject;
+const GLib = imports.gi.GLib;
+const Gio = imports.gi.Gio;
 const Me = imports.misc.extensionUtils.getCurrentExtension();
 const FileModule = Me.imports.helpers.file;
 const Gettext = imports.gettext.domain(Me.metadata['gettext-domain']);
 const _ = Gettext.gettext;
 const NM = imports.gi.NM;
+
+// kept at module level so it survives disable/enable on screen lock, which
+// is exactly when a wake from sleep happens (times in CLOCK_MONOTONIC seconds)
+let resumeState = { sleepTotal: null, resumeTime: 0, minResume: 0, lookups: 0, lookupPending: false };
 
 let GTop, hasGTop = true;
 try {
@@ -250,6 +256,93 @@ var Sensors = GObject.registerClass({
             if (cores > 0)
                 this._returnValue(callback, 'Process Time', upArray[0] - upArray[1] / cores, 'processor', 'uptime');
         }).catch(err => { });
+
+        // time since last wake from sleep
+        this._querySinceResume(callback);
+    }
+
+    _querySinceResume(callback) {
+        // /proc/uptime (CLOCK_BOOTTIME) keeps counting during sleep while
+        // CLOCK_MONOTONIC does not, so the difference is total time slept.
+        // Both clocks are read back to back (procfs read is instant): an async
+        // read could be delayed by a busy main loop and fake a sleep.
+        let uptime, now;
+        try {
+            let contents = GLib.file_get_contents('/proc/uptime')[1];
+            now = GLib.get_monotonic_time() / 1000000;
+            uptime = parseFloat(FileModule.convertUint8ArrayToString(contents).split(' ')[0]);
+        } catch (e) {
+            return;
+        }
+
+        let sleepTotal = Math.max(0, uptime - now);
+        let report = () => {
+            let elapsed = GLib.get_monotonic_time() / 1000000 - resumeState.resumeTime;
+            this._returnValue(callback, 'Since Resume', Math.max(0, elapsed), 'system-resume', 'uptime');
+        };
+
+        // first check since gnome-shell started, or a new sleep happened
+        if (resumeState.sleepTotal === null || sleepTotal - resumeState.sleepTotal >= 2) {
+            resumeState.sleepTotal = sleepTotal;
+            resumeState.minResume = resumeState.resumeTime;
+
+            if (sleepTotal < 2) {
+                // never slept since boot, count from boot
+                resumeState.resumeTime = 0;
+                resumeState.lookups = 0;
+            } else {
+                // fallback: the wake was just noticed (e.g. on unlock),
+                // refined below with the exact time from systemd
+                resumeState.resumeTime = now;
+                resumeState.lookups = 3;
+            }
+        }
+
+        // systemd stops sleep.target right after waking up, use that exact time
+        if (resumeState.lookups > 0 && !resumeState.lookupPending) {
+            resumeState.lookups--;
+            resumeState.lookupPending = true;
+
+            this._lastResumeFromSystemd().then(resumed => {
+                if (resumed > resumeState.minResume && resumed <= now) {
+                    resumeState.resumeTime = resumed;
+                    resumeState.lookups = 0;
+                    report();
+                } else {
+                    log('Vitals: ignoring sleep.target wake time ' + resumed + ' (now ' + now + ', previous ' + resumeState.minResume + ')');
+                }
+            }).catch(err => {
+                log('Vitals: cannot read wake time from systemd: ' + err);
+            }).finally(() => {
+                resumeState.lookupPending = false;
+            });
+        }
+
+        report();
+    }
+
+    _lastResumeFromSystemd() {
+        return new Promise((resolve, reject) => {
+            Gio.DBus.system.call(
+                'org.freedesktop.systemd1',
+                '/org/freedesktop/systemd1/unit/sleep_2etarget',
+                'org.freedesktop.DBus.Properties',
+                'Get',
+                new GLib.Variant('(ss)', ['org.freedesktop.systemd1.Unit', 'InactiveEnterTimestampMonotonic']),
+                new GLib.VariantType('(v)'),
+                Gio.DBusCallFlags.NONE,
+                -1,
+                null,
+                (connection, res) => {
+                    try {
+                        let reply = connection.call_finish(res);
+                        // microseconds of CLOCK_MONOTONIC, 0 when unknown
+                        resolve(reply.recursiveUnpack()[0] / 1000000);
+                    } catch (e) {
+                        reject(e.message);
+                    }
+                });
+        });
     }
 
     _queryNetwork(callback, dwell) {
