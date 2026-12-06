@@ -658,7 +658,9 @@ var VitalsMenuButton = GObject.registerClass({
         this._newGpuDetected = false;
     }
 
-    destroy() {
+    // teardown runs from the 'destroy' signal: at shutdown the shell disposes the panel
+    // without calling disable(), which skips a destroy() override but still emits the signal
+    _onDestroy() {
         this._destroyTimer();
         this._settings.disconnectObject(this);
         this.menu.disconnectObject(this);
@@ -672,7 +674,7 @@ var VitalsMenuButton = GObject.registerClass({
         this._hotItems = {};
         this._sensorMenuItems = {};
 
-        super.destroy();
+        super._onDestroy();
     }
 });
 
