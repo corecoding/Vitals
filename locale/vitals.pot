@@ -1,12 +1,13 @@
+#
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: \n"
-"POT-Creation-Date: 2023-10-22 21:04+0200\n"
+"Project-Id-Version: Vitals GNOME Shell extension\n"
+"POT-Creation-Date: 2026-12-06 18:10+0100\n"
 "PO-Revision-Date: \n"
 "Last-Translator: Chris Monahan <cmonahan@corecoding.com>\n"
 "Language-Team: \n"
-"Language: en\n"
+"Language: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -20,8 +21,7 @@ msgstr ""
 "X-Poedit-SearchPath-2: prefs.js\n"
 "X-Poedit-SearchPath-3: menuItem.js\n"
 "X-Poedit-SearchPath-4: extension.js\n"
-"X-Poedit-SearchPath-5: schemas/org.gnome.shell.extensions."
-"vitals.gschema.xml\n"
+"X-Poedit-SearchPath-5: schemas/org.gnome.shell.extensions.vitals.gschema.xml\n"
 "X-Poedit-SearchPath-6: prefs.ui\n"
 
 #: extension.js:109
@@ -44,8 +44,7 @@ msgstr ""
 msgid "Preferences"
 msgstr ""
 
-#: prefs.ui:42
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:81
+#: prefs.ui:42 schemas/org.gnome.shell.extensions.vitals.gschema.xml:81
 msgid "Include public IP address"
 msgstr ""
 
@@ -65,13 +64,11 @@ msgstr ""
 msgid "General"
 msgstr ""
 
-#: prefs.ui:149
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:11
+#: prefs.ui:149 schemas/org.gnome.shell.extensions.vitals.gschema.xml:11
 msgid "Seconds between updates"
 msgstr ""
 
-#: prefs.ui:184
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:16
+#: prefs.ui:184 schemas/org.gnome.shell.extensions.vitals.gschema.xml:16
 msgid "Position in panel"
 msgstr ""
 
@@ -95,18 +92,15 @@ msgstr ""
 msgid "Far Right"
 msgstr ""
 
-#: prefs.ui:220
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:21
+#: prefs.ui:220 schemas/org.gnome.shell.extensions.vitals.gschema.xml:21
 msgid "Use higher precision"
 msgstr ""
 
-#: prefs.ui:247
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:26
+#: prefs.ui:247 schemas/org.gnome.shell.extensions.vitals.gschema.xml:26
 msgid "Alphabetize sensors"
 msgstr ""
 
-#: prefs.ui:274
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:31
+#: prefs.ui:274 schemas/org.gnome.shell.extensions.vitals.gschema.xml:31
 msgid "Hide zero values"
 msgstr ""
 
@@ -114,8 +108,7 @@ msgstr ""
 msgid "Use fixed widths"
 msgstr ""
 
-#: prefs.ui:328
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:171
+#: prefs.ui:328 schemas/org.gnome.shell.extensions.vitals.gschema.xml:171
 msgid "Hide icons in top bar"
 msgstr ""
 
@@ -129,58 +122,50 @@ msgstr ""
 
 #: prefs.ui:394
 msgid ""
-"Feature requests or bugs? Please visit <a href=\"https://github."
-"com/corecoding/Vitals/issues\">GitHub</a>. No warranty, "
-"expressed or implied. <a href=\"https://corecoding.com/donate."
-"php\">Donate</a> if you found this useful."
+"Feature requests or bugs? Please visit <a "
+"href=\"https://github.com/corecoding/Vitals/issues\">GitHub</a>. No "
+"warranty, expressed or implied. <a "
+"href=\"https://corecoding.com/donate.php\">Donate</a> if you found this "
+"useful."
 msgstr ""
 
 #: prefs.ui:421
 msgid "Sensors"
 msgstr ""
 
-#: prefs.ui:449
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:36
+#: prefs.ui:449 schemas/org.gnome.shell.extensions.vitals.gschema.xml:36
 msgid "Monitor temperature"
 msgstr ""
 
-#: prefs.ui:500
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:46
+#: prefs.ui:500 schemas/org.gnome.shell.extensions.vitals.gschema.xml:46
 msgid "Monitor voltage"
 msgstr ""
 
-#: prefs.ui:528
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:51
+#: prefs.ui:528 schemas/org.gnome.shell.extensions.vitals.gschema.xml:51
 msgid "Monitor fan"
 msgstr ""
 
-#: prefs.ui:556
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:56
+#: prefs.ui:556 schemas/org.gnome.shell.extensions.vitals.gschema.xml:56
 msgid "Monitor memory"
 msgstr ""
 
-#: prefs.ui:607
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:61
+#: prefs.ui:607 schemas/org.gnome.shell.extensions.vitals.gschema.xml:61
 msgid "Monitor processor"
 msgstr ""
 
-#: prefs.ui:658
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:66
+#: prefs.ui:658 schemas/org.gnome.shell.extensions.vitals.gschema.xml:66
 msgid "Monitor system"
 msgstr ""
 
-#: prefs.ui:709
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:76
+#: prefs.ui:709 schemas/org.gnome.shell.extensions.vitals.gschema.xml:76
 msgid "Monitor network"
 msgstr ""
 
-#: prefs.ui:760
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:71
+#: prefs.ui:760 schemas/org.gnome.shell.extensions.vitals.gschema.xml:71
 msgid "Monitor storage"
 msgstr ""
 
-#: prefs.ui:811
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:96
+#: prefs.ui:811 schemas/org.gnome.shell.extensions.vitals.gschema.xml:96
 msgid "Monitor battery"
 msgstr ""
 
@@ -236,28 +221,23 @@ msgstr ""
 msgid "Calculate Combined Values"
 msgstr ""
 
-#: prefs.ui:1277
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:141
+#: prefs.ui:1277 schemas/org.gnome.shell.extensions.vitals.gschema.xml:141
 msgid "Include BAT0"
 msgstr ""
 
-#: prefs.ui:1307
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:146
+#: prefs.ui:1307 schemas/org.gnome.shell.extensions.vitals.gschema.xml:146
 msgid "Include BAT1"
 msgstr ""
 
-#: prefs.ui:1337
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:151
+#: prefs.ui:1337 schemas/org.gnome.shell.extensions.vitals.gschema.xml:151
 msgid "Include BAT2"
 msgstr ""
 
-#: prefs.ui:1367
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:156
+#: prefs.ui:1367 schemas/org.gnome.shell.extensions.vitals.gschema.xml:156
 msgid "Include CMB0"
 msgstr ""
 
-#: prefs.ui:1397
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:161
+#: prefs.ui:1397 schemas/org.gnome.shell.extensions.vitals.gschema.xml:161
 msgid "Include macsmc-battery"
 msgstr ""
 
@@ -307,8 +287,8 @@ msgstr ""
 
 #: schemas/org.gnome.shell.extensions.vitals.gschema.xml:42
 msgid ""
-"The unit ('centigrade' or 'fahrenheit') the extension should "
-"display the temperature in"
+"The unit ('centigrade' or 'fahrenheit') the extension should display the "
+"temperature in"
 msgstr ""
 
 #: schemas/org.gnome.shell.extensions.vitals.gschema.xml:47
@@ -464,9 +444,7 @@ msgid "Make the menu centered"
 msgstr ""
 
 #: schemas/org.gnome.shell.extensions.vitals.gschema.xml:177
-msgid ""
-"Center the menu to the icon regardless of the position in the "
-"panel"
+msgid "Center the menu to the icon regardless of the position in the panel"
 msgstr ""
 
 #: schemas/org.gnome.shell.extensions.vitals.gschema.xml:181
@@ -694,7 +672,6 @@ msgstr ""
 msgid "Kernel"
 msgstr ""
 
-
 #: prefs.js:98
 msgid "Temperature"
 msgstr ""
@@ -749,4 +726,194 @@ msgstr ""
 
 #: sensors.js:759
 msgid "Fan"
+msgstr ""
+
+#: prefs.js:384
+msgid "%s and above"
+msgstr ""
+
+#: prefs.js:533
+msgid "All sensors"
+msgstr ""
+
+#: prefs.js:541
+msgid "%s (unavailable)"
+msgstr ""
+
+#: prefs.js:569 prefs.js:781
+msgid "Threshold Colors"
+msgstr ""
+
+#: prefs.js:593
+msgid "All sensors colors"
+msgstr ""
+
+#: prefs.js:597
+msgid "%s colors"
+msgstr ""
+
+#: prefs.js:598
+msgid "%s colors (unavailable)"
+msgstr ""
+
+#: prefs.js:629
+msgid "Color applies at this value and up to the next breakpoint"
+msgstr ""
+
+#: prefs.js:635
+msgid "Band color"
+msgstr ""
+
+#: prefs.js:640
+msgid "Remove breakpoint"
+msgstr ""
+
+#: prefs.js:706
+msgid "Add breakpoint"
+msgstr ""
+
+#: prefs.js:716
+msgid "Remove color scale"
+msgstr ""
+
+#: prefs.js:805
+msgid "Apply a color scale to all sensors or one sensor"
+msgstr ""
+
+#: prefs.js:811
+msgid "Add"
+msgstr ""
+
+#: prefs.js:814
+msgid "Add Color Scale"
+msgstr ""
+
+#: prefs.ui:15 prefs.ui:546 prefs.js:847 extension.js:22 extension.js:23
+#: extension.js:24 extension.js:674 extension.js:676
+msgid "Vitals"
+msgstr ""
+
+#: prefs.ui:354 prefs.ui:981 prefs.ui:984 prefs.ui:992 prefs.ui:1003
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:170
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:171
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:175
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:176
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:215
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:216 sensors.js:653
+#: sensors.js:723 sensors.js:1198 sensors.js:1221
+msgid "GPU"
+msgstr ""
+
+#: prefs.ui:413
+msgid "Behavior"
+msgstr ""
+
+#: prefs.ui:468
+msgid "Appearance"
+msgstr ""
+
+#: prefs.ui:528 schemas/org.gnome.shell.extensions.vitals.gschema.xml:180
+msgid "Icon style"
+msgstr ""
+
+#: prefs.ui:534
+msgid "Original"
+msgstr ""
+
+#: prefs.ui:535 prefs.js:930 sensors.js:11 values.js:11
+msgid "GNOME"
+msgstr ""
+
+#: prefs.ui:701
+msgid "Show individual cores"
+msgstr ""
+
+#: prefs.ui:723 schemas/org.gnome.shell.extensions.vitals.gschema.xml:165
+msgid "Read live frequency from cpufreq"
+msgstr ""
+
+#: prefs.ui:807
+msgid "Update in minutes"
+msgstr ""
+
+#: prefs.ui:823 schemas/org.gnome.shell.extensions.vitals.gschema.xml:95
+msgid "Public IP provider"
+msgstr ""
+
+#: prefs.ui:829 schemas/org.gnome.shell.extensions.vitals.gschema.xml:96
+msgid "Core Coding"
+msgstr ""
+
+#: prefs.ui:830 schemas/org.gnome.shell.extensions.vitals.gschema.xml:96
+#: sensors.js:103
+msgid "MyIP.com"
+msgstr ""
+
+#: prefs.ui:831 schemas/org.gnome.shell.extensions.vitals.gschema.xml:96
+#: prefs.js:235 sensors.js:93
+msgid "ipify"
+msgstr ""
+
+#: prefs.ui:839 schemas/org.gnome.shell.extensions.vitals.gschema.xml:91
+msgid "Show country flag"
+msgstr ""
+
+#: prefs.ui:865
+msgid "Speed Unit"
+msgstr ""
+
+#: prefs.ui:871 schemas/org.gnome.shell.extensions.vitals.gschema.xml:106
+msgid "Auto"
+msgstr ""
+
+#: prefs.ui:872
+msgid "Kbps / KiB/s"
+msgstr ""
+
+#: prefs.ui:873
+msgid "Mbps / MiB/s"
+msgstr ""
+
+#: prefs.ui:958
+msgid "Display Battery"
+msgstr ""
+
+#: prefs.ui:964 sensors.js:447
+msgid "BAT0"
+msgstr ""
+
+#: prefs.ui:965 sensors.js:448
+msgid "BAT1"
+msgstr ""
+
+#: prefs.ui:966 sensors.js:449
+msgid "BAT2"
+msgstr ""
+
+#: prefs.ui:967 sensors.js:446 sensors.js:450 sensors.js:458
+msgid "BATT"
+msgstr ""
+
+#: prefs.ui:968 sensors.js:451
+msgid "CMB0"
+msgstr ""
+
+#: prefs.ui:969 sensors.js:452
+msgid "CMB1"
+msgstr ""
+
+#: prefs.ui:970 sensors.js:453
+msgid "CMB2"
+msgstr ""
+
+#: prefs.ui:971 sensors.js:454
+msgid "macsmc-battery"
+msgstr ""
+
+#: prefs.ui:992 schemas/org.gnome.shell.extensions.vitals.gschema.xml:170
+msgid "Monitor GPU"
+msgstr ""
+
+#: prefs.ui:1003
+msgid "Include static GPU info"
 msgstr ""

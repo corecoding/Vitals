@@ -1,0 +1,912 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Vitals\n"
+"Report-Msgid-Bugs-To: https://github.com/corecoding/Vitals/issues\n"
+"POT-Creation-Date: 2026-12-06 18:10+0100\n"
+"PO-Revision-Date: 2026-12-06 18:10+0100\n"
+"Last-Translator: Swedish translation team\n"
+"Language-Team: Swedish\n"
+"Language: sv\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: extension.js:109
+msgid "Batteries"
+msgstr "Batterier"
+
+#: extension.js:133
+msgid "No Data"
+msgstr "Inga data"
+
+#: extension.js:159
+msgid "Refresh"
+msgstr "Uppdatera"
+
+#: extension.js:174
+msgid "System Monitor"
+msgstr "Systemövervakare"
+
+#: extension.js:182 prefs.js:106
+msgid "Preferences"
+msgstr "Inställningar"
+
+#: prefs.ui:42 schemas/org.gnome.shell.extensions.vitals.gschema.xml:81
+msgid "Include public IP address"
+msgstr "Visa offentlig IP-adress"
+
+#: prefs.ui:70
+msgid "Format"
+msgstr "Format"
+
+#: prefs.ui:78
+msgid "Bytes"
+msgstr "Byte"
+
+#: prefs.ui:79
+msgid "Bits"
+msgstr "Bitar"
+
+#: prefs.ui:121
+msgid "General"
+msgstr "Allmänt"
+
+#: prefs.ui:149 schemas/org.gnome.shell.extensions.vitals.gschema.xml:11
+msgid "Seconds between updates"
+msgstr "Sekunder mellan uppdateringar"
+
+#: prefs.ui:184 schemas/org.gnome.shell.extensions.vitals.gschema.xml:16
+msgid "Position in panel"
+msgstr "Placering på panelen"
+
+#: prefs.ui:193
+msgid "Left"
+msgstr "Vänster"
+
+#: prefs.ui:194
+msgid "Center"
+msgstr "Mitten"
+
+#: prefs.ui:195
+msgid "Right"
+msgstr "Höger"
+
+#: prefs.ui:196
+msgid "Far Left"
+msgstr "Längst till vänster"
+
+#: prefs.ui:197
+msgid "Far Right"
+msgstr "Längst till höger"
+
+#: prefs.ui:220 schemas/org.gnome.shell.extensions.vitals.gschema.xml:21
+msgid "Use higher precision"
+msgstr "Använd högre precision"
+
+#: prefs.ui:247 schemas/org.gnome.shell.extensions.vitals.gschema.xml:26
+msgid "Alphabetize sensors"
+msgstr "Sortera sensorer i bokstavsordning"
+
+#: prefs.ui:274 schemas/org.gnome.shell.extensions.vitals.gschema.xml:31
+msgid "Hide zero values"
+msgstr "Dölj nollvärden"
+
+#: prefs.ui:301
+msgid "Use fixed widths"
+msgstr "Använd fasta bredder"
+
+#: prefs.ui:328 schemas/org.gnome.shell.extensions.vitals.gschema.xml:171
+msgid "Hide icons in top bar"
+msgstr "Dölj ikoner i systemraden"
+
+#: prefs.ui:355
+msgid "Menu always centered"
+msgstr "Centrera alltid menyn"
+
+#: prefs.ui:379
+msgid "About"
+msgstr "Om"
+
+#: prefs.ui:394
+msgid ""
+"Feature requests or bugs? Please visit <a href=\"https://github.com/"
+"corecoding/Vitals/issues\">GitHub</a>. No warranty, expressed or implied. <a "
+"href=\"https://corecoding.com/donate.php\">Donate</a> if you found this "
+"useful."
+msgstr ""
+"Har du önskemål eller hittat ett fel? Besök <a href=\"https://github.com/"
+"corecoding/Vitals/issues\">GitHub</a>. Ingen uttrycklig eller underförstådd "
+"garanti. <a href=\"https://corecoding.com/donate.php\">Donera</a> gärna om "
+"du har nytta av tillägget."
+
+#: prefs.ui:421
+msgid "Sensors"
+msgstr "Sensorer"
+
+#: prefs.ui:449 schemas/org.gnome.shell.extensions.vitals.gschema.xml:36
+msgid "Monitor temperature"
+msgstr "Övervaka temperatur"
+
+#: prefs.ui:500 schemas/org.gnome.shell.extensions.vitals.gschema.xml:46
+msgid "Monitor voltage"
+msgstr "Övervaka spänning"
+
+#: prefs.ui:528 schemas/org.gnome.shell.extensions.vitals.gschema.xml:51
+msgid "Monitor fan"
+msgstr "Övervaka fläkt"
+
+#: prefs.ui:556 schemas/org.gnome.shell.extensions.vitals.gschema.xml:56
+msgid "Monitor memory"
+msgstr "Övervaka minne"
+
+#: prefs.ui:607 schemas/org.gnome.shell.extensions.vitals.gschema.xml:61
+msgid "Monitor processor"
+msgstr "Övervaka processor"
+
+#: prefs.ui:658 schemas/org.gnome.shell.extensions.vitals.gschema.xml:66
+msgid "Monitor system"
+msgstr "Övervaka system"
+
+#: prefs.ui:709 schemas/org.gnome.shell.extensions.vitals.gschema.xml:76
+msgid "Monitor network"
+msgstr "Övervaka nätverk"
+
+#: prefs.ui:760 schemas/org.gnome.shell.extensions.vitals.gschema.xml:71
+msgid "Monitor storage"
+msgstr "Övervaka lagring"
+
+#: prefs.ui:811 schemas/org.gnome.shell.extensions.vitals.gschema.xml:96
+msgid "Monitor battery"
+msgstr "Övervaka batteri"
+
+#: prefs.ui:890
+msgid "Path"
+msgstr "Sökväg"
+
+#: prefs.ui:922 prefs.ui:1031
+msgid "Measurement"
+msgstr "Måttenhet"
+
+#: prefs.ui:930 prefs.ui:1039
+msgid "Binary"
+msgstr "Binär"
+
+#: prefs.ui:931 prefs.ui:1040
+msgid "Decimal"
+msgstr "Decimal"
+
+#: prefs.ui:976
+msgid "Unit"
+msgstr "Enhet"
+
+#: prefs.ui:985
+msgid "°C"
+msgstr "°C"
+
+#: prefs.ui:986
+msgid "°F"
+msgstr "°F"
+
+#: prefs.ui:1086
+msgid "Monitor BAT0"
+msgstr "Övervaka BAT0"
+
+#: prefs.ui:1116
+msgid "Monitor BAT1"
+msgstr "Övervaka BAT1"
+
+#: prefs.ui:1146
+msgid "Monitor BAT2"
+msgstr "Övervaka BAT2"
+
+#: prefs.ui:1176
+msgid "Monitor CMB0"
+msgstr "Övervaka CMB0"
+
+#: prefs.ui:1206
+msgid "Monitor macsmc-battery"
+msgstr "Övervaka macsmc-battery"
+
+#: prefs.ui:1247
+msgid "Calculate Combined Values"
+msgstr "Beräkna sammanlagda värden"
+
+#: prefs.ui:1277 schemas/org.gnome.shell.extensions.vitals.gschema.xml:141
+msgid "Include BAT0"
+msgstr "Ta med BAT0"
+
+#: prefs.ui:1307 schemas/org.gnome.shell.extensions.vitals.gschema.xml:146
+msgid "Include BAT1"
+msgstr "Ta med BAT1"
+
+#: prefs.ui:1337 schemas/org.gnome.shell.extensions.vitals.gschema.xml:151
+msgid "Include BAT2"
+msgstr "Ta med BAT2"
+
+#: prefs.ui:1367 schemas/org.gnome.shell.extensions.vitals.gschema.xml:156
+msgid "Include CMB0"
+msgstr "Ta med CMB0"
+
+#: prefs.ui:1397 schemas/org.gnome.shell.extensions.vitals.gschema.xml:161
+msgid "Include macsmc-battery"
+msgstr "Ta med macsmc-battery"
+
+#: prefs.ui:1446
+msgid "Monitor command"
+msgstr "Övervakningskommando"
+
+#: prefs.ui:1498
+msgid "Include static info"
+msgstr "Ta med statisk information"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:6
+msgid "Sensors to show in panel"
+msgstr "Sensorer som visas på panelen"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:7
+msgid "List of sensors to be shown in the panel"
+msgstr "Lista över sensorer som ska visas på panelen"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:12
+msgid "Delay between sensor polling"
+msgstr "Fördröjning mellan sensoravläsningar"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:17
+msgid "Position in Panel ('left', 'center', 'right')"
+msgstr "Placering på panelen ('left', 'center', 'right')"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:22
+msgid "Show one extra digit after decimal"
+msgstr "Visa en extra decimal"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:27
+msgid "Display sensors in alphabetical order"
+msgstr "Visa sensorerna i bokstavsordning"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:32
+msgid "Hide data from sensors that are invalid"
+msgstr "Dölj data från ogiltiga sensorer"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:37
+msgid "Display temperature of various components"
+msgstr "Visa temperaturen hos olika komponenter"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:41
+msgid "Temperature unit"
+msgstr "Temperaturenhet"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:42
+msgid ""
+"The unit ('centigrade' or 'fahrenheit') the extension should display the "
+"temperature in"
+msgstr ""
+"Temperaturenhet som tillägget ska använda ('centigrade' eller 'fahrenheit')"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:47
+msgid "Display voltage of various components"
+msgstr "Visa spänningen hos olika komponenter"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:52
+msgid "Display fan rotation per minute"
+msgstr "Visa fläktens varvtal per minut"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:57
+msgid "Display memory information"
+msgstr "Visa minnesinformation"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:62
+msgid "Display processor information"
+msgstr "Visa processorinformation"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:67
+msgid "Display system information"
+msgstr "Visa systeminformation"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:72
+msgid "Display storage information"
+msgstr "Visa lagringsinformation"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:77
+msgid "Display network information"
+msgstr "Visa nätverksinformation"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:82
+msgid "Display public IP address of internet connection"
+msgstr "Visa internetanslutningens offentliga IP-adress"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:86
+msgid "Network speed format"
+msgstr "Format för nätverkshastighet"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:87
+msgid "Should speed display in bits or bytes?"
+msgstr "Ska hastigheten visas i bitar eller byte?"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:91
+msgid "Storage path"
+msgstr "Sökväg för lagring"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:92
+msgid "Storage path for monitoring"
+msgstr "Sökväg för lagring att övervaka"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:97
+msgid "Monitor battery health"
+msgstr "Övervaka batterihälsa"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:101
+msgid "Memory measurement"
+msgstr "Minnesmått"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:102
+msgid "Can use gigabyte or gibibyte for memory"
+msgstr "Välj mellan gigabyte och gibibyte för minnet"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:106
+msgid "Storage measurement"
+msgstr "Lagringsmått"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:107
+msgid "Can use gigabyte or gibibyte for storage"
+msgstr "Välj mellan gigabyte och gibibyte för lagring"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:111
+msgid "Display battery BAT0"
+msgstr "Visa batteri BAT0"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:112
+msgid "Should battery 'BAT0' be displayed?"
+msgstr "Ska batteriet 'BAT0' visas?"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:116
+msgid "Display battery BAT1"
+msgstr "Visa batteri BAT1"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:117
+msgid "Should battery 'BAT1' be displayed?"
+msgstr "Ska batteriet 'BAT1' visas?"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:121
+msgid "Display battery BAT2"
+msgstr "Visa batteri BAT2"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:122
+msgid "Should battery 'BAT2' be displayed?"
+msgstr "Ska batteriet 'BAT2' visas?"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:126
+msgid "Display battery CMB0"
+msgstr "Visa batteri CMB0"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:127
+msgid "Should battery 'CMB0' be displayed?"
+msgstr "Ska batteriet 'CMB0' visas?"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:131
+msgid "Display battery macsmc-battery"
+msgstr "Visa batteri macsmc-battery"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:132
+msgid "Should battery 'macsmc-battery' be displayed?"
+msgstr "Ska batteriet 'macsmc-battery' visas?"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:136
+msgid "Display combined battery data"
+msgstr "Visa sammanlagda batteridata"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:137
+msgid "Display combined values for selected batteries"
+msgstr "Visa sammanlagda värden för valda batterier"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:142
+msgid "Include 'BAT0' when calculating combined Battery"
+msgstr "Ta med 'BAT0' när det sammanlagda batterivärdet beräknas"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:147
+msgid "Include 'BAT1' when calculating combined Battery"
+msgstr "Ta med 'BAT1' när det sammanlagda batterivärdet beräknas"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:152
+msgid "Include 'BAT2' when calculating combined Battery"
+msgstr "Ta med 'BAT2' när det sammanlagda batterivärdet beräknas"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:157
+msgid "Include 'CMB0' when calculating combined Battery"
+msgstr "Ta med 'CMB0' när det sammanlagda batterivärdet beräknas"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:162
+msgid "Include 'macsmc-battery' when calculating combined Battery"
+msgstr "Ta med 'macsmc-battery' när det sammanlagda batterivärdet beräknas"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:166
+msgid "Use fixed widths in top bar"
+msgstr "Använd fasta bredder i systemraden"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:167
+msgid "Keep sensors in top bar from jumping around"
+msgstr "Hindra sensorerna i systemraden från att flytta sig"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:172
+msgid "Keep top bar clean by only showing sensor values"
+msgstr "Håll systemraden ren genom att bara visa sensorvärden"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:176
+msgid "Make the menu centered"
+msgstr "Centrera menyn"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:177
+msgid "Center the menu to the icon regardless of the position in the panel"
+msgstr "Centrera menyn i förhållande till ikonen oavsett placering på panelen"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:181
+msgid "System Monitor command"
+msgstr "Kommando för systemövervakaren"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:182
+msgid "The command run when system monitor button is clicked"
+msgstr "Kommandot som körs när du klickar på knappen för systemövervakaren"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:186
+msgid "Include processor static information"
+msgstr "Ta med statisk processorinformation"
+
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:187
+msgid "Display processor static information that doesn't change"
+msgstr "Visa statisk processorinformation som inte ändras"
+
+#: sensors.js:65
+msgid "Public IP"
+msgstr "Offentlig IP-adress"
+
+#: sensors.js:133 sensors.js:181
+msgid "Usage"
+msgstr "Användning"
+
+#: sensors.js:134
+msgid "memory"
+msgstr "minne"
+
+#: sensors.js:135
+msgid "Physical"
+msgstr "Fysiskt"
+
+#: sensors.js:136
+msgid "Available"
+msgstr "Tillgängligt"
+
+#: sensors.js:137
+msgid "Allocated"
+msgstr "Allokerat"
+
+#: sensors.js:138
+msgid "Cached"
+msgstr "Cachat"
+
+#: sensors.js:139 sensors.js:355
+msgid "Free"
+msgstr "Ledigt"
+
+#: sensors.js:140
+msgid "Swap"
+msgstr "Växlingsminne"
+
+#: sensors.js:248
+msgid "Average"
+msgstr "Medelvärde"
+
+#: sensors.js:180
+msgid "processor"
+msgstr "processor"
+
+#: sensors.js:183
+#, javascript-format
+msgid "Core %d"
+msgstr "Kärna %d"
+
+#: sensors.js:213 sensors.js:222
+msgid "Frequency"
+msgstr "Frekvens"
+
+#: sensors.js:231
+msgid "Open Files"
+msgstr "Öppna filer"
+
+#: sensors.js:238
+msgid "Load 1m"
+msgstr "Belastning 1 min"
+
+#: sensors.js:239
+msgid "system"
+msgstr "system"
+
+#: sensors.js:240
+msgid "Load 5m"
+msgstr "Belastning 5 min"
+
+#: sensors.js:241
+msgid "Load 15m"
+msgstr "Belastning 15 min"
+
+#: sensors.js:242
+msgid "Threads Active"
+msgstr "Aktiva trådar"
+
+#: sensors.js:243
+msgid "Threads Total"
+msgstr "Totalt antal trådar"
+
+#: sensors.js:248
+msgid "Uptime"
+msgstr "Drifttid"
+
+#: sensors.js:252
+msgid "Process Time"
+msgstr "Processtid"
+
+#: sensors.js:302
+msgid "WiFi Link Quality"
+msgstr "Wi-Fi-länkkvalitet"
+
+#: sensors.js:303
+msgid "WiFi Signal Level"
+msgstr "Wi-Fi-signalstyrka"
+
+#: sensors.js:318
+msgid "ARC Target"
+msgstr "ARC-målvärde"
+
+#: sensors.js:319
+msgid "ARC Maximum"
+msgstr "ARC-maximum"
+
+#: sensors.js:320
+msgid "ARC Current"
+msgstr "ARC-aktuellt värde"
+
+#: sensors.js:330
+msgid "Read total"
+msgstr "Totalt läst"
+
+#: sensors.js:331
+msgid "Write total"
+msgstr "Totalt skrivet"
+
+#: sensors.js:332
+msgid "Read rate"
+msgstr "Läshastighet"
+
+#: sensors.js:333
+msgid "Write rate"
+msgstr "Skrivhastighet"
+
+#: sensors.js:352
+msgid "Total"
+msgstr "Totalt"
+
+#: sensors.js:353
+msgid "Used"
+msgstr "Använt"
+
+#: sensors.js:354
+msgid "Reserved"
+msgstr "Reserverat"
+
+#: sensors.js:356
+msgid "storage"
+msgstr "lagring"
+
+#: sensors.js:393
+msgid "Label"
+msgstr "Etikett"
+
+#: sensors.js:404 sensors.js:529
+msgid "State"
+msgstr "Tillstånd"
+
+#: sensors.js:409 sensors.js:519
+msgid "Cycles"
+msgstr "Cykler"
+
+#: sensors.js:414
+msgid "Voltage"
+msgstr "Spänning"
+
+#: sensors.js:418
+msgid "Level"
+msgstr "Nivå"
+
+#: sensors.js:422 sensors.js:553
+msgid "Percentage"
+msgstr "Procent"
+
+#: sensors.js:432 sensors.js:527
+msgid "Rate"
+msgstr "Hastighet"
+
+#: sensors.js:442 sensors.js:535
+msgid "Energy (full)"
+msgstr "Energi (fulladdat)"
+
+#: sensors.js:451 sensors.js:541
+msgid "Energy (design)"
+msgstr "Energi (konstruktionsvärde)"
+
+#: sensors.js:455
+msgid "Capacity"
+msgstr "Kapacitet"
+
+#: sensors.js:464 sensors.js:547
+msgid "Energy (now)"
+msgstr "Energi (nu)"
+
+#: sensors.js:501 sensors.js:504 sensors.js:588 sensors.js:591
+msgid "Time left"
+msgstr "Återstående tid"
+
+#: sensors.js:677
+msgid "Vendor"
+msgstr "Tillverkare"
+
+#: sensors.js:678
+msgid "Bogomips"
+msgstr "Bogomips"
+
+#: sensors.js:679
+msgid "Sockets"
+msgstr "Socklar"
+
+#: sensors.js:680
+msgid "Cache"
+msgstr "Cache"
+
+#: sensors.js:685
+msgid "Kernel"
+msgstr "Kärna"
+
+#: prefs.js:98
+msgid "Temperature"
+msgstr "Temperatur"
+
+#: prefs.js:98
+msgid "Network"
+msgstr "Nätverk"
+
+#: prefs.js:98
+msgid "Storage"
+msgstr "Lagring"
+
+#: prefs.js:98
+msgid "Memory"
+msgstr "Minne"
+
+#: prefs.js:98
+msgid "Battery"
+msgstr "Batteri"
+
+#: extension.js:112
+msgid "Battery 1"
+msgstr "Batteri 1"
+
+#: extension.js:112
+msgid "Battery 2"
+msgstr "Batteri 2"
+
+#: extension.js:112
+msgid "Battery 3"
+msgstr "Batteri 3"
+
+#: extension.js:112
+msgid "Battery 4"
+msgstr "Batteri 4"
+
+#: extension.js:112
+msgid "Battery 5"
+msgstr "Batteri 5"
+
+#: extension.js:115
+msgid "Battery (hidden)"
+msgstr "Batteri (dolt)"
+
+#: prefs.js:98
+msgid "System"
+msgstr "System"
+
+#: prefs.js:98
+msgid "Processor"
+msgstr "Processor"
+
+#: sensors.js:759
+msgid "Fan"
+msgstr "Fläkt"
+
+#: prefs.js:384
+msgid "%s and above"
+msgstr "%s och högre"
+
+#: prefs.js:533
+msgid "All sensors"
+msgstr "Alla sensorer"
+
+#: prefs.js:541
+msgid "%s (unavailable)"
+msgstr "%s (otillgänglig)"
+
+#: prefs.js:569 prefs.js:781
+msgid "Threshold Colors"
+msgstr "Tröskelfärger"
+
+#: prefs.js:593
+msgid "All sensors colors"
+msgstr "Färger för alla sensorer"
+
+#: prefs.js:597
+msgid "%s colors"
+msgstr "Färger för %s"
+
+#: prefs.js:598
+msgid "%s colors (unavailable)"
+msgstr "Färger för %s (otillgänglig)"
+
+#: prefs.js:629
+msgid "Color applies at this value and up to the next breakpoint"
+msgstr "Färgen gäller från det här värdet till nästa brytpunkt"
+
+#: prefs.js:635
+msgid "Band color"
+msgstr "Intervallfärg"
+
+#: prefs.js:640
+msgid "Remove breakpoint"
+msgstr "Ta bort brytpunkt"
+
+#: prefs.js:706
+msgid "Add breakpoint"
+msgstr "Lägg till brytpunkt"
+
+#: prefs.js:716
+msgid "Remove color scale"
+msgstr "Ta bort färgskala"
+
+#: prefs.js:805
+msgid "Apply a color scale to all sensors or one sensor"
+msgstr "Använd en färgskala för alla sensorer eller en enskild sensor"
+
+#: prefs.js:811
+msgid "Add"
+msgstr "Lägg till"
+
+#: prefs.js:814
+msgid "Add Color Scale"
+msgstr "Lägg till färgskala"
+
+#: prefs.ui:15 prefs.ui:546 prefs.js:847 extension.js:22 extension.js:23
+#: extension.js:24 extension.js:674 extension.js:676
+msgid "Vitals"
+msgstr "Vitals"
+
+#: prefs.ui:354 prefs.ui:981 prefs.ui:984 prefs.ui:992 prefs.ui:1003
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:170
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:171
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:175
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:176
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:215
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:216 sensors.js:653
+#: sensors.js:723 sensors.js:1198 sensors.js:1221
+msgid "GPU"
+msgstr "GPU"
+
+#: prefs.ui:413
+msgid "Behavior"
+msgstr "Beteende"
+
+#: prefs.ui:468
+msgid "Appearance"
+msgstr "Utseende"
+
+#: prefs.ui:528 schemas/org.gnome.shell.extensions.vitals.gschema.xml:180
+msgid "Icon style"
+msgstr "Ikonstil"
+
+#: prefs.ui:534
+msgid "Original"
+msgstr "Ursprunglig"
+
+#: prefs.ui:535 prefs.js:930 sensors.js:11 values.js:11
+msgid "GNOME"
+msgstr "GNOME"
+
+#: prefs.ui:701
+msgid "Show individual cores"
+msgstr "Visa enskilda kärnor"
+
+#: prefs.ui:723 schemas/org.gnome.shell.extensions.vitals.gschema.xml:165
+msgid "Read live frequency from cpufreq"
+msgstr "Läs aktuell frekvens från cpufreq"
+
+#: prefs.ui:807
+msgid "Update in minutes"
+msgstr "Uppdateringsintervall i minuter"
+
+#: prefs.ui:823 schemas/org.gnome.shell.extensions.vitals.gschema.xml:95
+msgid "Public IP provider"
+msgstr "Leverantör av offentlig IP-adress"
+
+#: prefs.ui:829 schemas/org.gnome.shell.extensions.vitals.gschema.xml:96
+msgid "Core Coding"
+msgstr "Core Coding"
+
+#: prefs.ui:830 schemas/org.gnome.shell.extensions.vitals.gschema.xml:96
+#: sensors.js:103
+msgid "MyIP.com"
+msgstr "MyIP.com"
+
+#: prefs.ui:831 schemas/org.gnome.shell.extensions.vitals.gschema.xml:96
+#: prefs.js:235 sensors.js:93
+msgid "ipify"
+msgstr "ipify"
+
+#: prefs.ui:839 schemas/org.gnome.shell.extensions.vitals.gschema.xml:91
+msgid "Show country flag"
+msgstr "Visa landsflagga"
+
+#: prefs.ui:865
+msgid "Speed Unit"
+msgstr "Hastighetsenhet"
+
+#: prefs.ui:871 schemas/org.gnome.shell.extensions.vitals.gschema.xml:106
+msgid "Auto"
+msgstr "Automatiskt"
+
+#: prefs.ui:872
+msgid "Kbps / KiB/s"
+msgstr "Kbit/s / KiB/s"
+
+#: prefs.ui:873
+msgid "Mbps / MiB/s"
+msgstr "Mbit/s / MiB/s"
+
+#: prefs.ui:958
+msgid "Display Battery"
+msgstr "Visa batteri"
+
+#: prefs.ui:964 sensors.js:447
+msgid "BAT0"
+msgstr "BAT0"
+
+#: prefs.ui:965 sensors.js:448
+msgid "BAT1"
+msgstr "BAT1"
+
+#: prefs.ui:966 sensors.js:449
+msgid "BAT2"
+msgstr "BAT2"
+
+#: prefs.ui:967 sensors.js:446 sensors.js:450 sensors.js:458
+msgid "BATT"
+msgstr "BATT"
+
+#: prefs.ui:968 sensors.js:451
+msgid "CMB0"
+msgstr "CMB0"
+
+#: prefs.ui:969 sensors.js:452
+msgid "CMB1"
+msgstr "CMB1"
+
+#: prefs.ui:970 sensors.js:453
+msgid "CMB2"
+msgstr "CMB2"
+
+#: prefs.ui:971 sensors.js:454
+msgid "macsmc-battery"
+msgstr "macsmc-battery"
+
+#: prefs.ui:992 schemas/org.gnome.shell.extensions.vitals.gschema.xml:170
+msgid "Monitor GPU"
+msgstr "Övervaka GPU"
+
+#: prefs.ui:1003
+msgid "Include static GPU info"
+msgstr "Ta med statisk GPU-information"
