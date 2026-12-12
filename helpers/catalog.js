@@ -16,6 +16,23 @@ export const sensorCatalog = {
             'gpu' : { 'icon': 'gpu-symbolic.svg', colorFormats: ['percent'] }
         };
 
+// Default top bar text per indicator id, used when the panel indicator is set to text.
+export const defaultPanelText = {
+    'temperature': 'TEMP',
+    'voltage': 'VOLT',
+    'fan': 'FAN',
+    'memory': 'RAM',
+    'memory-swap': 'SWAP',
+    'processor': 'CPU',
+    'system': 'SYS',
+    'network': 'NET',
+    'network-rx': 'DL',
+    'network-tx': 'UL',
+    'storage': 'DISK',
+    'battery': 'BAT',
+    'gpu': 'GPU',
+};
+
 export function sensorGroupFromType(type) {
     let group = (type || '').replace(/-group$/, '');
     if (group.startsWith('gpu'))

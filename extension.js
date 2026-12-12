@@ -78,7 +78,7 @@ var VitalsMenuButton = GObject.registerClass({
             this);
 
         let settings = [ 'use-higher-precision', 'alphabetize', 'hide-zeros',
-                         'fixed-widths', 'hide-icons', 'unit', 'icon-style',
+                         'fixed-widths', 'hide-icons', 'unit', 'icon-style', 'panel-indicator', 'panel-text-labels',
                          'memory-measurement', 'include-public-ip', 'network-public-ip-interval',
                          'network-public-ip-show-flag', 'network-public-ip-provider', 'network-speed-format', 'network-speed-unit', 'storage-measurement',
                          'include-static-info', 'include-processor-cores', 'include-static-gpu-info' ];
@@ -255,16 +255,35 @@ var VitalsMenuButton = GObject.registerClass({
     }
 
     _createHotItem(key, value, gicon, style) {
-        let item = new St.BoxLayout({
-            style_class: 'vitals-panel-item',
-        });
+        let hideIcons = this._settings.get_boolean('hide-icons');
+        let indicator = this._settings.get_int('panel-indicator');
+        // 2 = text above value; Clutter.BoxLayout keeps vertical layout working on Shell 45-51
+        let stacked = key != '_default_icon_' && !hideIcons && indicator === 2;
+        let item = stacked
+            ? new St.Widget({
+                style_class: 'vitals-panel-item vitals-panel-item-stacked',
+                layout_manager: new Clutter.BoxLayout({ orientation: Clutter.Orientation.VERTICAL }),
+                y_align: Clutter.ActorAlign.CENTER
+            })
+            : new St.BoxLayout({ style_class: 'vitals-panel-item' });
         this._hotItems[key] = item;
         this._menuLayout.add_child(item);
 
-        if (!this._settings.get_boolean('hide-icons') || key == '_default_icon_') {
+        if (key == '_default_icon_' || (!hideIcons && indicator === 0)) {
             let icon = this._defaultIcon(key);
             if (gicon) icon.gicon = gicon;
             item.add_child(icon);
+        } else if (!hideIcons) {
+            let text = this._panelText(key);
+            if (text) {
+                item.add_child(new St.Label({
+                    style_class: 'vitals-panel-text',
+                    text,
+                    x_align: stacked ? Clutter.ActorAlign.CENTER : Clutter.ActorAlign.FILL,
+                    y_expand: !stacked,
+                    y_align: Clutter.ActorAlign.CENTER
+                }));
+            }
         }
 
         // don't add a label when no sensors are in the panel
@@ -276,7 +295,8 @@ var VitalsMenuButton = GObject.registerClass({
                 : 'vitals-panel-label',
             text: value ?? '',
             style: style || null,
-            y_expand: true,
+            x_align: stacked ? Clutter.ActorAlign.CENTER : Clutter.ActorAlign.FILL,
+            y_expand: !stacked,
             y_align: Clutter.ActorAlign.CENTER
         });
         // attempt to prevent ellipsizes
@@ -469,6 +489,32 @@ var VitalsMenuButton = GObject.registerClass({
                y_expand: true,
                 y_align: Clutter.ActorAlign.CENTER
         });
+    }
+
+    // indicator id for a panel key, e.g. 'processor', 'network-rx', 'memory-swap', 'gpu'
+    _panelIndicatorId(key) {
+        let split = key.replaceAll('_', ' ').trim().split(' ')[0].split('-');
+        let type = split[0].startsWith('gpu') ? 'gpu' : split[0];
+        if (type === 'network' && (split[1] === 'rx' || split[1] === 'tx'))
+            return type + '-' + split[1];
+        if (type === 'memory' && key.startsWith('_memory_swap_'))
+            return 'memory-swap';
+        return type;
+    }
+
+    _panelText(key) {
+        let custom = this._settings.get_value('panel-text-labels').deepUnpack();
+        let own = (custom[key] ?? '').trim();
+        if (own)
+            return own;
+
+        let id = this._panelIndicatorId(key);
+        let text = SensorCatalog.defaultPanelText[id] || '';
+        // number gpus when more than one is present
+        let gpu = key.match(/^_?gpu#(\d+)/);
+        if (id === 'gpu' && gpu && this._numGpus > 1)
+            text += gpu[1];
+        return text;
     }
 
     _defaultIcon(key) {

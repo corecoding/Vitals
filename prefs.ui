@@ -553,6 +553,29 @@
         </child>
         <child>
           <object class="AdwActionRow">
+            <property name="title" translatable="yes">Top bar indicator</property>
+            <property name="subtitle" translatable="yes">Show an icon or a text label with each value</property>
+            <property name="activatable-widget">panel-indicator</property>
+            <child type="suffix">
+              <object class="GtkComboBoxText" id="panel-indicator">
+                <property name="valign">center</property>
+                <items>
+                  <item translatable="yes">Icon</item>
+                  <item translatable="yes">Text</item>
+                  <item translatable="yes">Text above value</item>
+                </items>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwExpanderRow" id="panel-text-labels">
+            <property name="title" translatable="yes">Custom text labels</property>
+            <property name="subtitle" translatable="yes">Leave empty to use the default</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwActionRow" id="icon-style-row">
             <property name="title" translatable="yes">Icon style</property>
             <property name="activatable-widget">icon-style</property>
             <child type="suffix">

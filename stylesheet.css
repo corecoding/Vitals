@@ -36,3 +36,7 @@
 .vitals-button-action { -st-icon-style: symbolic; border-radius: 32px; margin: 0px; min-height: 22px; min-width: 22px; padding: 10px; font-size: 100%; }
 .vitals-button-action > StIcon { icon-size: 16px; }
 .vitals-button-box { padding: 0px; spacing: 22px; }
+.vitals-panel-text { margin-right: 4px; }
+.vitals-panel-item-stacked { spacing: 0; }
+.vitals-panel-item-stacked .vitals-panel-text { font-size: 7pt; font-weight: 500; margin: 0; }
+.vitals-panel-item-stacked .vitals-panel-label { font-size: 10pt; font-weight: 600; }
