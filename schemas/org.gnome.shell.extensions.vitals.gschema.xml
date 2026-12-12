@@ -150,6 +150,16 @@
       <summary>Hide icons in top bar</summary>
       <description>Keep top bar clean by only showing sensor values</description>
     </key>
+    <key type="i" name="panel-indicator">
+      <default>0</default>
+      <summary>Top bar indicator</summary>
+      <description>What to show next to each sensor value in the top bar. 0=Icon, 1=Text, 2=Text above value (two rows)</description>
+    </key>
+    <key name="panel-text-labels" type="a{ss}">
+      <default>{}</default>
+      <summary>Custom top bar text labels</summary>
+      <description>Text shown instead of icons when the top bar indicator is set to text, keyed by hot sensor key (e.g. _temperature_cpu_). Missing or empty entries use the built-in default for the sensor group.</description>
+    </key>
     <key type="b" name="menu-centered">
       <default>false</default>
       <summary>Make the menu centered</summary>

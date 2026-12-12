@@ -6,7 +6,7 @@ import Gdk from 'gi://Gdk';
 import Gtk from 'gi://Gtk';
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import {sensorCatalog, colorPageForSensor} from './helpers/catalog.js';
+import {sensorCatalog, colorPageForSensor, defaultPanelText} from './helpers/catalog.js';
 import {
     compareColorEntries,
     DEFAULT_THRESHOLD_RGBA,
@@ -298,6 +298,66 @@ class Settings {
         this._settings.set_strv('hot-sensors', hotSensors);
     }
 
+    // One entry per sensor shown in the top bar; empty entries fall back to the group default.
+    _bind_panel_text_labels() {
+        let expander = this.builder.get_object('panel-text-labels');
+        let iconStyleRow = this.builder.get_object('icon-style-row');
+        let syncSensitive = () => {
+            let textMode = this._settings.get_int('panel-indicator') !== 0;
+            let hidden = this._settings.get_boolean('hide-icons');
+            expander.set_sensitive(textMode && !hidden);
+            iconStyleRow.set_sensitive(!textMode && !hidden);
+        };
+        this._settings.connect('changed::panel-indicator', syncSensitive);
+        this._settings.connect('changed::hide-icons', syncSensitive);
+        syncSensitive();
+
+        let rows = [];
+        let rebuild = () => {
+            for (let row of rows)
+                expander.remove(row);
+            rows = [];
+
+            let current = this._settings.get_value('panel-text-labels').deepUnpack();
+            let hot = this._settings.get_strv('hot-sensors').filter(key => key !== '_default_icon_');
+            expander.set_subtitle(hot.length ? _('Leave empty to use the default')
+                : _('Pin sensors to the top bar to customize their labels'));
+
+            for (let key of hot) {
+                let name = labelFromSensorKey(key);
+                name = name.charAt(0).toUpperCase() + name.slice(1);
+                let row = new Adw.EntryRow({
+                    title: `${name} (${this._default_panel_text(key)})`,
+                    text: current[key] ?? '',
+                });
+                row.connect('changed', () => {
+                    let labels = this._settings.get_value('panel-text-labels').deepUnpack();
+                    let text = row.get_text().trim();
+                    if (text)
+                        labels[key] = text;
+                    else
+                        delete labels[key];
+                    this._settings.set_value('panel-text-labels', new GLib.Variant('a{ss}', labels));
+                });
+                expander.add_row(row);
+                rows.push(row);
+            }
+        };
+        this._settings.connect('changed::hot-sensors', rebuild);
+        rebuild();
+    }
+
+    // Mirrors the extension's group fallback, so the row title shows what an empty entry displays.
+    _default_panel_text(key) {
+        let split = key.replaceAll('_', ' ').trim().split(' ')[0].split('-');
+        let id = split[0].startsWith('gpu') ? 'gpu' : split[0];
+        if (id === 'network' && (split[1] === 'rx' || split[1] === 'tx'))
+            id += '-' + split[1];
+        else if (id === 'memory' && key.startsWith('_memory_swap_'))
+            id = 'memory-swap';
+        return defaultPanelText[id] ?? id;
+    }
+
     // Bind the gtk window to the schema settings
     _bind_settings() {
         let widget;
@@ -335,7 +395,7 @@ class Settings {
         sensors = [
             'position-in-panel', 'unit', 'network-speed-format', 'network-speed-unit',
             'memory-measurement', 'storage-measurement', 'battery-slot', 'icon-style',
-            'network-public-ip-provider'
+            'network-public-ip-provider', 'panel-indicator'
         ];
         for (let key in sensors) {
             let sensor = sensors[key];
@@ -351,6 +411,8 @@ class Settings {
         providerWidget.connect('changed', () => {
             this._sync_sensor_page_sensitivity('network');
         });
+
+        this._bind_panel_text_labels();
 
         let updateTime = this.builder.get_object('update-time');
         updateTime.set_value(this._settings.get_int('update-time'));
