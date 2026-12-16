@@ -51,7 +51,10 @@ export const Sensors = GObject.registerClass({
         this._last_processor = { 'core': {}, 'speed': [] };
 
         this._settingChangedSignals = [];
-        this._addSettingChangedSignal('show-gpu', this._reconfigureNvidiaSmiProcess.bind(this));
+        this._addSettingChangedSignal('show-gpu', () => {
+            this._reconfigureNvidiaSmiProcess();
+            this._discoverGpuDrm();
+        });
         this._addSettingChangedSignal('update-time', this._reconfigureNvidiaSmiProcess.bind(this));
         this._addSettingChangedSignal('network-public-ip-interval', () => {this._next_public_ip_check = 0;});
         this._addSettingChangedSignal('network-public-ip-provider', () => {this._next_public_ip_check = 0;});
@@ -904,8 +907,6 @@ export const Sensors = GObject.registerClass({
             const vendor = (this._gpu_drm_vendors[z] || '').toLowerCase();
             const cardBase = '/sys/class/drm/card' + i + '/device/';
 
-            this._returnGpuGroupHeader(callback, typeName, null);
-
             if (this._settings.get_boolean('include-static-gpu-info')) {
                 let vendorName = null;
                 switch (vendor) {
@@ -934,6 +935,8 @@ export const Sensors = GObject.registerClass({
                 new FileModule.File(cardBase + 'mem_info_vram_total').read().then(value => {
                     this._returnGpuValue(callback, 'Memory Total', parseInt(value) / unit, typeName, 'memory');
                 }).catch(err => { });
+            } else {
+                this._returnGpuGroupHeader(callback, typeName, null);
             }
         }
     }
