@@ -241,6 +241,7 @@ class Settings {
             'storage': { toggle: 'show-storage', widgets: ['storage-path', 'storage-measurement'] },
             'battery': { toggle: 'show-battery', widgets: ['battery-slot'] },
             'gpu': { toggle: 'show-gpu', widgets: ['include-static-gpu-info'] },
+            'npu': { toggle: 'show-npu', widgets: ['npu-endpoint'] },
         };
 
         for (let pageName in this._sensorPageGates) {
@@ -311,7 +312,7 @@ class Settings {
                         'network-public-ip-show-flag', 'show-battery', 'fixed-widths',
                         'hide-icons', 'menu-centered', 'include-static-info',
                         'include-processor-cores', 'use-processor-cpufreq',
-                        'show-gpu', 'include-static-gpu-info' ];
+                        'show-gpu', 'include-static-gpu-info', 'show-npu' ];
 
         for (let key in sensors) {
             let sensor = sensors[key];
@@ -362,7 +363,7 @@ class Settings {
             'value', Gio.SettingsBindFlags.DEFAULT);
 
         // process individual text entry sensor preferences
-        sensors = [ 'storage-path', 'monitor-cmd' ];
+        sensors = [ 'storage-path', 'monitor-cmd', 'npu-endpoint' ];
         for (let key in sensors) {
             let sensor = sensors[key];
 

@@ -13,7 +13,8 @@ export const sensorCatalog = {
         },
         'storage' : { 'icon': 'storage-symbolic.svg' },
         'battery' : { 'icon': 'battery-symbolic.svg', colorFormats: ['percent'] },
-            'gpu' : { 'icon': 'gpu-symbolic.svg', colorFormats: ['percent'] }
+            'gpu' : { 'icon': 'gpu-symbolic.svg', colorFormats: ['percent'] },
+            'npu' : { 'icon': 'npu-symbolic.svg', colorFormats: ['percent'] }
         };
 
 export function sensorGroupFromType(type) {
