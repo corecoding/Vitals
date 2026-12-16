@@ -938,6 +938,19 @@ export const Sensors = GObject.registerClass({
         }
     }
 
+    _queryNpu(callback) {
+        new FileModule.File(this._settings.get_string('npu-endpoint')).read().then(contents => {
+            let usage = JSON.parse(contents)['npu_percent'];
+            if (typeof usage !== 'number')
+                throw new Error('npu_percent unavailable');
+
+            this._returnValue(callback, 'npu', usage / 100, 'npu-group', 'percent');
+            this._returnValue(callback, 'Usage', usage / 100, 'npu', 'percent');
+        }).catch(err => {
+            this._returnValue(callback, 'Usage', 'disabled', 'npu', 'percent');
+        });
+    }
+
     _disableGpuLabels(callback) {
         for (let labelObj of this._nvidia_labels) {
             if (labelObj.type.includes('-group'))

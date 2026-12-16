@@ -225,5 +225,20 @@
       <summary>GPU usage color thresholds</summary>
       <description>Color rules matched against GPU utilization percentages. Entries are "threshold r g b" or "threshold r g b sensor:&lt;key&gt;". Unknown sensor keys are ignored.</description>
     </key>
+    <key type="b" name="show-npu">
+      <default>false</default>
+      <summary>Monitor NPU</summary>
+      <description>Display NPU utilization reported by a local Lemonade server</description>
+    </key>
+    <key type="s" name="npu-endpoint">
+      <default>"http://localhost:13305/api/v1/system-stats"</default>
+      <summary>Lemonade system stats URL</summary>
+      <description>Lemonade endpoint whose JSON response holds npu_percent</description>
+    </key>
+    <key name="npu-colors" type="as">
+      <default>[]</default>
+      <summary>NPU usage color thresholds</summary>
+      <description>Color rules matched against NPU utilization percentages. Entries are "threshold r g b" or "threshold r g b sensor:&lt;key&gt;". Unknown sensor keys are ignored.</description>
+    </key>
   </schema>
 </schemalist>
