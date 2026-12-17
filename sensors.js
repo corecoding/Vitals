@@ -38,6 +38,12 @@ try {
     hasGTop = false;
 };
 
+const HYBRID_LABELS = {
+    'P': 'Performance cores',
+    'E': 'Efficiency cores',
+    'LPE': 'LP efficiency cores',
+};
+
 export const Sensors = GObject.registerClass({
     GTypeName: 'Sensors',
 }, class Sensors extends GObject.Object {
@@ -49,6 +55,7 @@ export const Sensors = GObject.registerClass({
         this.resetHistory();
 
         this._last_processor = { 'core': {}, 'speed': [] };
+        this._hybridCores = this._detectHybridCores();
 
         this._settingChangedSignals = [];
         this._addSettingChangedSignal('show-gpu', this._reconfigureNvidiaSmiProcess.bind(this));
@@ -231,6 +238,9 @@ export const Sensors = GObject.registerClass({
             }
 
             let cores = Object.keys(statistics).length - 1;
+            let hybrid = this._hybridCores;
+            let groupDelta = hybrid ? { 'P': 0, 'E': 0, 'LPE': 0 } : null;
+            let groupSeeded = false;
 
             for (let cpu in statistics) {
                 let total = statistics[cpu];
@@ -244,12 +254,33 @@ export const Sensors = GObject.registerClass({
                         delta = delta / cores;
                         this._returnValue(callback, 'processor', delta / 100, 'processor-group', 'percent');
                         this._returnValue(callback, 'Usage', delta / 100, 'processor', 'percent');
-                    } else if (this._settings.get_boolean('include-processor-cores')) {
-                        this._returnValue(callback, this._gettext('Core %d').format(cpu.substr(3)), delta / 100, 'processor', 'percent');
+                    } else {
+                        let core = parseInt(cpu.substr(3));
+                        let kind = hybrid ? hybrid.types[core] : null;
+
+                        if (kind) {
+                            groupDelta[kind] += delta;
+                            groupSeeded = true;
+                        }
+
+                        if (this._settings.get_boolean('include-processor-cores')) {
+                            let label = this._gettext('Core %d').format(core);
+                            if (kind) label += ' (' + kind + ')';
+                            this._returnValue(callback, label, delta / 100, 'processor', 'percent');
+                        }
                     }
                 }
 
                 this._last_processor['core'][cpu] = total;
+            }
+
+            // hybrid Intel: average usage per core type (offline cores count as idle)
+            if (groupSeeded) {
+                for (let kind of ['P', 'E', 'LPE']) {
+                    let count = hybrid.counts[kind];
+                    if (count > 0)
+                        this._returnValue(callback, HYBRID_LABELS[kind], groupDelta[kind] / count / 100, 'processor', 'percent');
+                }
             }
 
             // per-core cpufreq: prefs override, or fallback when cpuinfo has no MHz
@@ -285,6 +316,49 @@ export const Sensors = GObject.registerClass({
         } else if (Object.values(this._last_processor['speed']).length > 0) {
             this._returnFrequencies(callback, Object.values(this._last_processor['speed']), 1000);
         }
+    }
+
+    // Intel hybrid (Alder Lake and newer) exposes cpu_core / cpu_atom PMUs.
+    // LP E-cores (Meteor/Lunar/Panther Lake low-power island) are atom cores without L3.
+    // Returns null on non-hybrid systems so Vitals behaves as before.
+    _detectHybridCores() {
+        let readList = path => {
+            try {
+                let [ok, bytes] = GLib.file_get_contents(path);
+                if (!ok) return [];
+                let text = new TextDecoder().decode(bytes).trim();
+                let cpus = [];
+                for (let part of text.split(',')) {
+                    if (!part) continue;
+                    let [a, b] = part.split('-').map(n => parseInt(n));
+                    if (isNaN(a)) continue;
+                    if (isNaN(b)) b = a;
+                    for (let i = a; i <= b; i++) cpus.push(i);
+                }
+                return cpus;
+            } catch (e) {
+                return [];
+            }
+        };
+
+        let pCores = readList('/sys/devices/cpu_core/cpus');
+        let eCores = readList('/sys/devices/cpu_atom/cpus');
+        if (!pCores.length || !eCores.length)
+            return null;
+
+        let types = {}, counts = { 'P': 0, 'E': 0, 'LPE': 0 };
+        for (let c of pCores) { types[c] = 'P'; counts.P++; }
+
+        // only split LP E-cores out if the P-cores themselves report an L3
+        let hasL3 = c => GLib.file_test('/sys/devices/system/cpu/cpu' + c + '/cache/index3', GLib.FileTest.EXISTS);
+        let canSplit = hasL3(pCores[0]);
+        for (let c of eCores) {
+            let kind = (canSplit && !hasL3(c)) ? 'LPE' : 'E';
+            types[c] = kind;
+            counts[kind]++;
+        }
+
+        return { types, counts };
     }
 
     _cpufreqPath(core, file) {
