@@ -819,13 +819,13 @@
         <child>
           <object class="AdwActionRow">
             <property name="title" translatable="yes">Monitor command</property>
+            <property name="subtitle" translatable="yes">Leave blank to detect the system monitor automatically.</property>
             <property name="activatable-widget">monitor-cmd</property>
             <child type="suffix">
               <object class="GtkEntry" id="monitor-cmd">
                 <property name="valign">center</property>
                 <property name="hexpand">True</property>
                 <property name="width-chars">24</property>
-                <property name="placeholder-text">gnome-system-monitor</property>
               </object>
             </child>
           </object>

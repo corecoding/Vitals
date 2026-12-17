@@ -36,8 +36,21 @@ msgstr ""
 msgid "Refresh"
 msgstr ""
 
-#: extension.js:174
+#: extension.js:116 extension.js:170
 msgid "System Monitor"
+msgstr ""
+
+#: extension.js:116
+msgid "No system monitor found. Set a monitor command under System in Vitals preferences."
+msgstr ""
+
+#: prefs.js:380
+#, javascript-format
+msgid "Automatic (%s)"
+msgstr ""
+
+#: prefs.js:381
+msgid "No system monitor found"
 msgstr ""
 
 #: extension.js:182 prefs.js:106
@@ -261,8 +274,12 @@ msgstr ""
 msgid "Include macsmc-battery"
 msgstr ""
 
-#: prefs.ui:1446
+#: prefs.ui:821
 msgid "Monitor command"
+msgstr ""
+
+#: prefs.ui:822
+msgid "Leave blank to detect the system monitor automatically."
 msgstr ""
 
 #: prefs.ui:1498
@@ -469,12 +486,12 @@ msgid ""
 "panel"
 msgstr ""
 
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:181
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:160
 msgid "System Monitor command"
 msgstr ""
 
-#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:182
-msgid "The command run when system monitor button is clicked"
+#: schemas/org.gnome.shell.extensions.vitals.gschema.xml:161
+msgid "Command for the System Monitor button. Leave empty to detect the system monitor automatically."
 msgstr ""
 
 #: schemas/org.gnome.shell.extensions.vitals.gschema.xml:186

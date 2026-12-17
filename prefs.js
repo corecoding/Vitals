@@ -7,6 +7,7 @@ import Gtk from 'gi://Gtk';
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 import {sensorCatalog, colorPageForSensor} from './helpers/catalog.js';
+import {findMonitorApp} from './helpers/monitor.js';
 import {
     compareColorEntries,
     DEFAULT_THRESHOLD_RGBA,
@@ -68,6 +69,7 @@ class Settings {
     }
 
     destroy() {
+        this._appMonitor.disconnect(this._appMonitorId);
         if (this._sensorDiscoveryTimeoutId) {
             GLib.source_remove(this._sensorDiscoveryTimeoutId);
             this._sensorDiscoveryTimeoutId = 0;
@@ -361,21 +363,26 @@ class Settings {
         this._settings.bind('network-public-ip-interval', this.builder.get_object('network-public-ip-interval'),
             'value', Gio.SettingsBindFlags.DEFAULT);
 
-        // process individual text entry sensor preferences
-        sensors = [ 'storage-path', 'monitor-cmd' ];
-        for (let key in sensors) {
-            let sensor = sensors[key];
+        const storage = this.builder.get_object('storage-path');
+        storage.set_text(this._settings.get_string('storage-path'));
+        storage.connect('changed', () => {
+            this._settings.set_string('storage-path', storage.get_text() || storage.get_placeholder_text());
+        });
 
-            widget = this.builder.get_object(sensor);
-            widget.set_text(this._settings.get_string(sensor));
-
-            widget.connect('changed', (widget) => {
-                let text = widget.get_text();
-                if (!text) text = widget.get_placeholder_text();
-                this._settings.set_string(sensor, text);
-            });
-        }
-
+        const monitor = this.builder.get_object('monitor-cmd');
+        this._settings.bind('monitor-cmd', monitor, 'text', Gio.SettingsBindFlags.DEFAULT);
+        const updatePlaceholder = () => {
+            if (!monitor.get_mapped())
+                return;
+            const apps = Gio.AppInfo.get_all();
+            const app = findMonitorApp(id => apps.find(info => info.get_id() === id));
+            monitor.set_placeholder_text(app
+                ? _('Automatic (%s)').format(app.get_display_name())
+                : _('No system monitor found'));
+        };
+        monitor.connect('map', updatePlaceholder);
+        this._appMonitor = Gio.AppInfoMonitor.get();
+        this._appMonitorId = this._appMonitor.connect('changed', updatePlaceholder);
     }
 
     // Runtime matching is `value >= threshold` (see values.js), so each band is
