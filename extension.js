@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
+import Shell from 'gi://Shell';
 import St from 'gi://St'
 
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
@@ -16,6 +17,7 @@ import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/ex
 import * as Values from './values.js';
 import * as MenuItem from './menuItem.js';
 import * as SensorCatalog from './helpers/catalog.js';
+import {findMonitorApp} from './helpers/monitor.js';
 
 let vitalsMenu;
 
@@ -75,6 +77,7 @@ var VitalsMenuButton = GObject.registerClass({
             'changed::update-time', this._initializeTimer.bind(this),
             'changed::position-in-panel', this._positionInPanelChanged.bind(this),
             'changed::menu-centered', this._positionInPanelChanged.bind(this),
+            'changed::monitor-cmd', this._updateSystemMonitor.bind(this),
             this);
 
         let settings = [ 'use-higher-precision', 'alphabetize', 'hide-zeros',
@@ -96,6 +99,21 @@ var VitalsMenuButton = GObject.registerClass({
     _thresholdColorsChanged() {
         this._values.resetHistory(this._numGpus);
         this._querySensors();
+    }
+
+    _updateSystemMonitor() {
+        const command = this._settings.get_string('monitor-cmd').trim();
+        this._monitorCommand = command ? command.split(' ') : null;
+        this._monitorApp = command ? null : findMonitorApp(id => Shell.AppSystem.get_default().lookup_app(id));
+    }
+
+    _openSystemMonitor() {
+        if (this._monitorCommand)
+            Util.spawn(this._monitorCommand);
+        else if (this._monitorApp)
+            this._monitorApp.activate();
+        else
+            Main.notifyError(_('System Monitor'), _('No system monitor found. Set a monitor command under System in Vitals preferences.'));
     }
 
     _initializeMenu() {
@@ -147,10 +165,12 @@ var VitalsMenuButton = GObject.registerClass({
         customButtonBox.add_child(refreshButton);
 
         // custom round monitor button
+        Shell.AppSystem.get_default().connectObject('installed-changed', this._updateSystemMonitor.bind(this), this);
+        this._updateSystemMonitor();
         let monitorButton = this._createRoundButton('org.gnome.SystemMonitor-symbolic', _('System Monitor'));
         monitorButton.connect('clicked', (self) => {
             this.menu._getTopMenu().close();
-            Util.spawn(this._settings.get_string('monitor-cmd').split(" "));
+            this._openSystemMonitor();
         });
         customButtonBox.add_child(monitorButton);
 
@@ -661,6 +681,9 @@ var VitalsMenuButton = GObject.registerClass({
     destroy() {
         this._destroyTimer();
         this._settings.disconnectObject(this);
+        Shell.AppSystem.get_default().disconnectObject(this);
+        this._monitorApp = null;
+        this._monitorCommand = null;
         this.menu.disconnectObject(this);
 
         // null before in-flight reads deliver, so the query callback no-ops
