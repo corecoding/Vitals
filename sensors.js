@@ -1067,6 +1067,8 @@ export const Sensors = GObject.registerClass({
         if (this._settings.get_boolean('show-power'))
             sensor_types['power'] = 'power';
 
+        let coreNumbersPromise = this._readCoreNumbers();
+
         // a little informal, but this code has zero I/O block
         new FileModule.File(hwbase).list().then(files => {
             for (let file of files) {
@@ -1075,8 +1077,9 @@ export const Sensors = GObject.registerClass({
                     // are we dealing with a CPU?
                     if (name == 'coretemp') {
                         // determine which processor (socket) we are dealing with
-                        new FileModule.File(hwbase + file + '/temp1_label').read().then(prefix => {
-                            this._processTempVoltFan(callback, sensor_types, prefix, hwbase + file, file);
+                        new FileModule.File(hwbase + file + '/temp1_label').read().then(async prefix => {
+                            let coreNumbers = await coreNumbersPromise;
+                            this._processTempVoltFan(callback, sensor_types, prefix, hwbase + file, file, coreNumbers);
                         }).catch(err => {
                             // this shouldn't be necessary, but just in case temp1_label doesn't exist
                             // attempt to fix #266
@@ -1103,6 +1106,32 @@ export const Sensors = GObject.registerClass({
         this._discoverNetworkIfaces(callback);
         this._discoverPowercapInstances();
         this._initFrameMonitor();
+    }
+
+    // coretemp labels use hardware core ids, which have gaps. Map "socket:core id" to the
+    // lowest logical CPU so temperatures are numbered like per-core usage.
+    _readCoreNumbers() {
+        return new FileModule.File('/proc/cpuinfo').read('\n').then(lines => {
+            let numbers = {}, cpu = null, socket = null;
+
+            for (let line of lines) {
+                let match = line.match(/^(processor|physical id|core id)\s*: (\d+)$/);
+                if (!match) continue;
+
+                let value = parseInt(match[2]);
+                if (match[1] == 'processor') {
+                    cpu = value;
+                    socket = null;
+                } else if (match[1] == 'physical id') {
+                    socket = value;
+                } else if (cpu !== null && socket !== null) {
+                    // hyper-threads share a sensor; keep the first (lowest) CPU
+                    numbers[socket + ':' + value] ??= cpu;
+                }
+            }
+
+            return numbers;
+        }).catch(() => ({}));
     }
 
     _queryStaticInfo(callback) {
@@ -1339,7 +1368,7 @@ export const Sensors = GObject.registerClass({
         }
     }
 
-    _processTempVoltFan(callback, sensor_types, name, path, file) {
+    _processTempVoltFan(callback, sensor_types, name, path, file, coreNumbers = {}) {
         let sensor_files = [ 'input', 'label' ];
 
         // grab files from directory
@@ -1382,6 +1411,12 @@ export const Sensors = GObject.registerClass({
                             // some USB bridges expose an empty drivetemp model
                             if (!label && name == 'drivetemp')
                                 throw new Error('empty drivetemp model');
+
+                            let core = label.match(/^Core (\d+)$/);
+                            let socket = name.match(/^Package id (\d+)$/);
+                            if (core && socket)
+                                label = 'Core ' + (coreNumbers[socket[1] + ':' + core[1]] ?? core[1]);
+
                             this._addTempVoltFan(callback, obj, name, label, extra, value);
                         }).catch(err => {
                             // device/model is not always present; keep the hwmon name as fallback
