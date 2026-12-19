@@ -518,6 +518,7 @@ var VitalsMenuButton = GObject.registerClass({
 
     _ucFirst(string) {
         if(string.startsWith('gpu')) return 'Graphics';
+        if(string === 'npu') return 'NPU';
         return string.charAt(0).toUpperCase() + string.slice(1);
     }
 
