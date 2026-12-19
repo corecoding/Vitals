@@ -215,7 +215,7 @@ class Settings {
         let flagWidget = this.builder.get_object('network-public-ip-show-flag');
 
         this._sensorPageGates = {
-            'temperature': { toggle: 'show-temperature', widgets: ['unit'] },
+            'temperature': { toggle: 'show-temperature', widgets: ['unit', 'include-temperature-cores'] },
             'voltage': { toggle: 'show-voltage', widgets: [] },
             'fan': { toggle: 'show-fan', widgets: [] },
             'power': { toggle: 'show-power', widgets: ['use-powercap'] },
@@ -303,7 +303,7 @@ class Settings {
         let widget;
 
         // process sensor toggles
-        let sensors = [ 'show-temperature', 'show-voltage', 'show-fan',
+        let sensors = [ 'show-temperature', 'include-temperature-cores', 'show-voltage', 'show-fan',
                         'show-power', 'use-powercap',
                         'show-memory', 'include-memory-swap', 'show-processor', 'show-system',
                         'show-network', 'show-storage', 'use-higher-precision',

@@ -86,6 +86,12 @@ var VitalsMenuButton = GObject.registerClass({
         for (let setting of settings)
             this._settings.connectObject('changed::' + setting, this._redrawMenu.bind(this), this);
 
+        // core temperatures are filtered at hwmon discovery, so a soft redraw is not enough
+        this._settings.connectObject('changed::include-temperature-cores', () => {
+            this._sensors.rediscoverHardwareMonitors();
+            this._redrawMenu();
+        }, this);
+
         for (let setting of SensorCatalog.colorSettingsKeys())
             this._settings.connectObject('changed::' + setting, this._thresholdColorsChanged.bind(this), this);
 

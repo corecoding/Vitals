@@ -1419,6 +1419,9 @@ export const Sensors = GObject.registerClass({
 
                             let core = label.match(/^Core (\d+)$/);
                             let socket = name.match(/^Package id (\d+)$/);
+                            if (core && (socket || name == 'coretemp') && !this._settings.get_boolean('include-temperature-cores'))
+                                return;
+
                             if (core && socket)
                                 label = 'Core ' + (coreNumbers[socket[1] + ':' + core[1]] ?? core[1]);
 
@@ -1478,6 +1481,10 @@ export const Sensors = GObject.registerClass({
           'format': obj['format'],
             'path': obj['input']
         };
+    }
+
+    rediscoverHardwareMonitors() {
+        this._hardware_detected = false;
     }
 
     // rediscover=false keeps network/TVF/GPU discovery across cosmetic menu redraws
