@@ -213,12 +213,12 @@
     <key name="memory-colors" type="as">
       <default>[]</default>
       <summary>Memory usage color thresholds</summary>
-      <description>Color rules matched against memory usage percentage. Entries are "threshold r g b" or "threshold r g b sensor:&lt;key&gt;". Unknown sensor keys are ignored.</description>
+      <description>Color rules for memory sensors. The all-sensors scale matches usage percentage; a per-sensor scale on a size such as Allocated matches GiB (GB with decimal units), so 0.5 means 512 MiB. Entries are "threshold r g b" or "threshold r g b sensor:&lt;key&gt;". Unknown sensor keys are ignored.</description>
     </key>
     <key name="processor-colors" type="as">
       <default>[]</default>
       <summary>Processor usage color thresholds</summary>
-      <description>Color rules matched against processor usage percentage. Entries are "threshold r g b" or "threshold r g b sensor:&lt;key&gt;". Unknown sensor keys are ignored.</description>
+      <description>Color rules for processor sensors. The all-sensors scale matches usage percentage; a per-sensor scale on a frequency matches GHz. Entries are "threshold r g b" or "threshold r g b sensor:&lt;key&gt;". Unknown sensor keys are ignored.</description>
     </key>
     <key name="system-colors" type="as">
       <default>[]</default>
@@ -228,12 +228,12 @@
     <key name="battery-colors" type="as">
       <default>[]</default>
       <summary>Battery color thresholds</summary>
-      <description>Color rules matched against battery percentage. Entries are "threshold r g b" or "threshold r g b sensor:&lt;key&gt;". Unknown sensor keys are ignored.</description>
+      <description>Color rules for battery sensors. The all-sensors scale matches percentage; per-sensor scales match the sensor's own unit (W, Wh, V). Entries are "threshold r g b" or "threshold r g b sensor:&lt;key&gt;". Unknown sensor keys are ignored.</description>
     </key>
     <key name="gpu-colors" type="as">
       <default>[]</default>
       <summary>GPU usage color thresholds</summary>
-      <description>Color rules matched against GPU utilization percentages. Entries are "threshold r g b" or "threshold r g b sensor:&lt;key&gt;". Unknown sensor keys are ignored.</description>
+      <description>Color rules for GPU sensors. The all-sensors scale matches utilization percentage; per-sensor scales match the sensor's own unit (GiB for memory, GHz for clocks, Hz for refresh rate, W for power). Entries are "threshold r g b" or "threshold r g b sensor:&lt;key&gt;". Unknown sensor keys are ignored.</description>
     </key>
   </schema>
 </schemalist>
