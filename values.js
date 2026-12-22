@@ -26,8 +26,9 @@
 
 import GObject from 'gi://GObject';
 
-import {sensorCatalog, colorsKeyForSensor} from './helpers/catalog.js';
+import {colorsKeyForSensor, groupColorsApplyTo} from './helpers/catalog.js';
 import {getUsageColor} from './helpers/colors.js';
+import {thresholdValue} from './helpers/thresholds.js';
 
 const cbFun = (d, c) => {
     let bb = d[1] % c[0],
@@ -64,6 +65,8 @@ export const Values = GObject.registerClass({
         let memory_measurement = this._settings.get_int('memory-measurement')
         let storage_measurement = this._settings.get_int('storage-measurement')
         let use_bps = (this._settings.get_int('network-speed-format') == 1);
+        // thresholds compare the raw reading in a fixed unit, not the scaled display value
+        let style = this._styleFor(value, type, sensorClass, sensorKey);
 
         let format = '';
         let ending = '';
@@ -102,6 +105,7 @@ export const Values = GObject.registerClass({
                 format = (use_higher_precision)?'%.2f %s':'%.1f %s';
                 ending = 'W';
                 break;
+            case 'refresh':
             case 'hertz':
                 if (value > 0) {
                     exp = Math.max(0, Math.floor(Math.log(value) / Math.log(unit)));
@@ -235,19 +239,23 @@ export const Values = GObject.registerClass({
                 break;
         }
 
-        let numeric = (typeof value === 'number' && Number.isFinite(value)) ? value : null;
         return {
             text: format.format(value, ending).trim(),
-            style: this._styleFor(numeric, type, sensorClass, sensorKey),
+            style,
         };
     }
 
-    _styleFor(numeric, type, format, sensorKey = null) {
+    _styleFor(raw, type, format, sensorKey = null) {
         let colorsKey = colorsKeyForSensor(type, format);
-        if (!colorsKey || numeric === null || !Number.isFinite(numeric))
+        if (!colorsKey)
             return '';
 
-        return getUsageColor(numeric, this._settings.get_strv(colorsKey), sensorKey);
+        let value = thresholdValue(raw, format, this._settings);
+        if (value === null)
+            return '';
+
+        return getUsageColor(value, this._settings.get_strv(colorsKey), sensorKey,
+            groupColorsApplyTo(type, format));
     }
 
     returnIfDifferent(dwell, label, value, type, format, key) {

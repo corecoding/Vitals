@@ -1,4 +1,9 @@
 /* Shared sensor catalog for shell and preferences. */
+import {formatHasThresholds} from './thresholds.js';
+
+// colorFormats: formats that the group-wide ("All sensors") color scale applies
+// to. A sensor in any other format that has a threshold unit (see thresholds.js)
+// takes a color scale of its own, since its unit differs from the group's.
 export const sensorCatalog = {
     'temperature' : { 'icon': 'temperature-symbolic.svg', colorFormats: ['temp'] },
         'voltage' : { 'icon': 'voltage-symbolic.svg' },
@@ -36,11 +41,24 @@ export function colorsKeyForSensor(type, format) {
         return 'temperature-colors';
 
     const group = sensorGroupFromType(type);
-    const formats = sensorCatalog[group]?.colorFormats;
-    if (formats && formats.includes(format))
+    if (sensorCatalog[group]?.colorFormats && formatHasThresholds(format))
         return `${group}-colors`;
 
     return null;
+}
+
+// Whether the group-wide ("All sensors") scale applies to this sensor.
+export function groupColorsApplyTo(type, format) {
+    if (format === 'temp')
+        return true;
+
+    const formats = sensorCatalog[sensorGroupFromType(type)]?.colorFormats;
+    return !!formats && formats.includes(format);
+}
+
+// Format the group-wide scale of a color page is entered in.
+export function groupColorFormat(pageName) {
+    return sensorCatalog[pageName]?.colorFormats?.[0] || null;
 }
 
 export function colorPageForSensor(type, format) {

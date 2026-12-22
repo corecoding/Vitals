@@ -6,7 +6,8 @@ import Gdk from 'gi://Gdk';
 import Gtk from 'gi://Gtk';
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import {sensorCatalog, colorPageForSensor} from './helpers/catalog.js';
+import {sensorCatalog, colorPageForSensor, groupColorFormat} from './helpers/catalog.js';
+import {thresholdUnit} from './helpers/thresholds.js';
 import {
     compareColorEntries,
     DEFAULT_THRESHOLD_RGBA,
@@ -46,6 +47,8 @@ class Settings {
         this._removedHotSensors = {};
         // pageName -> sorted list of discovered sensor keys (from Sensors.query).
         this._discoveredSensorsByPage = {};
+        // sensor key -> value format, for every sensor discovery reported.
+        this._discoveredSensorFormats = {};
         this._sensors = null;
         this._sensorDiscoveryTimeoutId = 0;
         this._bind_sensor_page_gates();
@@ -110,6 +113,7 @@ class Settings {
         if (!key || key.startsWith('__'))
             return;
 
+        this._discoveredSensorFormats[key] = format;
         let pageName = colorPageForSensor(type, format);
         if (!pageName)
             return;
@@ -126,6 +130,28 @@ class Settings {
 
         for (let pageName of Object.keys(this._thresholdColorPages))
             this._sync_add_colors_row(pageName);
+        this._refresh_unit_labels();
+    }
+
+    // Unit that thresholds of a color scale are entered in ('' when unknown or unitless).
+    _palette_unit(pageName, sensorKey) {
+        let format = sensorKey ? this._discoveredSensorFormats[sensorKey] : groupColorFormat(pageName);
+        return thresholdUnit(format, this._settings) || '';
+    }
+
+    _set_unit_label(label, unit) {
+        label.set_text(unit);
+        label.set_visible(unit !== '');
+    }
+
+    _refresh_unit_labels() {
+        for (let [pageName, state] of Object.entries(this._thresholdColorPages)) {
+            for (let palette of state.palettes) {
+                let unit = this._palette_unit(pageName, palette.sensorKey);
+                for (let row of palette.rows)
+                    this._set_unit_label(row._unitLabel, unit);
+            }
+        }
     }
 
     _apply_icon_style() {
@@ -344,6 +370,8 @@ class Settings {
             widget.set_active(this._settings.get_int(sensor));
             widget.connect('changed', (widget) => {
                 this._settings.set_int(sensor, widget.get_active());
+                // temperature, memory, storage and network units change threshold units
+                this._refresh_unit_labels();
             });
         }
 
@@ -489,8 +517,12 @@ class Settings {
             liveSet.add(key);
             live.push(key);
         }
+        // Until discovery settles, include pinned sensors so the dropdown is not empty.
+        // Once discovery has seen a sensor, it already decided whether it can be colored.
         for (let key of this._settings.get_strv('hot-sensors')) {
             if (!sensorKeyBelongsToColorPage(pageName, key) || excluded.has(key) || liveSet.has(key))
+                continue;
+            if (Object.hasOwn(this._discoveredSensorFormats, key))
                 continue;
             liveSet.add(key);
             live.push(key);
@@ -631,6 +663,12 @@ class Settings {
             tooltip_text: _('Color applies at this value and up to the next breakpoint'),
         });
 
+        let unitLabel = new Gtk.Label({
+            valign: Gtk.Align.CENTER,
+            css_classes: ['dim-label'],
+        });
+        this._set_unit_label(unitLabel, this._palette_unit(pageName, palette.sensorKey));
+
         let colorButton = new Gtk.ColorButton({
             rgba: new Gdk.RGBA({red, green, blue, alpha: 1.0}),
             valign: Gtk.Align.CENTER,
@@ -647,9 +685,11 @@ class Settings {
             activatable: false,
         });
         row._thresholdEntry = entry;
+        row._unitLabel = unitLabel;
         row._colorButton = colorButton;
         row._committedThreshold = initial;
         row.add_suffix(entry);
+        row.add_suffix(unitLabel);
         row.add_suffix(colorButton);
         row.add_suffix(deleteButton);
         palette.group.add(row);
