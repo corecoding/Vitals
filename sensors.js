@@ -29,6 +29,7 @@ import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
 import * as SubProcessModule from './helpers/subprocess.js';
 import * as FileModule from './helpers/file.js';
+import {hwmonPrefixes} from './helpers/catalog.js';
 
 let GTop, hasGTop = true;
 try {
@@ -37,6 +38,10 @@ try {
     log(err);
     hasGTop = false;
 };
+
+// UPower EnumerateDevices / GetAll return promises when no callback is passed
+Gio._promisify(Gio.DBusConnection.prototype, 'call');
+const UPOWER_KIND_UPS = 3;
 
 const HYBRID_LABELS = {
     'P': 'Performance cores',
@@ -55,7 +60,8 @@ export const Sensors = GObject.registerClass({
         this.resetHistory();
 
         this._last_processor = { 'core': {}, 'speed': [] };
-        this._hybridCores = this._detectHybridCores();
+        this._hybridCores = null;
+        this._detectHybridCores();
 
         this._settingChangedSignals = [];
         this._addSettingChangedSignal('show-gpu', this._reconfigureNvidiaSmiProcess.bind(this));
@@ -160,11 +166,11 @@ export const Sensors = GObject.registerClass({
                 continue;
             }
 
-            if (sensor == 'temperature' || sensor == 'voltage' || sensor == 'fan' || sensor == 'power') {
+            if (sensor in hwmonPrefixes) {
                 // wantedKeys filters individual hwmon files when the menu is closed
                 this._queryTempVoltFan(callback, sensor, wantedKeys);
 
-                if (sensor == 'power') this._queryPowercap(callback);
+                if (sensor == 'power') this._queryPowercap(callback, dwell);
             } else {
                 let method = '_query' + sensor[0].toUpperCase() + sensor.slice(1);
                 this[method](callback, dwell);
@@ -244,8 +250,9 @@ export const Sensors = GObject.registerClass({
 
             let cores = Object.keys(statistics).length - 1;
             let hybrid = this._hybridCores;
-            let groupDelta = hybrid ? { 'P': 0, 'E': 0, 'LPE': 0 } : null;
-            let groupSeeded = false;
+            let groupDelta = { 'P': 0, 'E': 0, 'LPE': 0 };
+            // every core is seeded by the same /proc/stat read as the 'cpu' total
+            let groupSeeded = hybrid && this._last_processor['core']['cpu'] > 0;
 
             for (let cpu in statistics) {
                 let total = statistics[cpu];
@@ -261,12 +268,8 @@ export const Sensors = GObject.registerClass({
                         this._returnValue(callback, 'Usage', delta / 100, 'processor', 'percent');
                     } else {
                         let core = parseInt(cpu.substr(3));
-                        let kind = hybrid ? hybrid.types[core] : null;
-
-                        if (kind) {
-                            groupDelta[kind] += delta;
-                            groupSeeded = true;
-                        }
+                        let kind = hybrid?.types[core];
+                        if (kind) groupDelta[kind] += delta;
 
                         if (this._settings.get_boolean('include-processor-cores')) {
                             let label = this._gettext('Core %d').format(core);
@@ -281,7 +284,7 @@ export const Sensors = GObject.registerClass({
 
             // hybrid Intel: average usage per core type (offline cores count as idle)
             if (groupSeeded) {
-                for (let kind of ['P', 'E', 'LPE']) {
+                for (let kind in hybrid.counts) {
                     let count = hybrid.counts[kind];
                     if (count > 0)
                         this._returnValue(callback, HYBRID_LABELS[kind], groupDelta[kind] / count / 100, 'processor', 'percent');
@@ -325,45 +328,30 @@ export const Sensors = GObject.registerClass({
 
     // Intel hybrid (Alder Lake and newer) exposes cpu_core / cpu_atom PMUs.
     // LP E-cores (Meteor/Lunar/Panther Lake low-power island) are atom cores without L3.
-    // Returns null on non-hybrid systems so Vitals behaves as before.
-    _detectHybridCores() {
-        let readList = path => {
-            try {
-                let [ok, bytes] = GLib.file_get_contents(path);
-                if (!ok) return [];
-                let text = new TextDecoder().decode(bytes).trim();
-                let cpus = [];
-                for (let part of text.split(',')) {
-                    if (!part) continue;
-                    let [a, b] = part.split('-').map(n => parseInt(n));
-                    if (isNaN(a)) continue;
-                    if (isNaN(b)) b = a;
-                    for (let i = a; i <= b; i++) cpus.push(i);
-                }
-                return cpus;
-            } catch (e) {
-                return [];
-            }
-        };
+    // Leaves _hybridCores null on non-hybrid systems so Vitals behaves as before.
+    async _detectHybridCores() {
+        let readList = path => new FileModule.File(path).read().then(text => text.trim().split(',').flatMap(part => {
+            let [a, b = a] = part.split('-').map(n => parseInt(n));
+            return isNaN(a) ? [] : Array.from({ length: b - a + 1 }, (_, i) => a + i);
+        })).catch(() => []);
+        let hasL3 = c => new FileModule.File('/sys/devices/system/cpu/cpu' + c + '/cache').list().then(f => f.includes('index3')).catch(() => false);
 
-        let pCores = readList('/sys/devices/cpu_core/cpus');
-        let eCores = readList('/sys/devices/cpu_atom/cpus');
+        let [pCores, eCores] = await Promise.all([readList('/sys/devices/cpu_core/cpus'), readList('/sys/devices/cpu_atom/cpus')]);
         if (!pCores.length || !eCores.length)
-            return null;
+            return;
 
-        let types = {}, counts = { 'P': 0, 'E': 0, 'LPE': 0 };
-        for (let c of pCores) { types[c] = 'P'; counts.P++; }
+        let types = {}, counts = { 'P': pCores.length, 'E': 0, 'LPE': 0 };
+        for (let c of pCores) types[c] = 'P';
 
         // only split LP E-cores out if the P-cores themselves report an L3
-        let hasL3 = c => GLib.file_test('/sys/devices/system/cpu/cpu' + c + '/cache/index3', GLib.FileTest.EXISTS);
-        let canSplit = hasL3(pCores[0]);
+        let canSplit = await hasL3(pCores[0]);
         for (let c of eCores) {
-            let kind = (canSplit && !hasL3(c)) ? 'LPE' : 'E';
+            let kind = (canSplit && !(await hasL3(c))) ? 'LPE' : 'E';
             types[c] = kind;
             counts[kind]++;
         }
 
-        return { types, counts };
+        this._hybridCores = { types, counts };
     }
 
     _cpufreqPath(core, file) {
@@ -654,94 +642,41 @@ export const Sensors = GObject.registerClass({
     }
 
     // UPower device kind UPS. Enumerate so the object path is not hardcoded.
-    _queryUPowerBattery(callback) {
-        if (this._upowerUpsPath) {
-            this._readUPowerDevice(callback, this._upowerUpsPath);
-            return;
-        }
-
-        this._upowerCall('/org/freedesktop/UPower', 'org.freedesktop.UPower', 'EnumerateDevices',
-            null, new GLib.VariantType('(ao)'), unpacked => {
-                if (!unpacked)
-                    return;
-
-                let paths = unpacked[0];
-                let pending = paths.length;
-                let chosen = null;
-                let chosenProps = null;
-                if (pending == 0)
-                    return;
-
-                for (let path of paths) {
-                    this._readUPowerProps(path, props => {
-                        if (props && this._upowerValue(props.Type) == 3 && !chosen) {
-                            chosen = path;
-                            chosenProps = props;
-                        }
-                        if (--pending == 0 && chosen) {
-                            this._upowerUpsPath = chosen;
-                            this._publishUPowerBattery(callback, chosenProps);
-                        }
-                    });
-                }
-            });
-    }
-
-    _readUPowerDevice(callback, path) {
-        this._readUPowerProps(path, props => {
-            if (!props || this._upowerValue(props.Type) != 3) {
-                this._upowerUpsPath = null;
-                return;
-            }
-            this._publishUPowerBattery(callback, props);
-        });
-    }
-
-    _readUPowerProps(path, done) {
-        this._upowerCall(path, 'org.freedesktop.DBus.Properties', 'GetAll',
-            new GLib.Variant('(s)', ['org.freedesktop.UPower.Device']),
-            new GLib.VariantType('(a{sv})'), unpacked => {
-                done(unpacked ? unpacked[0] : null);
-            });
-    }
-
-    _upowerCall(path, iface, method, params, replyType, done) {
+    async _queryUPowerBattery(callback) {
         try {
-            Gio.DBus.system.call(
-                'org.freedesktop.UPower',
-                path,
-                iface,
-                method,
-                params,
-                replyType,
-                Gio.DBusCallFlags.NONE,
-                -1,
-                null,
-                (connection, res) => {
-                    try {
-                        done(connection.call_finish(res).deep_unpack());
-                    } catch (e) {
-                        done(null);
+            let props = this._upowerUpsPath && await this._readUPowerProps(this._upowerUpsPath);
+            if (props?.Type != UPOWER_KIND_UPS) {
+                this._upowerUpsPath = null;
+                let reply = await Gio.DBus.system.call('org.freedesktop.UPower', '/org/freedesktop/UPower', 'org.freedesktop.UPower',
+                    'EnumerateDevices', null, new GLib.VariantType('(ao)'), Gio.DBusCallFlags.NONE, -1, null);
+
+                for (let path of reply.deepUnpack()[0]) {
+                    props = await this._readUPowerProps(path).catch(() => null);
+                    if (props?.Type == UPOWER_KIND_UPS) {
+                        this._upowerUpsPath = path;
+                        break;
                     }
-                });
-        } catch (e) {
-            done(null);
-        }
+                }
+            }
+
+            if (this._upowerUpsPath)
+                this._publishUPowerBattery(callback, props);
+        } catch (e) { }
     }
 
-    _upowerValue(value) {
-        while (value && typeof value.unpack === 'function')
-            value = value.unpack();
-        return value;
+    async _readUPowerProps(path) {
+        let reply = await Gio.DBus.system.call('org.freedesktop.UPower', path, 'org.freedesktop.DBus.Properties', 'GetAll',
+            new GLib.Variant('(s)', ['org.freedesktop.UPower.Device']), new GLib.VariantType('(a{sv})'), Gio.DBusCallFlags.NONE, -1, null);
+        return reply.recursiveUnpack()[0];
     }
 
     _publishUPowerBattery(callback, props) {
         const states = ['Unknown', 'Charging', 'Discharging', 'Empty', 'Full', 'Pending charge', 'Pending discharge'];
-        let state = this._upowerValue(props.State);
+        let state = props.State;
         if (state !== undefined)
             this._returnValue(callback, 'State', states[state] || 'Unknown', 'battery', 'string');
 
-        let percentage = this._upowerValue(props.Percentage);
+        let percentage = props.Percentage;
         if (typeof percentage == 'number') {
             let fraction = percentage / 100;
             this._returnValue(callback, 'Percentage', fraction, 'battery', 'percent');
@@ -749,22 +684,22 @@ export const Sensors = GObject.registerClass({
             this._returnValue(callback, 'battery', fraction, 'battery-group', 'percent');
         }
 
-        let timeToFull = this._upowerValue(props.TimeToFull);
-        let timeToEmpty = this._upowerValue(props.TimeToEmpty);
-        let seconds = (state == 1 || state == 5) ? timeToFull : timeToEmpty;
-        if (!(seconds > 0))
-            seconds = timeToEmpty;
+        // charging or pending charge reports time to full; fall back to time to empty
+        let seconds = (state == 1 || state == 5) && props.TimeToFull > 0 ? props.TimeToFull : props.TimeToEmpty;
         if (seconds > 0)
             this._returnValue(callback, 'Time left', seconds, 'battery', 'runtime');
     }
 
-    _queryPowercap(callback) {
-        let usePowercap = this._settings.get_boolean('use-powercap');
-        if (!usePowercap) return;
+    _queryPowercap(callback, dwell) {
+        if (!this._settings.get_boolean('use-powercap')) return;
 
         for (let instance of this._powercapInstances) {
-            new FileModule.File(instance.path).read().then(value => {
-                this._returnValue(callback, instance.name, value, 'microjoules', 'microjoules');
+            new FileModule.File(instance.path).read().then(text => {
+                // energy_uj is a cumulative counter; skip the first read and counter wraparound
+                let energy = parseInt(text);
+                if (instance.energy > 0 && energy >= instance.energy)
+                    this._returnValue(callback, instance.name, (energy - instance.energy) / dwell, 'power', 'power');
+                instance.energy = energy;
             }).catch(err => { });
         }
     }
@@ -1053,24 +988,17 @@ export const Sensors = GObject.registerClass({
     }
 
     _discoverHardwareMonitors(callback) {
-        this._tempVoltFanSensors = { 'temperature': {}, 'voltage': {}, 'fan': {}, 'power': {} };
+        this._tempVoltFanSensors = {};
 
         let hwbase = '/sys/class/hwmon/';
 
         // process sensor_types now so it is not called multiple times below
         let sensor_types = {};
-
-        if (this._settings.get_boolean('show-temperature'))
-            sensor_types['temp'] = 'temperature';
-
-        if (this._settings.get_boolean('show-voltage'))
-            sensor_types['in'] = 'voltage';
-
-        if (this._settings.get_boolean('show-fan'))
-            sensor_types['fan'] = 'fan';
-
-        if (this._settings.get_boolean('show-power'))
-            sensor_types['power'] = 'power';
+        for (let [type, prefix] of Object.entries(hwmonPrefixes)) {
+            this._tempVoltFanSensors[type] = {};
+            if (this._settings.get_boolean('show-' + type))
+                sensor_types[prefix] = type;
+        }
 
         let coreNumbersPromise = this._readCoreNumbers();
 
@@ -1250,43 +1178,15 @@ export const Sensors = GObject.registerClass({
     _discoverPowercapInstances() {
         const powercapbase = '/sys/class/powercap/';
 
-        new FileModule.File(powercapbase).list().then(children => {
-            const instances = [];
-
-            let processed = 0;
-            const onNameRead = () => {
-                // Wait for all names to be read
-                ++processed;
-                if (processed < children.length) return;
-
-                // Remove duplicates
-                for (let i = 1; i < instances.length; ++i) {
-                    for (let j = 0; j < i; ++j) {
-                        if (instances[i].name === instances[j].name) {
-                            instances.splice(i, 1);
-                            --i;
-                            break;
-                        }
-                    }
-                }
-
-                // Commit new list
-                this._powercapInstances = instances;
-            };
-
-
-            for (const id of children) {
-                const path = powercapbase + id + '/energy_uj';
-                const instance = {name: id, path};
-                instances.push(instance);
-
-                new FileModule.File(powercapbase + id + '/name').read().then(name => {
-                    instance.name = name;
-                    onNameRead();
-                }).catch(err => {
-                    onNameRead();
-                });
-            }
+        new FileModule.File(powercapbase).list().then(children => Promise.all(children.map(id =>
+            new FileModule.File(powercapbase + id + '/name').read().catch(() => id)
+                .then(name => ({ name, path: powercapbase + id + '/energy_uj' }))
+        ))).then(instances => {
+            // intel-rapl and intel-rapl-mmio can expose the same zone; keep the first of each name
+            let byName = new Map();
+            for (let instance of instances)
+                if (!byName.has(instance.name)) byName.set(instance.name, instance);
+            this._powercapInstances = [...byName.values()];
         }).catch(err => { });
     }
 
@@ -1457,8 +1357,7 @@ export const Sensors = GObject.registerClass({
         if (label == 'Package id 1') label = 'Processor 1';
         label = label.replace('Package id', 'CPU');
 
-        let types = [ 'temperature', 'voltage', 'fan', 'power' ];
-        for (let type of types) {
+        for (let type in hwmonPrefixes) {
             // check if this label already exists
             if (label in this._tempVoltFanSensors[type]) {
                 for (let i = 2; i <= 9; i++) {
