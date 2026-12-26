@@ -176,6 +176,9 @@ export const Sensors = GObject.registerClass({
                 this[method](callback, dwell);
             }
         }
+
+        // /proc/cpuinfo readers above already hold this poll's promise
+        this._cpuinfo = null;
     }
 
     _queryTempVoltFan(callback, type, wantedKeys) {
@@ -305,7 +308,7 @@ export const Sensors = GObject.registerClass({
         }
 
         if (this._useCpuinfoFrequency()) {
-            new FileModule.File('/proc/cpuinfo').read("\n").then(lines => {
+            this._readCpuinfo().then(lines => {
                 let freqs = [];
                 for (let line of lines) {
                     // grab megahertz
@@ -352,6 +355,10 @@ export const Sensors = GObject.registerClass({
         }
 
         this._hybridCores = { types, counts };
+    }
+
+    _readCpuinfo() {
+        return this._cpuinfo ??= new FileModule.File('/proc/cpuinfo').read('\n');
     }
 
     _cpufreqPath(core, file) {
@@ -1044,7 +1051,7 @@ export const Sensors = GObject.registerClass({
     // coretemp labels use hardware core ids, which have gaps. Map "socket:core id" to the
     // lowest logical CPU so temperatures are numbered like per-core usage.
     _readCoreNumbers() {
-        return new FileModule.File('/proc/cpuinfo').read('\n').then(lines => {
+        return this._readCpuinfo().then(lines => {
             let numbers = {}, cpu = null, socket = null;
 
             for (let line of lines) {
@@ -1072,15 +1079,10 @@ export const Sensors = GObject.registerClass({
             return;
 
         // grab static CPU information
-        new FileModule.File('/proc/cpuinfo').read("\n").then(lines => {
-            let vendor_id = '';
-            let bogomips = '';
-            let sockets = {};
-            let cache = '';
+        this._readCpuinfo().then(lines => {
+            let vendor_id = '', bogomips = '', cache = '', sockets = {}, value;
 
             for (let line of lines) {
-                let value = '';
-
                 // grab cpu vendor
                 if (value = line.match(/^vendor_id(\s+): (\w+.*)/)) vendor_id = value[2];
 

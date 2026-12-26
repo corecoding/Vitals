@@ -658,7 +658,7 @@ var VitalsMenuButton = GObject.registerClass({
             }
         }, dwell, wantedKeys);
 
-        //if a new gpu has been detected during the last query, then increment the amount of times we've detected a new gpu
+        // if a new gpu has been detected during the last query, then increment the amount of times we've detected a new gpu
         if(this._newGpuDetected) this._newGpuDetectedCount++;
         else this._newGpuDetectedCount = 0;
         this._newGpuDetected = false;
