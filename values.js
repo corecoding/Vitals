@@ -28,7 +28,7 @@ import GObject from 'gi://GObject';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
-import {colorsKeyForSensor} from './helpers/catalog.js';
+import {colorsKeyForSensor, hwmonPrefixes} from './helpers/catalog.js';
 import {getUsageColor} from './helpers/colors.js';
 
 const cbFun = (d, c) => {
@@ -463,8 +463,8 @@ export const Values = GObject.registerClass({
         // is the value different from last time?
         let legible = this._legible(value, format, type, key);
 
-        // don't return early when dealing with network traffic or energy rate
-        if (historyType != 'network-rx' && historyType != 'network-tx' && historyType != 'microjoules') {
+        // don't return early when dealing with network traffic
+        if (historyType != 'network-rx' && historyType != 'network-tx') {
             // only update when we are coming through for the first time, or if a value has changed
             if (key in this._history[historyType] && this._history[historyType][key][0] == legible.text)
                 return output;
@@ -480,7 +480,7 @@ export const Values = GObject.registerClass({
         this._history[historyType][key] = [legible.text, value];
 
         // process average, min and max values
-        if (type == 'temperature' || type == 'voltage' || type == 'fan' || type == 'power') {
+        if (type in hwmonPrefixes) {
             let vals = Object.values(this._history[type]).map(x => parseFloat(x[1]));
 
             // show value in group even if there is one value present
@@ -616,18 +616,6 @@ export const Values = GObject.registerClass({
                     });
                 }
             }
-        } else if (type == 'microjoules') {
-            const prevMicrojoules = previousValue ? parseInt(previousValue[1]) : 0;
-            const microwatts = prevMicrojoules ? (value - prevMicrojoules) / dwell : 0;
-            const wattsFormatted = this._legible(microwatts, 'power', type, key);
-
-            output.push({
-                label,
-                value: wattsFormatted.text,
-                style: wattsFormatted.style,
-                type: 'power',
-                key,
-            });
         }
 
         return output;

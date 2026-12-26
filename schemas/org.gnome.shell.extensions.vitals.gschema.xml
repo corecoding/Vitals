@@ -175,6 +175,11 @@
       <summary>Show individual CPU cores</summary>
       <description>Display usage for each processor core</description>
     </key>
+    <key type="b" name="include-temperature-cores">
+      <default>true</default>
+      <summary>Show individual core temperatures</summary>
+      <description>Display a temperature for each processor core</description>
+    </key>
     <key type="b" name="use-processor-cpufreq">
       <default>false</default>
       <summary>Read live frequency from cpufreq</summary>

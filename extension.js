@@ -107,6 +107,12 @@ var VitalsMenuButton = GObject.registerClass({
         for (let setting of settings)
             this._settings.connectObject('changed::' + setting, this._redrawMenu.bind(this), this);
 
+        // core temperatures are filtered at hwmon discovery, so a soft redraw is not enough
+        this._settings.connectObject('changed::include-temperature-cores', () => {
+            this._sensors.rediscoverHardwareMonitors();
+            this._redrawMenu();
+        }, this);
+
         for (let setting of SensorCatalog.colorSettingsKeys())
             this._settings.connectObject('changed::' + setting, this._thresholdColorsChanged.bind(this), this);
 
@@ -449,7 +455,7 @@ var VitalsMenuButton = GObject.registerClass({
         });
         header.setOrnament(PopupMenu.Ornament.HIDDEN);
         const headerBox = new St.BoxLayout({
-            vertical: true,
+            layout_manager: new Clutter.BoxLayout({ orientation: Clutter.Orientation.VERTICAL }),
             x_expand: true,
             style_class: 'vitals-history-scrub-header-box',
         });
@@ -1154,8 +1160,9 @@ var VitalsMenuButton = GObject.registerClass({
         let wantedKeys = this.menu.isOpen ? null : new Set(Object.keys(this._hotLabels));
 
         this._sensors.query((label, value, type, format) => {
-            // async reads can resolve after disable(); the panel widgets are gone by then
-            if (this._destroyed) return;
+            // reads started here can finish after destroy(), which nulls _sensors first
+            if (!this._sensors)
+                return;
 
             let typeKey = type.replace('-group', '');
             if (/^network-(?!rx$|tx$)/.test(typeKey)) typeKey = 'network';
@@ -1231,7 +1238,7 @@ var VitalsMenuButton = GObject.registerClass({
             }
         }, dwell, wantedKeys);
 
-        //if a new gpu has been detected during the last query, then increment the amount of times we've detected a new gpu
+        // if a new gpu has been detected during the last query, then increment the amount of times we've detected a new gpu
         if(this._newGpuDetected) this._newGpuDetectedCount++;
         else this._newGpuDetectedCount = 0;
         this._newGpuDetected = false;
@@ -1243,15 +1250,18 @@ var VitalsMenuButton = GObject.registerClass({
     }
 
     destroy() {
-        this._destroyed = true;
         this._destroyTimer();
         if (this._historyChartEnabled())
             this._values.saveTimeSeries();
         this._removeHistoryChart();
-        this._sensors.destroy();
 
         this._settings.disconnectObject(this);
         this.menu.disconnectObject(this);
+
+        // null before in-flight reads deliver, so the query callback no-ops
+        let sensors = this._sensors;
+        this._sensors = null;
+        sensors.destroy();
 
         this._hotLabels = {};
         this._hotItems = {};

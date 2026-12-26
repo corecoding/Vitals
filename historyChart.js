@@ -92,14 +92,13 @@ export const HistoryChartMenuItem = GObject.registerClass({
         this.setOrnament(PopupMenu.Ornament.HIDDEN);
 
         this._box = new St.BoxLayout({
-            vertical: true,
+            layout_manager: new Clutter.BoxLayout({ orientation: Clutter.Orientation.VERTICAL }),
             x_expand: true,
             style_class: 'vitals-history-chart-box',
         });
         this.add_child(this._box);
 
         this._tabs = new St.BoxLayout({
-            vertical: false,
             style_class: 'vitals-history-chart-tabs',
             x_expand: true,
         });
