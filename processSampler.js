@@ -31,6 +31,148 @@ import GObject from 'gi://GObject';
 const TOP_N = 10;
 const CLK_TCK = 100; // Linux USER_HZ is almost always 100
 
+// Lists kept for every snapshot
+const LIST_CPU = 0;
+const LIST_MEMORY = 1;
+const LIST_NETWORK = 2;
+const ROWS_PER_SNAPSHOT = 3 * TOP_N;
+
+/**
+ * Ring buffer of top-N snapshots in typed arrays, about 300 bytes each. Process names are
+ * shared through a reference counted table, so names that age out are released.
+ */
+class SnapshotStore {
+    constructor() {
+        this.clear();
+    }
+
+    clear() {
+        this.length = 0;
+        this._head = 0;
+        this._names = ['']; // id 0 marks an empty row
+        this._refs = [0];
+        this._freeIds = [];
+        this._idByName = new Map();
+        this._allocate(64);
+    }
+
+    _allocate(capacity) {
+        this._capacity = capacity;
+        this._times = new Float64Array(capacity);
+        this._ids = new Uint32Array(capacity * ROWS_PER_SNAPSHOT);
+        this._values = new Float32Array(capacity * ROWS_PER_SNAPSHOT);
+        this._counts = new Uint16Array(capacity * ROWS_PER_SNAPSHOT);
+    }
+
+    _grow() {
+        const {_times: times, _ids: ids, _values: values, _counts: counts} = this;
+        const slots = Array.from({ length: this.length }, (_v, i) => this._slot(i));
+        this._allocate(this._capacity * 2);
+        slots.forEach((slot, i) => {
+            const from = slot * ROWS_PER_SNAPSHOT;
+            const to = from + ROWS_PER_SNAPSHOT;
+            this._times[i] = times[slot];
+            this._ids.set(ids.subarray(from, to), i * ROWS_PER_SNAPSHOT);
+            this._values.set(values.subarray(from, to), i * ROWS_PER_SNAPSHOT);
+            this._counts.set(counts.subarray(from, to), i * ROWS_PER_SNAPSHOT);
+        });
+        this._head = 0;
+    }
+
+    _slot(index) {
+        return (this._head + index) % this._capacity;
+    }
+
+    _acquireId(name) {
+        let id = this._idByName.get(name);
+        if (id === undefined) {
+            id = this._freeIds.length ? this._freeIds.pop() : this._names.length;
+            this._names[id] = name;
+            this._refs[id] = 0;
+            this._idByName.set(name, id);
+        }
+        this._refs[id]++;
+        return id;
+    }
+
+    _releaseId(id) {
+        if (id === 0 || --this._refs[id] > 0)
+            return;
+        this._idByName.delete(this._names[id]);
+        this._names[id] = '';
+        this._freeIds.push(id);
+    }
+
+    timeAt(index) {
+        return this._times[this._slot(index)];
+    }
+
+    push(time) {
+        if (this.length === this._capacity)
+            this._grow();
+        this._times[this._slot(this.length)] = time;
+        this.length++;
+    }
+
+    dropBefore(cutoff) {
+        while (this.length > 0 && this.timeAt(0) < cutoff) {
+            for (const list of [LIST_CPU, LIST_MEMORY, LIST_NETWORK])
+                this.setList(0, list, [], null);
+            this._head = (this._head + 1) % this._capacity;
+            this.length--;
+        }
+    }
+
+    setList(index, list, rows, valueKey) {
+        const base = this._slot(index) * ROWS_PER_SNAPSHOT + list * TOP_N;
+        for (let i = 0; i < TOP_N; i++) {
+            const row = rows[i];
+            const oldId = this._ids[base + i];
+            this._ids[base + i] = row ? this._acquireId(row.name) : 0;
+            this._values[base + i] = row ? row[valueKey] : 0;
+            this._counts[base + i] = row ? row.count : 0;
+            this._releaseId(oldId);
+        }
+    }
+
+    getList(index, list) {
+        const base = this._slot(index) * ROWS_PER_SNAPSHOT + list * TOP_N;
+        const rows = [];
+        for (let i = base; i < base + TOP_N && this._ids[i] !== 0; i++)
+            rows.push({ name: this._names[this._ids[i]], value: this._values[i], count: this._counts[i] });
+        return rows;
+    }
+
+    /** Value of one process in a snapshot, or null when it was outside the top list. */
+    getValue(index, list, name) {
+        const id = this._idByName.get(name);
+        if (id === undefined)
+            return null;
+        const base = this._slot(index) * ROWS_PER_SNAPSHOT + list * TOP_N;
+        for (let i = base; i < base + TOP_N; i++) {
+            if (this._ids[i] === id)
+                return this._values[i];
+        }
+        return null;
+    }
+
+    /** Index of the snapshot closest to a time, or -1 when empty. */
+    nearestIndex(time) {
+        let lo = 0;
+        let hi = this.length - 1;
+        while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if (this.timeAt(mid) < time)
+                lo = mid + 1;
+            else
+                hi = mid;
+        }
+        if (lo > 0 && time - this.timeAt(lo - 1) < this.timeAt(lo) - time)
+            lo--;
+        return this.length ? lo : -1;
+    }
+}
+
 export const ProcessSampler = GObject.registerClass({
     GTypeName: 'VitalsProcessSampler',
 }, class ProcessSampler extends GObject.Object {
@@ -39,7 +181,7 @@ export const ProcessSampler = GObject.registerClass({
         super._init();
         this._settings = settings;
         this._prev = new Map();
-        this._samples = [];
+        this._snapshots = new SnapshotStore();
         this._lastSampleAt = 0;
         this._ncpus = Math.max(1, GLib.get_num_processors());
         this._pageSize = this._detectPageSize();
@@ -55,18 +197,12 @@ export const ProcessSampler = GObject.registerClass({
 
     setEnabled(enabled) {
         this._enabled = !!enabled;
-        if (!this._enabled) {
-            this._samples = [];
-            this._prev.clear();
-            this._lastSampleAt = 0;
-            this._netPrev = null;
-            this._netPrevAt = 0;
-            this._latestTopNetwork = [];
-        }
+        if (!this._enabled)
+            this.clear();
     }
 
     clear() {
-        this._samples = [];
+        this._snapshots.clear();
         this._prev.clear();
         this._lastSampleAt = 0;
         this._netPrev = null;
@@ -140,33 +276,15 @@ export const ProcessSampler = GObject.registerClass({
                 }
             }
 
-            const cpuScored = Array.from(cpuByName.values()).map(row => ({
-                name: row.name,
-                cpu: row.cpu,
-                count: row.count,
-            }));
-            cpuScored.sort((a, b) => b.cpu - a.cpu);
+            const topCpu = Array.from(cpuByName.values()).sort((a, b) => b.cpu - a.cpu);
+            const topMemory = Array.from(memByName.values()).sort((a, b) => b.rss - a.rss);
 
-            const memScored = Array.from(memByName.values()).map(row => ({
-                name: row.name,
-                rss: row.rss,
-                mem: this._memTotalBytes > 0 ? row.rss / this._memTotalBytes : 0,
-                count: row.count,
-            }));
-            memScored.sort((a, b) => b.rss - a.rss);
-
-            this._samples.push({
-                t: now,
-                topCpu: cpuScored.slice(0, TOP_N),
-                topMemory: memScored.slice(0, TOP_N),
-                topNetwork: this._latestTopNetwork.slice(0, TOP_N),
-                // legacy alias used by older call sites
-                top: cpuScored.slice(0, TOP_N),
-            });
-
-            const cutoff = now - this._maxAge();
-            while (this._samples.length > 0 && this._samples[0].t < cutoff)
-                this._samples.shift();
+            this._snapshots.dropBefore(now - this._maxAge());
+            this._snapshots.push(now);
+            const newest = this._snapshots.length - 1;
+            this._snapshots.setList(newest, LIST_CPU, topCpu, 'cpu');
+            this._snapshots.setList(newest, LIST_MEMORY, topMemory, 'rss');
+            this._snapshots.setList(newest, LIST_NETWORK, this._latestTopNetwork, 'net');
         }
 
         this._prev = next;
@@ -174,31 +292,30 @@ export const ProcessSampler = GObject.registerClass({
     }
 
     getNearest(unixSeconds) {
-        if (!this._samples.length)
+        const index = this._snapshots.nearestIndex(unixSeconds);
+        if (index < 0)
             return null;
-
-        let best = this._samples[0];
-        let bestDelta = Math.abs(best.t - unixSeconds);
-        for (let i = 1; i < this._samples.length; i++) {
-            const delta = Math.abs(this._samples[i].t - unixSeconds);
-            if (delta < bestDelta) {
-                best = this._samples[i];
-                bestDelta = delta;
-            }
-        }
 
         // Chart history can extend earlier than process capture (e.g. loaded JSON).
         // Don't show an unrelated snapshot from another time.
+        const t = this._snapshots.timeAt(index);
         const interval = Math.max(1, this._settings.get_int('update-time'));
-        if (bestDelta > interval * 1.5)
+        if (Math.abs(t - unixSeconds) > interval * 1.5)
             return null;
-        return best;
+
+        return {
+            t,
+            topCpu: this._snapshots.getList(index, LIST_CPU)
+                .map(({ name, value, count }) => ({ name, count, cpu: value })),
+            topMemory: this._snapshots.getList(index, LIST_MEMORY)
+                .map(({ name, value, count }) => ({ name, count, rss: value, mem: this._memFraction(value) })),
+            topNetwork: this._snapshots.getList(index, LIST_NETWORK)
+                .map(({ name, value, count }) => ({ name, count, net: value })),
+        };
     }
 
-    getLatest() {
-        if (!this._samples.length)
-            return null;
-        return this._samples[this._samples.length - 1];
+    _memFraction(rss) {
+        return this._memTotalBytes > 0 ? rss / this._memTotalBytes : 0;
     }
 
     /**
@@ -206,34 +323,21 @@ export const ProcessSampler = GObject.registerClass({
      * Points are null when that process was outside the top list at that time.
      */
     getProcessSeries(processName, metricId) {
-        if (!processName || !this._samples.length)
-            return [];
+        const list = { memory: LIST_MEMORY, network: LIST_NETWORK }[metricId] ?? LIST_CPU;
+        const maxGap = Math.max(1, this._settings.get_int('update-time')) * 3;
+        const series = [];
+        for (let i = 0; i < this._snapshots.length; i++) {
+            const t = this._snapshots.timeAt(i);
+            // Break the line where nothing was sampled, e.g. during suspend
+            if (i > 0 && t - this._snapshots.timeAt(i - 1) > maxGap)
+                series.push({ t: this._snapshots.timeAt(i - 1) + maxGap / 3, v: null });
 
-        let listKey = 'topCpu';
-        let valueKey = 'cpu';
-        if (metricId === 'memory') {
-            listKey = 'topMemory';
-            valueKey = 'mem';
-        } else if (metricId === 'network') {
-            listKey = 'topNetwork';
-            valueKey = 'net';
+            let v = this._snapshots.getValue(i, list, processName);
+            if (v !== null && list === LIST_MEMORY)
+                v = this._memFraction(v);
+            series.push({ t, v });
         }
-
-        return this._samples.map(sample => {
-            const list = sample[listKey] || [];
-            let value = null;
-            for (let i = 0; i < list.length; i++) {
-                if (list[i].name === processName) {
-                    const raw = list[i][valueKey];
-                    if (metricId === 'network')
-                        value = raw ?? ((list[i].rx || 0) + (list[i].tx || 0));
-                    else
-                        value = raw ?? null;
-                    break;
-                }
-            }
-            return { t: sample.t, v: value };
-        });
+        return series;
     }
 
     _sampleNetworkAsync() {
@@ -335,8 +439,8 @@ export const ProcessSampler = GObject.registerClass({
             this._latestTopNetwork = scored.slice(0, TOP_N);
 
             // Refresh the newest history sample so scrubbing sees current tops sooner
-            if (this._samples.length > 0)
-                this._samples[this._samples.length - 1].topNetwork = this._latestTopNetwork;
+            if (this._snapshots.length > 0)
+                this._snapshots.setList(this._snapshots.length - 1, LIST_NETWORK, this._latestTopNetwork, 'net');
         }
 
         this._netPrev = totals;
