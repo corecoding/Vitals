@@ -52,7 +52,7 @@ const MIN_RATE_SCALE = 10 * 1024;
 
 // `setting` turns the sensor's section on in preferences; without it there is no tab
 const METRICS = [
-    { id: 'cpu', label: 'CPU', key: '_processor_usage_', setting: 'show-processor' },
+    { id: 'cpu', label: 'Processor', key: '_processor_usage_', setting: 'show-processor' },
     { id: 'memory', label: 'Memory', key: '_memory_usage_', setting: 'show-memory' },
     { id: 'network', label: 'Network', key: '__network-rx_max__', setting: 'show-network', autoScale: true },
     { id: 'gpu', label: 'GPU', key: '_gpu#1_usage_', setting: 'show-gpu' },
