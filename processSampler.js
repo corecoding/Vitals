@@ -36,6 +36,13 @@ const CLK_TCK = 100; // Linux USER_HZ is almost always 100
 // Flag in /proc/<pid>/stat that marks kernel threads (PF_KTHREAD in the kernel's sched.h)
 const KERNEL_THREAD_FLAG = 0x00200000;
 
+// The kernel cuts process names to this many characters
+const MAX_KERNEL_NAME = 15;
+
+// Browsers name their helper processes after the task ("Isolated Web Content"), which does not
+// say what they belong to. These programs are listed under their own name instead.
+const GROUPED_PROGRAMS = new Set(['firefox', 'firefox-bin', 'firefox-esr', 'librewolf', 'thunderbird', 'thunderbird-bin']);
+
 // Longest time to keep reading processes before letting the Shell draw
 const BATCH_MICROSECONDS = 1500;
 
@@ -284,6 +291,7 @@ export const ProcessSampler = GObject.registerClass({
         this._settings = settings;
         this._prev = new Map();
         this._kernelThreads = new Set(); // PIDs that never need to be read again
+        this._nameByPid = new Map();
         this._batchId = 0;
         this._snapshots = new SnapshotStore();
         this._cacheFile = new CacheFile('processes.bin');
@@ -444,6 +452,7 @@ export const ProcessSampler = GObject.registerClass({
         }
 
         this._prev = next;
+        this._nameByPid = new Map(Array.from(next.values(), entry => [entry.pid, entry.name]));
         this._lastSampleAt = now;
     }
 
@@ -539,12 +548,12 @@ export const ProcessSampler = GObject.registerClass({
                 curPid = userMatch[2];
                 if (!totals.has(curPid)) {
                     totals.set(curPid, {
-                        name: userMatch[1],
+                        name: this._nameByPid.get(curPid) ?? userMatch[1],
                         sent: 0,
                         recv: 0,
                     });
                 } else {
-                    totals.get(curPid).name = userMatch[1];
+                    totals.get(curPid).name = this._nameByPid.get(curPid) ?? userMatch[1];
                 }
             }
 
@@ -653,6 +662,34 @@ export const ProcessSampler = GObject.registerClass({
         return pids;
     }
 
+    /** The name to show for a process, given the possibly cut off one from the kernel. */
+    _lookUpName(pid, kernelName) {
+        try {
+            const program = GLib.path_get_basename(GLib.file_read_link(`/proc/${pid}/exe`));
+            if (GROUPED_PROGRAMS.has(program))
+                return program.replace(/-bin$/, '');
+        } catch (e) {
+            // only readable for the user's own processes
+        }
+
+        if (kernelName.length < MAX_KERNEL_NAME)
+            return kernelName;
+        try {
+            const bytes = GLib.file_get_contents(`/proc/${pid}/cmdline`)[1];
+            // The program itself, or the script that an interpreter runs
+            for (const arg of new TextDecoder('utf-8').decode(bytes).split('\0').slice(0, 2)) {
+                const name = arg.substring(arg.lastIndexOf('/') + 1);
+                if (!name.startsWith(kernelName))
+                    continue;
+                const end = name.indexOf(' ', kernelName.length);
+                return name.substring(0, end < 0 ? name.length : end).replace(/:$/, '');
+            }
+        } catch (e) {
+            // the process is gone
+        }
+        return kernelName;
+    }
+
     _readStatSync(pid) {
         try {
             const path = `/proc/${pid}/stat`;
@@ -677,10 +714,13 @@ export const ProcessSampler = GObject.registerClass({
             const rssPages = parseInt(rest[21], 10);
             if (!Number.isFinite(utime) || !Number.isFinite(stime))
                 return null;
+            // A name is looked up once, and again only if the process renames itself
+            const known = this._prev.get(`${pid}:${starttime}`);
             return {
                 pid,
                 starttime,
-                name: comm,
+                kernelName: comm,
+                name: known?.kernelName === comm ? known.name : this._lookUpName(pid, comm),
                 cpuTime: utime + stime,
                 rssBytes: Number.isFinite(rssPages) ? rssPages * this._pageSize : 0,
             };
