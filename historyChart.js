@@ -410,6 +410,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
         this._readout.translation_x = Math.round(Math.max(0, Math.min(x, space)));
     }
 
+    /** Show one process instead of the whole system, with a series for each line of the metric. */
     setProcessFocusSeries(processName, series) {
         this._processFocusName = processName || null;
         if (!this._processFocusName) {
@@ -419,8 +420,8 @@ export const HistoryChartMenuItem = GObject.registerClass({
         const keepT = this._scrubIndex >= 0 && this._samples[this._scrubIndex]
             ? this._samples[this._scrubIndex].t
             : this._pinnedTime;
-        this._samples = Array.isArray(series) ? series : [];
-        this._lines = [{ key: this._metricMeta().key, label: '', samples: this._samples }];
+        this._lines = this._values.getMetricLines(this._metric).map((line, i) => ({ ...line, samples: series[i] ?? [] }));
+        this._samples = this._lines[0].samples;
         this._rebuildLine();
         if (keepT >= 0)
             this._scrubToTime(keepT, false);
@@ -542,16 +543,15 @@ export const HistoryChartMenuItem = GObject.registerClass({
     }
 
     _scrubValueText(scrubSample) {
-        if (this._processFocusName)
-            return `${this._processFocusName}  ${this._values.formatSeriesValue(this._metricMeta().key, scrubSample.v)}`;
-
         const values = this._lines.map(({ key, label, samples }, i) => {
             const sample = i === 0 ? scrubSample : samples[nearestIndex(samples, scrubSample.t)];
             const text = this._values.formatSeriesValue(key, sample?.v);
             return label ? `${label} ${text}` : text;
         });
+        if (this._processFocusName && values.length === 1)
+            return `${this._processFocusName}  ${values[0]}`;
         // One per line keeps the readout narrow enough to fit beside the playhead
-        return values.join('\n');
+        return (this._processFocusName ? [this._processFocusName, ...values] : values).join('\n');
     }
 
     getScrubView() {
@@ -685,18 +685,11 @@ export const HistoryChartMenuItem = GObject.registerClass({
             return `${mib >= 10 ? Math.round(mib) : mib.toFixed(1)} MiB · ${pct}%`;
         }
         if (metricId === 'network')
-            return this._formatBytesPerSec(proc.net);
+            return this._values.getMetricLines(metricId)
+                .map(({ key, label }, i) => `${label} ${this._values.formatSeriesValue(key, i === 0 ? proc.rx : proc.tx)}`)
+                .join('  ');
         const pct = this._procPercent(metricId, proc);
         return `${pct}%`;
-    }
-
-    _formatBytesPerSec(bytesPerSec) {
-        const n = Math.max(0, bytesPerSec || 0);
-        if (n < 1024)
-            return `${Math.round(n)} B/s`;
-        if (n < 1024 * 1024)
-            return `${(n / 1024).toFixed(n >= 10 * 1024 ? 0 : 1)} KB/s`;
-        return `${(n / (1024 * 1024)).toFixed(n >= 10 * 1024 * 1024 ? 0 : 1)} MB/s`;
     }
 
     _onMotion(event) {

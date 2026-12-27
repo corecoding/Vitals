@@ -474,7 +474,8 @@ var VitalsMenuButton = GObject.registerClass({
                 text: ' ',
                 style_class: 'vitals-history-scrub-proc-value',
             });
-            value.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+            // Long names give way to the value
+            value.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
             item.add_child(name);
             item.add_child(value);
             item._nameLabel = name;

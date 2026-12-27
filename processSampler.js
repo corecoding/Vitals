@@ -53,7 +53,7 @@ const LIST_NETWORK = 2;
 const ROWS_PER_SNAPSHOT = 3 * TOP_N;
 
 /**
- * Ring buffer of top-N snapshots in typed arrays, about 300 bytes each. Process names are
+ * Ring buffer of top-N snapshots in typed arrays, about 350 bytes each. Process names are
  * shared through a reference counted table, so names that age out are released.
  */
 class SnapshotStore {
@@ -77,6 +77,8 @@ class SnapshotStore {
         this._ids = new Uint32Array(capacity * ROWS_PER_SNAPSHOT);
         this._values = new Float32Array(capacity * ROWS_PER_SNAPSHOT);
         this._counts = new Uint16Array(capacity * ROWS_PER_SNAPSHOT);
+        // Download part of the values in the network list
+        this._received = new Float32Array(capacity * TOP_N);
     }
 
     /**
@@ -106,7 +108,7 @@ class SnapshotStore {
             ids[i] = blockIds.get(ids[i]);
         }
 
-        const header = { version: 1, length, rows: ROWS_PER_SNAPSHOT, names };
+        const header = { version: 2, length, rows: ROWS_PER_SNAPSHOT, names };
         const parts = [
             new TextEncoder().encode(`${JSON.stringify(header)}\n`),
             ...columns.map(column => new Uint8Array(column.buffer)),
@@ -132,7 +134,7 @@ class SnapshotStore {
                 return false;
             }
             const { version, length, rows, names } = header;
-            if (version !== 1 || rows !== ROWS_PER_SNAPSHOT || !Number.isInteger(length) || !Array.isArray(names))
+            if (version !== 2 || rows !== ROWS_PER_SNAPSHOT || !Number.isInteger(length) || !Array.isArray(names))
                 return false;
 
             offset = headerEnd + 1;
@@ -145,7 +147,7 @@ class SnapshotStore {
                 offset = end;
             }
 
-            const [times, ids, values, counts] = columns;
+            const [times, ids, values, counts, received] = columns;
             if (ids.some(id => typeof names[id] !== 'string'))
                 return false;
             for (let i = 0; i < length; i++) {
@@ -158,6 +160,7 @@ class SnapshotStore {
                 }
                 this._values.set(values.subarray(from, from + ROWS_PER_SNAPSHOT), to);
                 this._counts.set(counts.subarray(from, from + ROWS_PER_SNAPSHOT), to);
+                this._received.set(received.subarray(i * TOP_N, (i + 1) * TOP_N), this._slot(this.length - 1) * TOP_N);
             }
         }
         return true;
@@ -170,11 +173,12 @@ class SnapshotStore {
             [this._ids, ROWS_PER_SNAPSHOT],
             [this._values, ROWS_PER_SNAPSHOT],
             [this._counts, ROWS_PER_SNAPSHOT],
+            [this._received, TOP_N],
         ];
     }
 
     _grow() {
-        const {_times: times, _ids: ids, _values: values, _counts: counts} = this;
+        const {_times: times, _ids: ids, _values: values, _counts: counts, _received: received} = this;
         const slots = Array.from({ length: this.length }, (_v, i) => this._slot(i));
         this._allocate(this._capacity * 2);
         slots.forEach((slot, i) => {
@@ -184,6 +188,7 @@ class SnapshotStore {
             this._ids.set(ids.subarray(from, to), i * ROWS_PER_SNAPSHOT);
             this._values.set(values.subarray(from, to), i * ROWS_PER_SNAPSHOT);
             this._counts.set(counts.subarray(from, to), i * ROWS_PER_SNAPSHOT);
+            this._received.set(received.subarray(slot * TOP_N, (slot + 1) * TOP_N), i * TOP_N);
         });
         this._head = 0;
     }
@@ -241,7 +246,18 @@ class SnapshotStore {
             this._values[base + i] = row ? row[valueKey] : 0;
             this._counts[base + i] = row ? row.count : 0;
             this._releaseId(oldId);
+            if (list === LIST_NETWORK)
+                this._received[this._slot(index) * TOP_N + i] = row ? row.rx : 0;
         }
+    }
+
+    /** The network list with its values split into download and upload. */
+    getNetworkList(index) {
+        const base = this._slot(index) * TOP_N;
+        return this.getList(index, LIST_NETWORK).map(({ name, value, count }, i) => {
+            const rx = this._received[base + i];
+            return { name, count, rx, tx: Math.max(0, value - rx) };
+        });
     }
 
     getList(index, list) {
@@ -474,8 +490,7 @@ export const ProcessSampler = GObject.registerClass({
                 .map(({ name, value, count }) => ({ name, count, cpu: value })),
             topMemory: this._snapshots.getList(index, LIST_MEMORY)
                 .map(({ name, value, count }) => ({ name, count, rss: value, mem: this._memFraction(value) })),
-            topNetwork: this._snapshots.getList(index, LIST_NETWORK)
-                .map(({ name, value, count }) => ({ name, count, net: value })),
+            topNetwork: this._snapshots.getNetworkList(index),
         };
     }
 
@@ -484,25 +499,35 @@ export const ProcessSampler = GObject.registerClass({
     }
 
     /**
-     * Build a time series for one process name from archived top-N snapshots.
-     * Points are null when that process was outside the top list at that time.
+     * Build the chart lines for one process name from archived top-N snapshots: download and
+     * upload for the network, otherwise a single one. Points are null when that process was
+     * outside the top list at that time.
      */
     getProcessSeries(processName, metricId) {
-        const list = { memory: LIST_MEMORY, network: LIST_NETWORK }[metricId] ?? LIST_CPU;
+        const list = metricId === 'memory' ? LIST_MEMORY : LIST_CPU;
+        const valuesAt = index => {
+            if (metricId === 'network') {
+                const row = this._snapshots.getNetworkList(index).find(({ name }) => name === processName);
+                return [row?.rx ?? null, row?.tx ?? null];
+            }
+            const v = this._snapshots.getValue(index, list, processName);
+            return [v !== null && list === LIST_MEMORY ? this._memFraction(v) : v];
+        };
+
         const maxGap = Math.max(1, this._settings.get_int('update-time')) * 3;
-        const series = [];
+        const lines = metricId === 'network' ? [[], []] : [[]];
         for (let i = 0; i < this._snapshots.length; i++) {
             const t = this._snapshots.timeAt(i);
             // Break the line where nothing was sampled, e.g. during suspend
-            if (i > 0 && t - this._snapshots.timeAt(i - 1) > maxGap)
-                series.push({ t: this._snapshots.timeAt(i - 1) + maxGap / 3, v: null });
-
-            let v = this._snapshots.getValue(i, list, processName);
-            if (v !== null && list === LIST_MEMORY)
-                v = this._memFraction(v);
-            series.push({ t, v });
+            const gap = i > 0 && t - this._snapshots.timeAt(i - 1) > maxGap;
+            const values = valuesAt(i);
+            lines.forEach((line, n) => {
+                if (gap)
+                    line.push({ t: this._snapshots.timeAt(i - 1) + maxGap / 3, v: null });
+                line.push({ t, v: values[n] });
+            });
         }
-        return series;
+        return lines;
     }
 
     _sampleNetworkAsync() {
