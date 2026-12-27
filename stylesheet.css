@@ -103,6 +103,22 @@
     border-radius: 12px;
     min-width: 280px;
 }
+.vitals-history-readout {
+    margin-top: 6px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background-color: rgba(30, 30, 34, 0.88);
+}
+.vitals-history-readout-time {
+    font-size: 0.75em;
+    color: rgba(200, 200, 200, 0.8);
+}
+.vitals-history-readout-value {
+    font-size: 0.95em;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.95);
+    font-feature-settings: "tnum";
+}
 .vitals-history-axis {
     font-size: 0.75em;
     color: rgba(170, 170, 170, 0.75);
@@ -122,22 +138,6 @@
 }
 
 /* Scrub replaces sensor groups with process rows */
-.vitals-history-scrub-header {
-    padding-top: 6px;
-    padding-bottom: 4px;
-}
-.vitals-history-scrub-header-box {
-    spacing: 2px;
-}
-.vitals-history-scrub-time {
-    font-size: 0.78em;
-    opacity: 0.7;
-}
-.vitals-history-scrub-value {
-    font-size: 1.05em;
-    font-weight: bold;
-    font-feature-settings: "tnum";
-}
 .vitals-history-scrub-section {
     padding-top: 8px;
     font-weight: bold;

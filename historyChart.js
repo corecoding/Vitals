@@ -38,6 +38,8 @@ const PLOT_PAD_Y = 8;
 const LINE_WIDTH = 2.5;
 const SECOND_LINE_WIDTH = 1.5;
 const SCRUB_PROC_LIMIT = 10;
+// Pixels between the playhead and the time and value next to it
+const READOUT_GAP = 8;
 
 // Room for the line width above and below the plotted range
 const PLOT_TOP = PLOT_PAD_Y / 2;
@@ -231,11 +233,35 @@ export const HistoryChartMenuItem = GObject.registerClass({
             return label;
         });
         plot.add_child(this._playhead);
+
+        // Time and value at the playhead
+        this._readout = new St.BoxLayout({
+            layout_manager: new Clutter.BoxLayout({ orientation: Clutter.Orientation.VERTICAL }),
+            style_class: 'vitals-history-readout',
+            x_expand: true,
+            y_expand: true,
+            x_align: Clutter.ActorAlign.START,
+            y_align: Clutter.ActorAlign.START,
+            opacity: 0,
+        });
+        this._readoutTime = new St.Label({ style_class: 'vitals-history-readout-time' });
+        this._readoutValue = new St.Label({ style_class: 'vitals-history-readout-value' });
+        this._readout.add_child(this._readoutTime);
+        this._readout.add_child(this._readoutValue);
+        plot.add_child(this._readout);
         this._graphCard.set_child(plot);
 
         this._timeAxis = new St.BoxLayout({ style_class: 'vitals-history-axis-x', x_expand: true });
-        this._timeAxisStart = new St.Label({ style_class: 'vitals-history-axis', x_expand: true });
+        this._timeAxisStart = new St.Label({ style_class: 'vitals-history-axis' });
+        this._pinHint = new St.Label({
+            style_class: 'vitals-history-axis',
+            text: _('Click chart to unpin'),
+            x_expand: true,
+            x_align: Clutter.ActorAlign.CENTER,
+            opacity: 0,
+        });
         this._timeAxis.add_child(this._timeAxisStart);
+        this._timeAxis.add_child(this._pinHint);
         this._timeAxis.add_child(new St.Label({ style_class: 'vitals-history-axis', text: _('now') }));
 
         const chart = new St.BoxLayout({
@@ -353,6 +379,8 @@ export const HistoryChartMenuItem = GObject.registerClass({
     _updatePlayhead() {
         const shown = this._scrubIndex >= 0 && this._lastPlayX >= 0;
         this._playhead.opacity = shown ? 255 : 0;
+        this._readout.opacity = shown ? 255 : 0;
+        this._pinHint.opacity = this._pinned ? 255 : 0;
         if (!shown)
             return;
         if (this._pinned)
@@ -360,6 +388,20 @@ export const HistoryChartMenuItem = GObject.registerClass({
         else
             this._playhead.remove_style_class_name('pinned');
         this._playhead.translation_x = Math.min(this._lastPlayX, this._plotWidth() - 2);
+        this._updateReadout(this._samples[this._scrubIndex]);
+    }
+
+    _updateReadout(sample) {
+        this._readoutTime.text = this._values.formatClock(sample.t);
+        this._readoutValue.text = this._scrubValueText(sample);
+
+        // Right of the playhead, or left of it when there is no room
+        const [, width] = this._readout.get_preferred_width(-1);
+        const space = this._plotWidth() - width;
+        let x = this._lastPlayX + READOUT_GAP;
+        if (x > space)
+            x = this._lastPlayX - READOUT_GAP - width;
+        this._readout.translation_x = Math.round(Math.max(0, Math.min(x, space)));
     }
 
     setProcessFocusSeries(processName, series) {
@@ -493,16 +535,17 @@ export const HistoryChartMenuItem = GObject.registerClass({
         return METRICS.find(m => m.id === this._metric) || METRICS[0];
     }
 
-    _scrubValueText(meta, scrubSample) {
+    _scrubValueText(scrubSample) {
         if (this._processFocusName)
-            return `${this._processFocusName}  ${this._values.formatSeriesValue(meta.key, scrubSample.v)}`;
+            return `${this._processFocusName}  ${this._values.formatSeriesValue(this._metricMeta().key, scrubSample.v)}`;
 
         const values = this._lines.map(({ key, label, samples }, i) => {
             const sample = i === 0 ? scrubSample : samples[nearestIndex(samples, scrubSample.t)];
             const text = this._values.formatSeriesValue(key, sample?.v);
             return label ? `${label} ${text}` : text;
         });
-        return `${_(meta.label)}  ${values.join('  ')}`;
+        // One per line keeps the readout narrow enough to fit beside the playhead
+        return values.join('\n');
     }
 
     getScrubView() {
@@ -510,13 +553,10 @@ export const HistoryChartMenuItem = GObject.registerClass({
         const scrubbing = this._scrubIndex >= 0 &&
             this._samples[this._scrubIndex] &&
             this._samples[this._scrubIndex].v !== null;
-        const scrubSample = scrubbing ? this._samples[this._scrubIndex] : null;
 
         // Empty until hovering a point or freezing one with a click
         if (!scrubbing) {
             return {
-                timeText: '',
-                valueText: '',
                 items: [{
                     kind: 'empty',
                     name: this._isMetricEnabled(meta) ? _('Hover or click the chart to inspect processes') : '',
@@ -546,15 +586,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
             }
         }
 
-        let timeText = this._values.formatClock(scrubSample.t);
-        if (this._pinned)
-            timeText = `${timeText}  ·  ${_('pinned — click chart to unpin')}`;
-
-        const valueText = this._scrubValueText(meta, scrubSample);
-
         return {
-            timeText,
-            valueText,
             items,
             pinned: this._pinned,
             scrubbing: true,

@@ -62,8 +62,6 @@ var VitalsMenuButton = GObject.registerClass({
         this._menuMode = this._getSavedMenuMode(); // 'live' | 'history'
         this._scrubMenuActive = false;
         this._scrubMenuItems = [];
-        this._scrubHeaderTime = null;
-        this._scrubHeaderValue = null;
         this._scrubProcRows = [];
         this._scrubProcLeaveId = 0;
         this._historyResizeId = 0;
@@ -457,31 +455,6 @@ var VitalsMenuButton = GObject.registerClass({
 
         let position = this._scrubMenuInsertIndex();
 
-        const header = new PopupMenu.PopupBaseMenuItem({
-            reactive: false,
-            can_focus: false,
-            style_class: 'vitals-history-scrub-header',
-        });
-        header.setOrnament(PopupMenu.Ornament.HIDDEN);
-        const headerBox = new St.BoxLayout({
-            layout_manager: new Clutter.BoxLayout({ orientation: Clutter.Orientation.VERTICAL }),
-            x_expand: true,
-            style_class: 'vitals-history-scrub-header-box',
-        });
-        this._scrubHeaderTime = new St.Label({
-            text: '',
-            style_class: 'vitals-history-scrub-time',
-        });
-        this._scrubHeaderValue = new St.Label({
-            text: '',
-            style_class: 'vitals-history-scrub-value',
-        });
-        headerBox.add_child(this._scrubHeaderTime);
-        headerBox.add_child(this._scrubHeaderValue);
-        header.add_child(headerBox);
-        this.menu.addMenuItem(header, position++);
-        this._scrubMenuItems.push(header);
-
         // Always reserve 10 process rows so History menu height stays stable
         this._scrubProcRows = [];
         for (let i = 0; i < 10; i++) {
@@ -578,8 +551,6 @@ var VitalsMenuButton = GObject.registerClass({
         }
         this._scrubMenuItems = [];
         this._scrubProcRows = [];
-        this._scrubHeaderTime = null;
-        this._scrubHeaderValue = null;
     }
 
     _refreshScrubProcessMenu() {
@@ -591,14 +562,6 @@ var VitalsMenuButton = GObject.registerClass({
             return;
 
         this._ensureScrubMenuItems();
-        const header = this._scrubMenuItems[0];
-        if (header)
-            header.show();
-        if (this._scrubHeaderTime)
-            this._scrubHeaderTime.clutter_text.set_text(view.timeText || ' ');
-        if (this._scrubHeaderValue)
-            this._scrubHeaderValue.clutter_text.set_text(view.valueText || ' ');
-
         const pinned = !!view.pinned;
         const items = view.items || [];
         for (let i = 0; i < this._scrubProcRows.length; i++) {
