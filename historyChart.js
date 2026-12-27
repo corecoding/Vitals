@@ -39,11 +39,11 @@ const LINE_WIDTH = 2.5;
 const EXTRA_LINE_WIDTH = 1.5;
 const SCRUB_PROC_LIMIT = 10;
 
-// Room for the line width and the end dot above and below the plotted range
+// Room for the line width above and below the plotted range
 const PLOT_TOP = PLOT_PAD_Y / 2;
 const PLOT_HEIGHT = GRAPH_HEIGHT - PLOT_PAD_Y * 1.5;
-// Keeps the end dot from being cut off at the right edge
-const PLOT_PAD_X = 4;
+// Keeps the rounded line ends from being cut off at the edges
+const PLOT_PAD_X = 2;
 // Gaps up to this many pixels are drawn through, such as a quick logout on a one hour chart
 const MAX_JOINED_GAP = 3;
 
@@ -712,7 +712,6 @@ export const HistoryChartMenuItem = GObject.registerClass({
             points.push({
                 x: this._xForTime((slot.index + 0.5) * slotSeconds),
                 y: PLOT_TOP + (1 - norm) * PLOT_HEIGHT,
-                norm,
             });
             slot = null;
         };
@@ -805,14 +804,6 @@ export const HistoryChartMenuItem = GObject.registerClass({
             for (const points of primary)
                 this._tracePoints(cr, points);
             cr.stroke();
-
-            const last = primary[primary.length - 1]?.at(-1);
-            if (last) {
-                const c = colorForNorm(last.norm);
-                cr.setSourceRGBA(c.r, c.g, c.b, 1);
-                cr.arc(last.x, last.y, 3.2, 0, Math.PI * 2);
-                cr.fill();
-            }
         } finally {
             cr.$dispose();
         }
