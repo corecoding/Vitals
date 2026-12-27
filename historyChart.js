@@ -117,8 +117,13 @@ export const HistoryChartMenuItem = GObject.registerClass({
         super._init({
             reactive: true,
             can_focus: false,
+            hover: false,
+            activate: false,
             style_class: 'vitals-history-chart-item',
         });
+        // Not a clickable row, so no menu highlight. It stays reactive because the theme
+        // dims the text of items that are not.
+        this.track_hover = false;
 
         this._values = values;
         this._settings = settings;
