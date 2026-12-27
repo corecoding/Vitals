@@ -907,14 +907,23 @@ var VitalsMenuButton = GObject.registerClass({
 
     _showHideSensorsChanged(self, sensor) {
         const sensorName = sensor.substr(5);
+        const visible = this._settings.get_boolean(sensor);
         if(sensorName === 'gpu') {
             for(let i = 1; i <= this._numGpus; i++)
-                this._groups[sensorName + '#' + i].visible = this._settings.get_boolean(sensor);
+                this._setGroupVisible(sensorName + '#' + i, visible);
         } else
-            this._groups[sensorName].visible = this._settings.get_boolean(sensor);
+            this._setGroupVisible(sensorName, visible);
 
         // prefs may have removed this group's sensors from hot-sensors; rebuild panel/menu
         this._redrawMenu();
+    }
+
+    _setGroupVisible(key, visible) {
+        // History mode hides every group; remember the change for the return to Live
+        if (this._groupVisibilityBeforeHistory)
+            this._groupVisibilityBeforeHistory[key] = visible;
+        else
+            this._groups[key].visible = visible;
     }
 
     _positionInPanelChanged() {

@@ -46,7 +46,7 @@ const PLOT_HEIGHT = GRAPH_HEIGHT - PLOT_PAD_Y * 1.5;
 // Smallest full-scale value for network rates, so idle chatter does not fill the chart
 const MIN_RATE_SCALE = 10 * 1024;
 
-// `setting` is the switch that must be on for the sensor to be polled at all
+// `setting` turns the sensor's section on in preferences; without it there is no tab
 const METRICS = [
     { id: 'cpu', label: 'CPU', key: '_processor_usage_', setting: 'show-processor' },
     { id: 'memory', label: 'Memory', key: '_memory_usage_', setting: 'show-memory' },
@@ -173,7 +173,6 @@ export const HistoryChartMenuItem = GObject.registerClass({
             this._tabs.add_child(btn);
             this._tabButtons[metric.id] = btn;
         }
-        this._tabButtons.cpu.checked = true;
 
         this._status = new St.Label({
             text: _('Collecting history…'),
@@ -260,6 +259,29 @@ export const HistoryChartMenuItem = GObject.registerClass({
                 this._applySeriesSamples();
             return Clutter.EVENT_PROPAGATE;
         });
+
+        for (const { setting } of METRICS)
+            this._settings.connectObject(`changed::${setting}`, this._syncTabs.bind(this), this);
+        this._syncTabs();
+    }
+
+    _isMetricEnabled(metric) {
+        return this._settings.get_boolean(metric.setting);
+    }
+
+    _syncTabs() {
+        for (const metric of METRICS)
+            this._tabButtons[metric.id].visible = this._isMetricEnabled(metric);
+
+        const enabled = METRICS.filter(metric => this._isMetricEnabled(metric));
+        this._tabs.visible = enabled.length > 0;
+        this._graphCard.visible = enabled.length > 0;
+
+        // Keep the selected tab while it exists
+        const current = this._metricMeta();
+        if (!enabled.includes(current))
+            this.unpin();
+        this._setMetric((enabled.includes(current) ? current : enabled[0] ?? current).id);
     }
 
     isHovering() {
@@ -464,7 +486,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
                 valueText: '',
                 items: [{
                     kind: 'empty',
-                    name: _('Hover or click the chart to inspect processes'),
+                    name: this._isMetricEnabled(meta) ? _('Hover or click the chart to inspect processes') : '',
                     value: '',
                 }],
                 pinned: false,
@@ -554,8 +576,8 @@ export const HistoryChartMenuItem = GObject.registerClass({
 
     _updateStatus() {
         let text = '';
-        if (!this._settings.get_boolean(this._metricMeta().setting))
-            text = _('Not recording: this sensor is turned off in preferences');
+        if (!this._isMetricEnabled(this._metricMeta()))
+            text = _('No history sections are turned on');
         else if (this._samples.length < 2)
             text = _('Collecting history…');
         this._status.text = text;
