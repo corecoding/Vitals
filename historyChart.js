@@ -273,7 +273,10 @@ export const HistoryChartMenuItem = GObject.registerClass({
         chart.add_child(this._timeAxis);
         this._box.add_child(chart);
 
-        this._graph.connect('enter-event', () => {
+        this._graph.connect('enter-event', (_actor, event) => {
+            // The Shell can send this late, after the pointer already left. No leave event follows.
+            if (!this._isOverGraph(event))
+                return Clutter.EVENT_PROPAGATE;
             this._hovering = true;
             const w = Math.floor(this._graph.get_width());
             if (w > 1)
@@ -523,6 +526,11 @@ export const HistoryChartMenuItem = GObject.registerClass({
 
     _plotWidth() {
         return Math.max(1, this._graphWidth);
+    }
+
+    _isOverGraph(event) {
+        const [inside, x, y] = this._graph.transform_stage_point(...event.get_coords());
+        return inside && x >= 0 && y >= 0 && x <= this._graph.width && y <= this._graph.height;
     }
 
     _localXFromEvent(event) {
