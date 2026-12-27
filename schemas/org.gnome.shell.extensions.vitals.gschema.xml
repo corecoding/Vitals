@@ -241,6 +241,7 @@
       <description>When enabled, show an interactive history chart at the top of the dropdown menu</description>
     </key>
     <key type="i" name="history-duration">
+      <range min="300" max="21600"/>
       <default>3600</default>
       <summary>History duration (seconds)</summary>
       <description>How many seconds of sensor history to keep for the menu chart</description>

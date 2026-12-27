@@ -361,6 +361,15 @@ class Settings {
         this._settings.bind('network-public-ip-interval', this.builder.get_object('network-public-ip-interval'),
             'value', Gio.SettingsBindFlags.DEFAULT);
 
+        // stored in seconds, shown in minutes
+        let historyDuration = this.builder.get_object('history-duration');
+        historyDuration.set_value(Math.round(this._settings.get_int('history-duration') / 60));
+        historyDuration.connect('value-changed', (widget) => {
+            this._settings.set_int('history-duration', Math.round(widget.get_value()) * 60);
+        });
+        this._settings.bind('show-history-chart', this.builder.get_object('history-duration-row'),
+            'sensitive', Gio.SettingsBindFlags.GET);
+
         // process individual text entry sensor preferences
         sensors = [ 'storage-path', 'monitor-cmd' ];
         for (let key in sensors) {
