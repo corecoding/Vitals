@@ -99,52 +99,6 @@ function nearestIndex(samples, time) {
     return best;
 }
 
-// Shorter views than the whole history, in seconds
-const SHORT_RANGES = [60, 300];
-// A view needs at least this many readings to be worth showing
-const MIN_RANGE_READINGS = 10;
-
-// While scrolling, the chart runs one update behind so the next reading is there in time.
-// This allows for updates that arrive a little late.
-const SCROLL_SLACK_SECONDS = 0.5;
-
-/**
- * The visible part of the chart. Its first child is a canvas that extends beyond the right
- * edge by `overhang` pixels, which is what scrolls into view.
- */
-const ChartViewport = GObject.registerClass({
-    GTypeName: 'VitalsHistoryChartViewport',
-}, class ChartViewport extends St.Widget {
-    _init(params) {
-        super._init(params);
-        this._overhang = 0;
-    }
-
-    set overhang(pixels) {
-        if (pixels === this._overhang)
-            return;
-        this._overhang = pixels;
-        this.queue_relayout();
-    }
-
-    vfunc_get_preferred_width(_forHeight) {
-        return [GRAPH_WIDTH_MIN, GRAPH_WIDTH_MIN];
-    }
-
-    vfunc_get_preferred_height(_forWidth) {
-        return [GRAPH_HEIGHT, GRAPH_HEIGHT];
-    }
-
-    vfunc_allocate(box) {
-        this.set_allocation(box);
-        const [canvas, playhead] = this.get_children();
-        const childBox = new Clutter.ActorBox({ x1: 0, y1: 0, x2: box.get_width() + this._overhang, y2: box.get_height() });
-        canvas.allocate(childBox);
-        childBox.x2 = playhead.get_preferred_width(-1)[1];
-        playhead.allocate(childBox);
-    }
-});
-
 function colorForNorm(norm) {
     const t = Math.max(0, Math.min(1, norm));
     return {
@@ -193,8 +147,6 @@ export const HistoryChartMenuItem = GObject.registerClass({
         this._lastPlayX = -1;
         this._graphWidth = GRAPH_WIDTH_MIN;
         this._pinnedTime = -1;
-        this._range = 0; // seconds shown, or 0 for the whole history
-        this._rangeButtons = new Map();
 
         this.setOrnament(PopupMenu.Ornament.HIDDEN);
 
@@ -232,13 +184,6 @@ export const HistoryChartMenuItem = GObject.registerClass({
         });
         this._box.add_child(this._status);
 
-        this._ranges = new St.BoxLayout({
-            style_class: 'vitals-history-ranges',
-            x_align: Clutter.ActorAlign.END,
-            x_expand: true,
-        });
-        this._box.add_child(this._ranges);
-
         this._graphCard = new St.Bin({
             style_class: 'vitals-history-graph-card',
             x_expand: true,
@@ -246,32 +191,39 @@ export const HistoryChartMenuItem = GObject.registerClass({
             y_align: Clutter.ActorAlign.START,
         });
 
-        this._graph = new ChartViewport({
+        this._graph = new St.DrawingArea({
+            height: GRAPH_HEIGHT,
             style_class: 'vitals-history-graph',
             reactive: true,
             track_hover: true,
             x_expand: true,
-            clip_to_allocation: true,
         });
+        this._graph.clip_to_allocation = true;
+        this._graph.connect('repaint', this._onRepaint.bind(this));
         this._graph.connect('notify::allocation', () => {
             this._onGraphAllocationChanged();
         });
-        this._canvas = new St.DrawingArea();
-        this._canvas.connect('repaint', this._onRepaint.bind(this));
+
         // Separate actor, so moving the playhead does not redraw the graph
         this._playhead = new St.Widget({
             style_class: 'vitals-history-playhead',
+            // BinLayout only honors x_align on expanding children, and centers the others
+            x_expand: true,
+            x_align: Clutter.ActorAlign.START,
+            y_expand: true,
             opacity: 0,
         });
-        this._graph.add_child(this._canvas);
-        this._graph.add_child(this._playhead);
-        this._graphCard.set_child(this._graph);
+        const plot = new St.Widget({
+            layout_manager: new Clutter.BinLayout(),
+            x_expand: true,
+        });
+        plot.add_child(this._graph);
+        plot.add_child(this._playhead);
+        this._graphCard.set_child(plot);
         this._box.add_child(this._graphCard);
 
         this._graph.connect('enter-event', () => {
             this._hovering = true;
-            // Stop where it is, so the pointer stays on the same moment
-            this._canvas.remove_transition('translation-x');
             const w = Math.floor(this._graph.get_width());
             if (w > 1)
                 this._graphWidth = w;
@@ -307,63 +259,14 @@ export const HistoryChartMenuItem = GObject.registerClass({
             this.emit('scrub', -1);
             this.emit('scrub-view-changed');
             this._updatePlayhead();
-            if (this._seriesDirty || this._scrolls())
+            if (this._seriesDirty)
                 this._applySeriesSamples();
             return Clutter.EVENT_PROPAGATE;
         });
 
         for (const { setting } of METRICS)
             this._settings.connectObject(`changed::${setting}`, this._syncTabs.bind(this), this);
-        for (const key of ['history-duration', 'update-time'])
-            this._settings.connectObject(`changed::${key}`, this._syncRanges.bind(this), this);
-        this._syncRanges();
         this._syncTabs();
-    }
-
-    /** Offer the shorter views that make sense for the current history length and interval. */
-    _syncRanges() {
-        const full = this._values.getHistoryDurationSeconds();
-        const shortest = this._settings.get_int('update-time') * MIN_RANGE_READINGS;
-        const ranges = SHORT_RANGES.filter(range => range < full && range >= shortest);
-
-        this._ranges.destroy_all_children();
-        this._rangeButtons.clear();
-        for (const range of [...ranges, 0]) {
-            const button = new St.Button({
-                style_class: 'vitals-history-range',
-                label: this._values.formatDuration(range || full),
-                can_focus: false,
-            });
-            button.connect('clicked', () => this._setRange(range));
-            this._ranges.add_child(button);
-            this._rangeButtons.set(range, button);
-        }
-        this._ranges.visible = ranges.length > 0 && this._isMetricEnabled(this._metricMeta());
-        this._setRange(ranges.includes(this._range) ? this._range : 0);
-    }
-
-    _setRange(range) {
-        this._range = range;
-        for (const [key, button] of this._rangeButtons)
-            button.checked = key === range;
-        this.unpin();
-        this._applySeriesSamples();
-        this.emit('scrub-view-changed');
-    }
-
-    _rangeSeconds() {
-        return this._range || this._values.getHistoryDurationSeconds();
-    }
-
-    /** Whether the chart moves far enough per update for scrolling to be visible. */
-    _scrolls() {
-        const pixels = this._settings.get_int('update-time') / this._secondsPerPixel();
-        return pixels >= 1 && St.Settings.get().enable_animations;
-    }
-
-    /** How far the canvas has scrolled, in pixels. */
-    _scrollOffset() {
-        return -this._canvas.translation_x;
     }
 
     _isMetricEnabled(metric) {
@@ -377,7 +280,6 @@ export const HistoryChartMenuItem = GObject.registerClass({
         const enabled = METRICS.filter(metric => this._isMetricEnabled(metric));
         this._tabs.visible = enabled.length > 0;
         this._graphCard.visible = enabled.length > 0;
-        this._ranges.visible = enabled.length > 0 && this._rangeButtons.size > 1;
 
         // Keep the selected tab while it exists
         const current = this._metricMeta();
@@ -424,7 +326,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
     }
 
     _updatePlayhead() {
-        const shown = this._scrubIndex >= 0 && this._lastPlayX >= 0 && this._lastPlayX <= this._plotWidth();
+        const shown = this._scrubIndex >= 0 && this._lastPlayX >= 0;
         this._playhead.opacity = shown ? 255 : 0;
         if (!shown)
             return;
@@ -470,13 +372,12 @@ export const HistoryChartMenuItem = GObject.registerClass({
         const index = nearestIndex(this._samples, unixSeconds);
         const sample = this._samples[index];
         this._scrubIndex = index;
-        this._lastPlayX = sample ? Math.round(this._xForTime(sample.t) - this._scrollOffset()) : -1;
+        this._lastPlayX = sample ? Math.round(this._xForTime(sample.t)) : -1;
         this._updatePlayhead();
         if (emitScrub && sample)
             this.emit('scrub', sample.t);
     }
 
-    // Position on the canvas, before scrolling
     _xForTime(t) {
         return PLOT_PAD_X + (t - this._tMin) / this._secondsPerPixel();
     }
@@ -669,12 +570,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
 
         // A fixed window keeps the time scale constant while history fills up
         this._tMax = Date.now() / 1000;
-        this._tMin = this._tMax - this._rangeSeconds();
-        const scrolls = this._scrolls();
-        const delay = scrolls ? this._settings.get_int('update-time') + SCROLL_SLACK_SECONDS : 0;
-        this._tMax -= delay;
-        this._tMin -= delay;
-        this._scroll(delay);
+        this._tMin = this._tMax - this._values.getHistoryDurationSeconds();
         this._rebuildLine();
         this._updateStatus();
 
@@ -684,21 +580,6 @@ export const HistoryChartMenuItem = GObject.registerClass({
             this.unpin();
         else
             this._scrubToTime(this._pinnedTime, false);
-    }
-
-    /** Slide the canvas at the speed of time until its newest reading reaches the edge. */
-    _scroll(seconds) {
-        const pixels = seconds / this._secondsPerPixel();
-        this._canvas.remove_transition('translation-x');
-        this._canvas.translation_x = 0;
-        this._graph.overhang = Math.ceil(pixels);
-        if (seconds > 0 && !this._pinned && this._canvas.mapped) {
-            this._canvas.ease({
-                translation_x: -pixels,
-                duration: seconds * 1000,
-                mode: Clutter.AnimationMode.LINEAR,
-            });
-        }
     }
 
     _updateStatus() {
@@ -762,7 +643,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
         }
 
         const secondsPerPixel = this._secondsPerPixel();
-        const t = this._tMin + (localX + this._scrollOffset() - PLOT_PAD_X) * secondsPerPixel;
+        const t = this._tMin + (localX - PLOT_PAD_X) * secondsPerPixel;
         const index = nearestIndex(this._samples, t);
         const sample = this._samples[index];
         // Between two samples the nearest one always counts. Next to a gap it must be close.
@@ -788,7 +669,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
 
     _rebuildLine() {
         this._computePlotLines();
-        this._canvas.queue_repaint();
+        this._graph.queue_repaint();
     }
 
     /** Value at the top of the chart; the bottom is always zero. */
@@ -823,8 +704,6 @@ export const HistoryChartMenuItem = GObject.registerClass({
         let slot = null; // { index, peak }
         let gap = false;
         let lastTime = -Infinity;
-        // One reading beyond the left edge, so the line does not start inside the chart
-        const first = Math.max(0, lastIndexBefore(samples, this._tMin));
 
         const endSlot = () => {
             if (!slot)
@@ -842,12 +721,11 @@ export const HistoryChartMenuItem = GObject.registerClass({
             points = [];
         };
 
-        for (let i = first; i < samples.length; i++) {
-            const { t, v } = samples[i];
-            if (v === null) {
+        for (const { t, v } of samples) {
+            if (v === null)
                 gap = true;
+            if (v === null || t < this._tMin)
                 continue;
-            }
             if (gap && t - lastTime > MAX_JOINED_GAP * slotSeconds) {
                 endSlot();
                 endSegment();
@@ -888,6 +766,12 @@ export const HistoryChartMenuItem = GObject.registerClass({
     _onRepaint(area) {
         const cr = area.get_context();
         try {
+            const [surfW] = area.get_surface_size();
+            if (surfW > 1 && surfW !== this._graphWidth && !this._hovering) {
+                this._graphWidth = Math.floor(surfW);
+                this._computePlotLines();
+            }
+
             cr.setOperator(Cairo.Operator.CLEAR);
             cr.paint();
             cr.setOperator(Cairo.Operator.OVER);
