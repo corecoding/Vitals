@@ -42,6 +42,10 @@ const SCRUB_PROC_LIMIT = 10;
 // Room for the line width and the end dot above and below the plotted range
 const PLOT_TOP = PLOT_PAD_Y / 2;
 const PLOT_HEIGHT = GRAPH_HEIGHT - PLOT_PAD_Y * 1.5;
+// Keeps the end dot from being cut off at the right edge
+const PLOT_PAD_X = 4;
+// Gaps up to this many pixels are drawn through, such as a quick logout on a one hour chart
+const MAX_JOINED_GAP = 3;
 
 // Smallest full-scale value for network rates, so idle chatter does not fill the chart
 const MIN_RATE_SCALE = 10 * 1024;
@@ -375,7 +379,11 @@ export const HistoryChartMenuItem = GObject.registerClass({
     }
 
     _xForTime(t) {
-        return (t - this._tMin) / (this._tMax - this._tMin) * (this._plotWidth() - 1);
+        return PLOT_PAD_X + (t - this._tMin) / this._secondsPerPixel();
+    }
+
+    _secondsPerPixel() {
+        return (this._tMax - this._tMin) / Math.max(1, this._plotWidth() - 2 * PLOT_PAD_X);
     }
 
     _onButtonPress(event) {
@@ -634,8 +642,8 @@ export const HistoryChartMenuItem = GObject.registerClass({
             return;
         }
 
-        const secondsPerPixel = (this._tMax - this._tMin) / Math.max(1, graphW - 1);
-        const t = this._tMin + localX * secondsPerPixel;
+        const secondsPerPixel = this._secondsPerPixel();
+        const t = this._tMin + (localX - PLOT_PAD_X) * secondsPerPixel;
         const index = nearestIndex(this._samples, t);
         const sample = this._samples[index];
         // Between two samples the nearest one always counts. Next to a gap it must be close.
@@ -684,49 +692,55 @@ export const HistoryChartMenuItem = GObject.registerClass({
     }
 
     /**
-     * Turn samples into runs of points, split at gaps. Only the lowest and highest point of
-     * each pixel column are kept, which looks the same as drawing every sample.
+     * Turn samples into runs of points, split at visible gaps. Samples that share a pixel become
+     * one point, so no two points have the same x. It is always the highest one: a spike must
+     * never be hidden, not even while its pixel is still filling up.
      */
     _plotSegments(samples, scale) {
+        // Slots are fixed in time, so the drawn shape does not change as the chart moves
+        const slotSeconds = this._secondsPerPixel();
         const segments = [];
         let points = [];
-        let column = null;
-        let low = null;
-        let high = null;
+        let slot = null; // { index, peak }
+        let gap = false;
+        let lastTime = -Infinity;
 
-        const endColumn = () => {
-            if (column === null)
+        const endSlot = () => {
+            if (!slot)
                 return;
-            points.push(...(low === high ? [low] : low.t < high.t ? [low, high] : [high, low]));
-            column = null;
+            const norm = Math.min(1, Math.max(0, slot.peak / scale));
+            points.push({
+                x: this._xForTime((slot.index + 0.5) * slotSeconds),
+                y: PLOT_TOP + (1 - norm) * PLOT_HEIGHT,
+                norm,
+            });
+            slot = null;
         };
         const endSegment = () => {
-            endColumn();
             if (points.length)
                 segments.push(points);
             points = [];
         };
 
         for (const { t, v } of samples) {
-            if (v === null) {
+            if (v === null)
+                gap = true;
+            if (v === null || t < this._tMin)
+                continue;
+            if (gap && t - lastTime > MAX_JOINED_GAP * slotSeconds) {
+                endSlot();
                 endSegment();
-                continue;
             }
-            if (t < this._tMin)
-                continue;
-            const x = this._xForTime(t);
-            const norm = Math.min(1, Math.max(0, v / scale));
-            const point = { t, x, y: PLOT_TOP + (1 - norm) * PLOT_HEIGHT, norm };
-            if (Math.floor(x) !== column) {
-                endColumn();
-                column = Math.floor(x);
-                low = high = point;
-            } else if (norm < low.norm) {
-                low = point;
-            } else if (norm > high.norm) {
-                high = point;
+            gap = false;
+            lastTime = t;
+            const index = Math.floor(t / slotSeconds);
+            if (slot?.index !== index) {
+                endSlot();
+                slot = { index, peak: v };
             }
+            slot.peak = Math.max(slot.peak, v);
         }
+        endSlot();
         endSegment();
         return segments;
     }
