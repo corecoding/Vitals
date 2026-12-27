@@ -70,6 +70,8 @@ export const Values = GObject.registerClass({
         this._history = {};
         this._timeSeries = {};
         this._timeSeriesFormat = {};
+        this._timePointCallback = null;
+        this._saveCancellable = null;
         this._graphableFormats = ['temp', 'in', 'fan', 'percent', 'hertz', 'memory', 'speed', 'storage', 'watt', 'watt-gpu', 'milliamp', 'milliamp-hour', 'load'];
         this.resetHistory();
         this._recordHistoryChart = this._settings.get_boolean('show-history-chart');
@@ -88,11 +90,16 @@ export const Values = GObject.registerClass({
         }
     }
 
+    // Called after every recorded point; sensor reads finish at different times within a poll
+    setTimePointCallback(callback) {
+        this._timePointCallback = callback;
+    }
+
     get historyCachePath() {
         return GLib.build_filenamev([GLib.get_user_cache_dir(), 'vitals', 'history.json']);
     }
 
-    _getHistoryDurationSeconds() {
+    getHistoryDurationSeconds() {
         if (this._settings && this._settings.get_int)
             return Math.max(60, this._settings.get_int('history-duration'));
         return 3600;
@@ -113,27 +120,25 @@ export const Values = GObject.registerClass({
         const minInterval = interval - 0.5;
         if (buf.length > 0 && buf[buf.length - 1].v !== null && (now - buf[buf.length - 1].t) < minInterval) {
             buf[buf.length - 1].v = num;
+            this._timePointCallback?.();
             return;
         }
         if (buf.length > 0) {
             const lastT = buf[buf.length - 1].t;
-            const gap = now - lastT;
-            if (gap > interval * 3) {
-                let fillT = lastT + interval;
-                while (fillT < now - interval * 0.5) {
-                    buf.push({ t: fillT, v: null });
-                    fillT += interval;
-                }
-            }
+            // One null point is enough to break the line, however long the gap
+            if (now - lastT > interval * 3)
+                buf.push({ t: lastT + interval, v: null });
         }
         buf.push({ t: now, v: num });
-        const maxAge = this._getHistoryDurationSeconds();
+        const maxAge = this.getHistoryDurationSeconds();
         while (buf.length > 0 && buf[0].t < now - maxAge) buf.shift();
+        this._timePointCallback?.();
     }
 
     clearTimeSeries(cachePath) {
         this._timeSeries = {};
         this._timeSeriesFormat = {};
+        this._cancelSave();
         const path = cachePath || this.historyCachePath;
         try {
             const file = Gio.File.new_for_path(path);
@@ -144,21 +149,48 @@ export const Values = GObject.registerClass({
         }
     }
 
+    _serializeTimeSeries() {
+        return JSON.stringify({
+            version: 1,
+            timeSeries: this._timeSeries,
+            timeSeriesFormat: this._timeSeriesFormat
+        });
+    }
+
+    _cancelSave() {
+        this._saveCancellable?.cancel();
+        this._saveCancellable = null;
+    }
+
+    // Blocking save for teardown, when there is no later main loop iteration to rely on
     saveTimeSeries(path) {
+        this._cancelSave();
         try {
             const dest = path || this.historyCachePath;
-            const obj = {
-                version: 1,
-                timeSeries: this._timeSeries,
-                timeSeriesFormat: this._timeSeriesFormat
-            };
-            const json = JSON.stringify(obj);
-            const dir = GLib.path_get_dirname(dest);
-            GLib.mkdir_with_parents(dir, 0o755);
-            GLib.file_set_contents(dest, json);
+            GLib.mkdir_with_parents(GLib.path_get_dirname(dest), 0o755);
+            GLib.file_set_contents(dest, this._serializeTimeSeries());
         } catch (e) {
             // ignore write failures
         }
+    }
+
+    saveTimeSeriesAsync(path) {
+        this._cancelSave();
+        const cancellable = new Gio.Cancellable();
+        this._saveCancellable = cancellable;
+        const dest = path || this.historyCachePath;
+        GLib.mkdir_with_parents(GLib.path_get_dirname(dest), 0o755);
+        const bytes = new GLib.Bytes(new TextEncoder().encode(this._serializeTimeSeries()));
+        Gio.File.new_for_path(dest).replace_contents_bytes_async(bytes, null, false,
+            Gio.FileCreateFlags.NONE, cancellable, (file, res) => {
+                try {
+                    file.replace_contents_finish(res);
+                } catch (e) {
+                    // cancelled or not writable; the next save tries again
+                }
+                if (this._saveCancellable === cancellable)
+                    this._saveCancellable = null;
+            });
     }
 
     loadTimeSeries(path) {
@@ -177,7 +209,7 @@ export const Values = GObject.registerClass({
             if (obj.timeSeriesFormat && typeof obj.timeSeriesFormat === 'object')
                 this._timeSeriesFormat = obj.timeSeriesFormat;
             const now = Date.now() / 1000;
-            const maxAge = this._getHistoryDurationSeconds();
+            const maxAge = this.getHistoryDurationSeconds();
             const cutoff = now - maxAge;
             for (const key in this._timeSeries) {
                 if (!isEssentialSeriesKey(key)) {
@@ -209,14 +241,23 @@ export const Values = GObject.registerClass({
         return this._timeSeries[key].slice();
     }
 
-    getEssentialSeries() {
-        return {
-            cpu: this.getTimeSeries('_processor_usage_'),
-            memory: this.getTimeSeries('_memory_usage_'),
-            networkRx: this.getTimeSeries('__network-rx_max__'),
-            networkTx: this.getTimeSeries('__network-tx_max__'),
-            gpu: this.getTimeSeries('_gpu#1_usage_'),
-        };
+    /** Lines to draw for a chart tab. The first one is the line that scrubbing follows. */
+    getMetricLines(metricId) {
+        const line = (key, label = '') => ({ key, label, samples: this.getTimeSeries(key) });
+        switch (metricId) {
+        case 'memory':
+            return [line('_memory_usage_')];
+        case 'network':
+            return [line('__network-rx_max__', '↓'), line('__network-tx_max__', '↑')];
+        case 'gpu': {
+            const keys = Object.keys(this._timeSeries)
+                .filter(key => key.startsWith('_gpu#') && isEssentialSeriesKey(key))
+                .sort((a, b) => parseInt(a.slice(5), 10) - parseInt(b.slice(5), 10));
+            return keys.map(key => line(key, keys.length > 1 ? `#${parseInt(key.slice(5), 10)}` : ''));
+        }
+        default:
+            return [line('_processor_usage_')];
+        }
     }
 
     formatSeriesValue(key, rawValue) {

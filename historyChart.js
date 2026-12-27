@@ -27,7 +27,7 @@
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
-import Cairo from 'gi://cairo';
+import Cairo from 'cairo';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -36,14 +36,64 @@ const GRAPH_WIDTH_MIN = 280;
 const GRAPH_HEIGHT = 120;
 const PLOT_PAD_Y = 8;
 const LINE_WIDTH = 2.5;
+const EXTRA_LINE_WIDTH = 1.5;
 const SCRUB_PROC_LIMIT = 10;
 
+// Room for the line width and the end dot above and below the plotted range
+const PLOT_TOP = PLOT_PAD_Y / 2;
+const PLOT_HEIGHT = GRAPH_HEIGHT - PLOT_PAD_Y * 1.5;
+
+// Smallest full-scale value for network rates, so idle chatter does not fill the chart
+const MIN_RATE_SCALE = 10 * 1024;
+
+// `setting` is the switch that must be on for the sensor to be polled at all
 const METRICS = [
-    { id: 'cpu', label: 'CPU', key: '_processor_usage_', series: 'cpu' },
-    { id: 'memory', label: 'Memory', key: '_memory_usage_', series: 'memory' },
-    { id: 'network', label: 'Network', key: '__network-rx_max__', series: 'networkRx' },
-    { id: 'gpu', label: 'GPU', key: '_gpu#1_usage_', series: 'gpu' },
+    { id: 'cpu', label: 'CPU', key: '_processor_usage_', setting: 'show-processor' },
+    { id: 'memory', label: 'Memory', key: '_memory_usage_', setting: 'show-memory' },
+    { id: 'network', label: 'Network', key: '__network-rx_max__', setting: 'show-network', autoScale: true },
+    { id: 'gpu', label: 'GPU', key: '_gpu#1_usage_', setting: 'show-gpu' },
 ];
+
+// Second and later lines: network upload, additional GPUs
+const EXTRA_LINE_COLORS = [
+    [0.95, 0.70, 0.35],
+    [0.45, 0.80, 0.60],
+    [0.75, 0.60, 0.90],
+];
+
+// Round up to 1, 2 or 5 times a power of ten so the scale does not move on every poll
+function niceCeil(value) {
+    const base = 10 ** Math.floor(Math.log10(value));
+    const step = [1, 2, 5, 10].find(s => s * base >= value) ?? 10;
+    return step * base;
+}
+
+/** Index of the last sample at or before a time, or -1. */
+function lastIndexBefore(samples, time) {
+    let lo = 0;
+    let hi = samples.length;
+    while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (samples[mid].t <= time)
+            lo = mid + 1;
+        else
+            hi = mid;
+    }
+    return lo - 1;
+}
+
+/** Index of the closest sample that has a value next to a time, or -1. */
+function nearestIndex(samples, time) {
+    const before = lastIndexBefore(samples, time);
+    let best = -1;
+    for (const i of [before, before + 1]) {
+        if (!samples[i] || samples[i].v === null)
+            continue;
+        if (best < 0 || Math.abs(samples[i].t - time) < Math.abs(samples[best].t - time))
+            best = i;
+    }
+    return best;
+}
 
 function colorForNorm(norm) {
     const t = Math.max(0, Math.min(1, norm));
@@ -60,11 +110,10 @@ export const HistoryChartMenuItem = GObject.registerClass({
     Signals: {
         'scrub': { param_types: [GObject.TYPE_DOUBLE] },
         'scrub-view-changed': {},
-        'pin-changed': { param_types: [GObject.TYPE_BOOLEAN] },
     },
 }, class HistoryChartMenuItem extends PopupMenu.PopupBaseMenuItem {
 
-    _init(values) {
+    _init(values, settings) {
         super._init({
             reactive: true,
             can_focus: false,
@@ -72,10 +121,11 @@ export const HistoryChartMenuItem = GObject.registerClass({
         });
 
         this._values = values;
+        this._settings = settings;
         this._metric = 'cpu';
-        this._essential = null;
-        this._samples = [];
-        this._plotPoints = [];
+        this._lines = [];
+        this._samples = []; // the line that scrubbing follows
+        this._plotLines = [];
         this._tMin = 0;
         this._tMax = 1;
         this._scrubIndex = -1;
@@ -85,7 +135,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
         this._seriesDirty = false;
         this._tabButtons = {};
         this._lastProcessSample = null;
-        this._lastPlayX = 0;
+        this._lastPlayX = -1;
         this._graphWidth = GRAPH_WIDTH_MIN;
         this._pinnedTime = -1;
 
@@ -145,7 +195,23 @@ export const HistoryChartMenuItem = GObject.registerClass({
         this._graph.connect('notify::allocation', () => {
             this._onGraphAllocationChanged();
         });
-        this._graphCard.set_child(this._graph);
+
+        // Separate actor, so moving the playhead does not redraw the graph
+        this._playhead = new St.Widget({
+            style_class: 'vitals-history-playhead',
+            // BinLayout only honors x_align on expanding children, and centers the others
+            x_expand: true,
+            x_align: Clutter.ActorAlign.START,
+            y_expand: true,
+            opacity: 0,
+        });
+        const plot = new St.Widget({
+            layout_manager: new Clutter.BinLayout(),
+            x_expand: true,
+        });
+        plot.add_child(this._graph);
+        plot.add_child(this._playhead);
+        this._graphCard.set_child(plot);
         this._box.add_child(this._graphCard);
 
         this._graph.connect('enter-event', () => {
@@ -180,13 +246,11 @@ export const HistoryChartMenuItem = GObject.registerClass({
                 return Clutter.EVENT_PROPAGATE;
             }
             // Clear playhead; process list goes empty until hover/click again
-            const hadPlayhead = this._scrubIndex >= 0 || this._lastPlayX >= 0;
             this._scrubIndex = -1;
             this._lastPlayX = -1;
             this.emit('scrub', -1);
             this.emit('scrub-view-changed');
-            if (hadPlayhead)
-                this._graph.queue_repaint();
+            this._updatePlayhead();
             if (this._seriesDirty)
                 this._applySeriesSamples();
             return Clutter.EVENT_PROPAGATE;
@@ -199,10 +263,6 @@ export const HistoryChartMenuItem = GObject.registerClass({
 
     isPinned() {
         return this._pinned;
-    }
-
-    isScrubSessionActive() {
-        return this._hovering || this._pinned;
     }
 
     getMetric() {
@@ -230,9 +290,20 @@ export const HistoryChartMenuItem = GObject.registerClass({
             this._pinnedTime = -1;
             this.clearProcessFocus();
         }
-        this.emit('pin-changed', this._pinned);
         this.emit('scrub-view-changed');
-        this._graph.queue_repaint();
+        this._updatePlayhead();
+    }
+
+    _updatePlayhead() {
+        const shown = this._scrubIndex >= 0 && this._lastPlayX >= 0;
+        this._playhead.opacity = shown ? 255 : 0;
+        if (!shown)
+            return;
+        if (this._pinned)
+            this._playhead.add_style_class_name('pinned');
+        else
+            this._playhead.remove_style_class_name('pinned');
+        this._playhead.translation_x = Math.min(this._lastPlayX, this._plotWidth() - 2);
     }
 
     setProcessFocusSeries(processName, series) {
@@ -245,6 +316,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
             ? this._samples[this._scrubIndex].t
             : this._pinnedTime;
         this._samples = Array.isArray(series) ? series : [];
+        this._lines = [{ key: this._metricMeta().key, label: '', samples: this._samples }];
         this._rebuildLine();
         if (keepT >= 0)
             this._scrubToTime(keepT, false);
@@ -259,34 +331,24 @@ export const HistoryChartMenuItem = GObject.registerClass({
             ? this._pinnedTime
             : (this._scrubIndex >= 0 && this._samples[this._scrubIndex] ? this._samples[this._scrubIndex].t : -1);
         this._applySeriesSamples();
-        if (keepT >= 0)
+        // Applying newer samples may have released a pin that scrolled out of the window
+        if (keepT >= 0 && (this._pinned || this._hovering))
             this._scrubToTime(keepT, true);
         this.emit('scrub-view-changed');
     }
 
     _scrubToTime(unixSeconds, emitScrub) {
-        if (!this._samples.length) {
-            this._scrubIndex = -1;
-            return;
-        }
-        let index = 0;
-        let bestD = Infinity;
-        for (let i = 0; i < this._samples.length; i++) {
-            const d = Math.abs(this._samples[i].t - unixSeconds);
-            if (d < bestD) {
-                bestD = d;
-                index = i;
-            }
-        }
-        this._scrubIndex = index;
+        const index = nearestIndex(this._samples, unixSeconds);
         const sample = this._samples[index];
-        if (sample && this._tMax > this._tMin) {
-            const span = this._tMax - this._tMin;
-            this._lastPlayX = Math.round(((sample.t - this._tMin) / span) * this._plotWidth());
-        }
-        this._graph.queue_repaint();
+        this._scrubIndex = index;
+        this._lastPlayX = sample ? Math.round(this._xForTime(sample.t)) : -1;
+        this._updatePlayhead();
         if (emitScrub && sample)
             this.emit('scrub', sample.t);
+    }
+
+    _xForTime(t) {
+        return (t - this._tMin) / (this._tMax - this._tMin) * (this._plotWidth() - 1);
     }
 
     _onButtonPress(event) {
@@ -323,20 +385,17 @@ export const HistoryChartMenuItem = GObject.registerClass({
         this._lastPlayX = -1;
         this.emit('scrub', -1);
         this.emit('scrub-view-changed');
-        if (!alreadyGap)
-            this._graph.queue_repaint();
+        this._updatePlayhead();
     }
 
     _clearScrub() {
         if (this._pinned)
             return;
-        const wasScrubbing = this._scrubIndex >= 0 || this._lastPlayX >= 0;
         this._scrubIndex = -1;
         this._lastPlayX = -1;
         this.emit('scrub', -1);
         this.emit('scrub-view-changed');
-        if (wasScrubbing)
-            this._graph.queue_repaint();
+        this._updatePlayhead();
     }
 
     _onGraphAllocationChanged() {
@@ -349,6 +408,8 @@ export const HistoryChartMenuItem = GObject.registerClass({
             return;
         this._graphWidth = w;
         this._rebuildLine();
+        if (this._pinned)
+            this._scrubToTime(this._pinnedTime, false);
     }
 
     _plotWidth() {
@@ -368,12 +429,24 @@ export const HistoryChartMenuItem = GObject.registerClass({
     activate(_event) {
     }
 
-    isScrubbing() {
-        return this._scrubIndex >= 0;
+    _metricMeta() {
+        return METRICS.find(m => m.id === this._metric) || METRICS[0];
+    }
+
+    _scrubValueText(meta, scrubSample) {
+        if (this._processFocusName)
+            return `${this._processFocusName}  ${this._values.formatSeriesValue(meta.key, scrubSample.v)}`;
+
+        const values = this._lines.map(({ key, label, samples }, i) => {
+            const sample = i === 0 ? scrubSample : samples[nearestIndex(samples, scrubSample.t)];
+            const text = this._values.formatSeriesValue(key, sample?.v);
+            return label ? `${label} ${text}` : text;
+        });
+        return `${_(meta.label)}  ${values.join('  ')}`;
     }
 
     getScrubView() {
-        const meta = METRICS.find(m => m.id === this._metric) || METRICS[0];
+        const meta = this._metricMeta();
         const scrubbing = this._scrubIndex >= 0 &&
             this._samples[this._scrubIndex] &&
             this._samples[this._scrubIndex].v !== null;
@@ -420,12 +493,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
         if (this._pinned)
             timeText = `${timeText}  ·  ${_('pinned — click chart to unpin')}`;
 
-        let valueText;
-        if (this._processFocusName) {
-            valueText = `${this._processFocusName}  ${this._values.formatSeriesValue(meta.key, scrubSample.v)}`;
-        } else {
-            valueText = `${_(meta.label)}  ${this._values.formatSeriesValue(meta.key, scrubSample.v)}`;
-        }
+        const valueText = this._scrubValueText(meta, scrubSample);
 
         return {
             timeText,
@@ -436,10 +504,6 @@ export const HistoryChartMenuItem = GObject.registerClass({
         };
     }
 
-    _notifyScrubView() {
-        this.emit('scrub-view-changed');
-    }
-
     _setMetric(id) {
         this._metric = id;
         for (const metric of METRICS)
@@ -447,20 +511,12 @@ export const HistoryChartMenuItem = GObject.registerClass({
         this.clearProcessFocus();
         this._applySeriesSamples();
         if (this._scrubIndex >= 0)
-            this.emit('scrub', this._samples[this._scrubIndex]?.t || -1);
-        else
-            this.emit('scrub-view-changed');
+            this.emit('scrub', this._samples[this._scrubIndex]?.t ?? -1);
+        this.emit('scrub-view-changed');
     }
 
-    _seriesFor(metric) {
-        return (this._essential && this._essential[metric.series])
-            ? this._essential[metric.series]
-            : [];
-    }
-
-    setSeriesData(essential) {
-        this._essential = essential || null;
-
+    /** Pick up newly recorded points. */
+    refresh() {
         // Freeze the drawn line while hovering or while showing a process focus series
         if (this._hovering || this._processFocusName) {
             this._seriesDirty = true;
@@ -474,22 +530,35 @@ export const HistoryChartMenuItem = GObject.registerClass({
         this._seriesDirty = false;
         if (this._processFocusName)
             return;
-        const meta = METRICS.find(m => m.id === this._metric) || METRICS[0];
-        this._samples = this._seriesFor(meta);
-        this._rebuildLine();
+        this._lines = this._values.getMetricLines(this._metric);
+        this._samples = this._lines[0]?.samples ?? [];
 
-        if (this._samples.length < 2) {
-            this._status.text = _('Collecting history…');
-            this._status.visible = true;
-        } else {
-            this._status.visible = false;
-        }
+        // A fixed window keeps the time scale constant while history fills up
+        this._tMax = Date.now() / 1000;
+        this._tMin = this._tMax - this._values.getHistoryDurationSeconds();
+        this._rebuildLine();
+        this._updateStatus();
+
+        if (!this._pinned)
+            return;
+        if (this._pinnedTime < this._tMin)
+            this.unpin();
+        else
+            this._scrubToTime(this._pinnedTime, false);
     }
 
-    setProcessSample(sample, notify = true) {
+    _updateStatus() {
+        let text = '';
+        if (!this._settings.get_boolean(this._metricMeta().setting))
+            text = _('Not recording: this sensor is turned off in preferences');
+        else if (this._samples.length < 2)
+            text = _('Collecting history…');
+        this._status.text = text;
+        this._status.visible = text !== '';
+    }
+
+    setProcessSample(sample) {
         this._lastProcessSample = sample || null;
-        if (notify && this._scrubIndex >= 0)
-            this._notifyScrubView();
     }
 
     _processListFor(metricId, sample) {
@@ -499,7 +568,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
             return sample.topMemory || [];
         if (metricId === 'network')
             return sample.topNetwork || [];
-        return sample.topCpu || sample.top || [];
+        return sample.topCpu || [];
     }
 
     _formatProcValueFor(metricId, proc) {
@@ -509,7 +578,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
             return `${mib >= 10 ? Math.round(mib) : mib.toFixed(1)} MiB · ${pct}%`;
         }
         if (metricId === 'network')
-            return this._formatBytesPerSec(proc.net || ((proc.rx || 0) + (proc.tx || 0)));
+            return this._formatBytesPerSec(proc.net);
         const pct = Math.max(0, Math.round((proc.cpu || 0) * 1000) / 10);
         return `${pct}%`;
     }
@@ -538,19 +607,15 @@ export const HistoryChartMenuItem = GObject.registerClass({
             return;
         }
 
-        const span = Math.max(1e-9, this._tMax - this._tMin);
-        const t = this._tMin + (localX / Math.max(1, graphW)) * span;
-        let index = 0;
-        let bestD = Infinity;
-        for (let i = 0; i < this._samples.length; i++) {
-            const d = Math.abs(this._samples[i].t - t);
-            if (d < bestD) {
-                bestD = d;
-                index = i;
-            }
-        }
+        const secondsPerPixel = (this._tMax - this._tMin) / Math.max(1, graphW - 1);
+        const t = this._tMin + localX * secondsPerPixel;
+        const index = nearestIndex(this._samples, t);
         const sample = this._samples[index];
-        if (!sample || sample.v === null) {
+        // Between two samples the nearest one always counts. Next to a gap it must be close.
+        const before = lastIndexBefore(this._samples, t);
+        const onLine = [before, before + 1].every(i => this._samples[i] && this._samples[i].v !== null);
+        const tolerance = Math.max(secondsPerPixel * 3, this._settings.get_int('update-time') * 1.5);
+        if (!sample || (!onLine && Math.abs(sample.t - t) > tolerance)) {
             this._setGapScrub();
             return;
         }
@@ -559,9 +624,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
         const indexChanged = this._scrubIndex !== index;
         this._scrubIndex = index;
         this._lastPlayX = playX;
-        if (this._pinned)
-            this._pinnedTime = sample.t;
-        this._graph.queue_repaint();
+        this._updatePlayhead();
         if (!indexChanged)
             return;
         // Drive process lookup + force a view refresh for header/rows
@@ -569,102 +632,95 @@ export const HistoryChartMenuItem = GObject.registerClass({
         this.emit('scrub-view-changed');
     }
 
-    _valueRange(data) {
-        let vMin = 0;
-        let vMax = 1;
-        let hasPercent = true;
-        for (let i = 0; i < data.length; i++) {
-            if (data[i].v === null) continue;
-            if (data[i].v > 1.5)
-                hasPercent = false;
-        }
-        if (!hasPercent) {
-            vMin = Infinity;
-            vMax = -Infinity;
-            for (let i = 0; i < data.length; i++) {
-                if (data[i].v === null) continue;
-                if (data[i].v < vMin) vMin = data[i].v;
-                if (data[i].v > vMax) vMax = data[i].v;
-            }
-            if (vMin === Infinity) {
-                vMin = 0;
-                vMax = 1;
-            } else if (vMax <= vMin) {
-                vMax = vMin + 1;
-            }
-        }
-        return { vMin, vMax, vRange: Math.max(1e-9, vMax - vMin) };
-    }
-
     _rebuildLine() {
-        this._computePlotPoints();
+        this._computePlotLines();
         this._graph.queue_repaint();
     }
 
-    _timeBounds(data) {
-        let tMin = Infinity;
-        let tMax = -Infinity;
-        for (let i = 0; i < data.length; i++) {
-            const t = data[i].t;
-            if (t < tMin) tMin = t;
-            if (t > tMax) tMax = t;
-        }
-        if (tMin === Infinity) {
-            tMin = 0;
-            tMax = 1;
-        } else if (tMax <= tMin) {
-            tMax = tMin + 1;
-        }
-        this._tMin = tMin;
-        this._tMax = tMax;
-        return { tMin, tSpan: Math.max(1e-9, tMax - tMin) };
-    }
-
-    _computePlotPoints() {
-        this._plotPoints = [];
-        const data = this._samples;
-        if (!data || data.length === 0)
-            return;
-
-        const { tMin, tSpan } = this._timeBounds(data);
-        const graphW = this._plotWidth();
-        const graphH = GRAPH_HEIGHT - PLOT_PAD_Y * 1.5;
-        const xScale = Math.max(0, graphW - 1);
-        const { vMin, vRange } = this._valueRange(data);
-
-        for (let i = 0; i < data.length; i++) {
-            const sample = data[i];
-            const x = ((sample.t - tMin) / tSpan) * xScale;
-            if (!sample || sample.v === null) {
-                this._plotPoints.push({ x, gap: true });
-                continue;
+    /** Value at the top of the chart; the bottom is always zero. */
+    _valueScale() {
+        if (!this._metricMeta().autoScale)
+            return 1;
+        let max = MIN_RATE_SCALE;
+        for (const { samples } of this._lines) {
+            for (const { t, v } of samples) {
+                if (v > max && t >= this._tMin)
+                    max = v;
             }
-            const norm = Math.min(1, Math.max(0, (sample.v - vMin) / vRange));
-            this._plotPoints.push({
-                x,
-                y: PLOT_PAD_Y / 2 + (1 - norm) * graphH,
-                norm,
-                gap: false,
-            });
         }
+        return niceCeil(max);
     }
 
-    _plotSegments(pts) {
+    _computePlotLines() {
+        const scale = this._valueScale();
+        this._plotLines = this._lines.map(({ samples }) => this._plotSegments(samples, scale));
+    }
+
+    /**
+     * Turn samples into runs of points, split at gaps. Only the lowest and highest point of
+     * each pixel column are kept, which looks the same as drawing every sample.
+     */
+    _plotSegments(samples, scale) {
         const segments = [];
-        let current = [];
-        for (let i = 0; i < pts.length; i++) {
-            const pt = pts[i];
-            if (!pt || pt.gap) {
-                if (current.length)
-                    segments.push(current);
-                current = [];
+        let points = [];
+        let column = null;
+        let low = null;
+        let high = null;
+
+        const endColumn = () => {
+            if (column === null)
+                return;
+            points.push(...(low === high ? [low] : low.t < high.t ? [low, high] : [high, low]));
+            column = null;
+        };
+        const endSegment = () => {
+            endColumn();
+            if (points.length)
+                segments.push(points);
+            points = [];
+        };
+
+        for (const { t, v } of samples) {
+            if (v === null) {
+                endSegment();
                 continue;
             }
-            current.push(pt);
+            if (t < this._tMin)
+                continue;
+            const x = this._xForTime(t);
+            const norm = Math.min(1, Math.max(0, v / scale));
+            const point = { t, x, y: PLOT_TOP + (1 - norm) * PLOT_HEIGHT, norm };
+            if (Math.floor(x) !== column) {
+                endColumn();
+                column = Math.floor(x);
+                low = high = point;
+            } else if (norm < low.norm) {
+                low = point;
+            } else if (norm > high.norm) {
+                high = point;
+            }
         }
-        if (current.length)
-            segments.push(current);
+        endSegment();
         return segments;
+    }
+
+    _tracePoints(cr, points) {
+        cr.moveTo(points[0].x, points[0].y);
+        // A lone point still gets a dot from the round line cap
+        if (points.length === 1)
+            cr.lineTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++)
+            cr.lineTo(points[i].x, points[i].y);
+    }
+
+    /** Color by height, matching colorForNorm() at every value. */
+    _valueGradient(alpha = null) {
+        const gradient = new Cairo.LinearGradient(0, PLOT_TOP, 0, PLOT_TOP + PLOT_HEIGHT);
+        for (const [offset, norm] of [[0, 1], [1, 0]]) {
+            const c = colorForNorm(norm);
+            gradient.addColorStopRGBA(offset, c.r, c.g, c.b, alpha ?? c.a);
+        }
+        return gradient;
     }
 
     _onRepaint(area) {
@@ -673,65 +729,48 @@ export const HistoryChartMenuItem = GObject.registerClass({
             const [surfW] = area.get_surface_size();
             if (surfW > 1 && surfW !== this._graphWidth && !this._hovering) {
                 this._graphWidth = Math.floor(surfW);
-                this._computePlotPoints();
+                this._computePlotLines();
             }
 
             cr.setOperator(Cairo.Operator.CLEAR);
             cr.paint();
             cr.setOperator(Cairo.Operator.OVER);
-
-            const segments = this._plotSegments(this._plotPoints);
-            cr.setLineWidth(LINE_WIDTH);
             cr.setLineCap(Cairo.LineCap.ROUND);
             cr.setLineJoin(Cairo.LineJoin.ROUND);
 
+            const [primary = [], ...extras] = this._plotLines;
+
+            cr.setLineWidth(EXTRA_LINE_WIDTH);
+            extras.forEach((segments, i) => {
+                const [r, g, b] = EXTRA_LINE_COLORS[i % EXTRA_LINE_COLORS.length];
+                cr.setSourceRGBA(r, g, b, 0.85);
+                for (const points of segments)
+                    this._tracePoints(cr, points);
+                cr.stroke();
+            });
+
             const baselineY = GRAPH_HEIGHT - PLOT_PAD_Y / 2;
-            let last = null;
-            for (const seg of segments) {
-                if (seg.length < 2)
-                    continue;
-
-                cr.moveTo(seg[0].x, baselineY);
-                cr.lineTo(seg[0].x, seg[0].y);
-                for (let i = 1; i < seg.length; i++)
-                    cr.lineTo(seg[i].x, seg[i].y);
-                cr.lineTo(seg[seg.length - 1].x, baselineY);
+            cr.setSource(this._valueGradient(0.12));
+            for (const points of primary) {
+                this._tracePoints(cr, points);
+                cr.lineTo(points[points.length - 1].x, baselineY);
+                cr.lineTo(points[0].x, baselineY);
                 cr.closePath();
-                const fill = colorForNorm(seg[seg.length - 1].norm);
-                cr.setSourceRGBA(fill.r, fill.g, fill.b, 0.12);
-                cr.fill();
-
-                for (let i = 1; i < seg.length; i++) {
-                    const a = seg[i - 1];
-                    const b = seg[i];
-                    const c = colorForNorm((a.norm + b.norm) / 2);
-                    cr.setSourceRGBA(c.r, c.g, c.b, c.a);
-                    cr.moveTo(a.x, a.y);
-                    cr.lineTo(b.x, b.y);
-                    cr.stroke();
-                }
-                last = seg[seg.length - 1];
             }
+            cr.fill();
 
+            cr.setLineWidth(LINE_WIDTH);
+            cr.setSource(this._valueGradient());
+            for (const points of primary)
+                this._tracePoints(cr, points);
+            cr.stroke();
+
+            const last = primary[primary.length - 1]?.at(-1);
             if (last) {
-                const lc = colorForNorm(last.norm);
-                cr.setSourceRGBA(lc.r, lc.g, lc.b, 1);
+                const c = colorForNorm(last.norm);
+                cr.setSourceRGBA(c.r, c.g, c.b, 1);
                 cr.arc(last.x, last.y, 3.2, 0, Math.PI * 2);
                 cr.fill();
-            }
-
-            if (this._scrubIndex >= 0 && this._lastPlayX >= 0) {
-                const x = this._lastPlayX + 0.5;
-                if (this._pinned) {
-                    cr.setSourceRGBA(1, 0.85, 0.35, 0.95);
-                    cr.setLineWidth(3);
-                } else {
-                    cr.setSourceRGBA(1, 1, 1, 0.95);
-                    cr.setLineWidth(2);
-                }
-                cr.moveTo(x, 0);
-                cr.lineTo(x, GRAPH_HEIGHT);
-                cr.stroke();
             }
         } finally {
             cr.$dispose();

@@ -20,6 +20,9 @@ import * as HistoryChart from './historyChart.js';
 import * as ProcessSampler from './processSampler.js';
 import * as SensorCatalog from './helpers/catalog.js';
 
+// Limits what a crash can lose; teardown always saves
+const HISTORY_SAVE_INTERVAL_MS = 5 * 60 * 1000;
+
 let vitalsMenu;
 
 var VitalsMenuButton = GObject.registerClass({
@@ -49,6 +52,7 @@ var VitalsMenuButton = GObject.registerClass({
 
         this._sensors = new Sensors.Sensors(this._settings, this._sensorIcons, _);
         this._values = new Values.Values(this._settings, this._sensorIcons);
+        this._values.setTimePointCallback(this._queueHistoryRefresh.bind(this));
         this._processSampler = new ProcessSampler.ProcessSampler(this._settings);
         this._historyChartItem = null;
         this._modeTabsItem = null;
@@ -63,6 +67,8 @@ var VitalsMenuButton = GObject.registerClass({
         this._scrubProcRows = [];
         this._scrubProcLeaveId = 0;
         this._historyResizeId = 0;
+        this._historyRefreshId = 0;
+        this._lastHistorySave = Date.now();
         this._focusedScrubProc = null;
         this._groupVisibilityBeforeHistory = null;
         this._menuLockWidth = 0;
@@ -393,27 +399,14 @@ var VitalsMenuButton = GObject.registerClass({
         if (this._historyChartItem)
             return;
 
-        this._historyChartItem = new HistoryChart.HistoryChartMenuItem(this._values);
+        this._historyChartItem = new HistoryChart.HistoryChartMenuItem(this._values, this._settings);
+        // 'scrub-view-changed' always follows 'scrub', so only that one updates the rows
         this._historyChartItem.connectObject('scrub', (_item, unixSeconds) => {
-            if (this._menuMode !== 'history')
-                return;
-            if (unixSeconds < 0) {
-                this._historyChartItem.setProcessSample(null, false);
-                this._refreshScrubProcessMenu();
-                return;
-            }
-            const sample = this._processSampler.getNearest(unixSeconds);
-            this._historyChartItem.setProcessSample(sample, false);
-            this._refreshScrubProcessMenu();
+            const sample = unixSeconds < 0 ? null : this._processSampler.getNearest(unixSeconds);
+            this._historyChartItem.setProcessSample(sample);
         }, this);
-        this._historyChartItem.connectObject('scrub-view-changed', () => {
-            if (this._menuMode === 'history')
-                this._refreshScrubProcessMenu();
-        }, this);
-        this._historyChartItem.connectObject('pin-changed', () => {
-            if (this._menuMode === 'history')
-                this._refreshScrubProcessMenu();
-        }, this);
+        this._historyChartItem.connectObject('scrub-view-changed',
+            this._refreshScrubProcessMenu.bind(this), this);
 
         // After Live/History mode tabs + their separator when present
         const chartIndex = this._modeTabsItem ? 2 : 0;
@@ -423,6 +416,7 @@ var VitalsMenuButton = GObject.registerClass({
 
     _removeHistoryChart() {
         this._cancelHistoryResize();
+        this._cancelHistoryRefresh();
         if (this._historyChartItem) {
             this._historyChartItem.unpin();
             this._historyChartItem.disconnectObject(this);
@@ -508,6 +502,7 @@ var VitalsMenuButton = GObject.registerClass({
             item._nameLabel = name;
             item._valueLabel = value;
             item._procName = null;
+            item._rowState = null;
             item.connectObject('enter-event', () => {
                 this._onScrubProcEnter(item);
                 return Clutter.EVENT_PROPAGATE;
@@ -606,6 +601,11 @@ var VitalsMenuButton = GObject.registerClass({
         for (let i = 0; i < this._scrubProcRows.length; i++) {
             const item = this._scrubProcRows[i];
             const row = items[i];
+            // Restyling a row forces a relayout, so leave unchanged rows alone
+            const state = JSON.stringify([row, pinned]);
+            if (item._rowState === state)
+                continue;
+            item._rowState = state;
             if (!row) {
                 item._procName = null;
                 item._nameLabel.clutter_text.set_text(' ');
@@ -666,7 +666,25 @@ var VitalsMenuButton = GObject.registerClass({
     _refreshHistoryChart() {
         if (!this._historyChartItem || !this._historyChartEnabled())
             return;
-        this._historyChartItem.setSeriesData(this._values.getEssentialSeries());
+        this._historyChartItem.refresh();
+    }
+
+    // Sensor reads of one poll land within a few milliseconds of each other; draw them once
+    _queueHistoryRefresh() {
+        if (this._historyRefreshId || !this._historyChartItem || !this.menu.isOpen || this._menuMode !== 'history')
+            return;
+        this._historyRefreshId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 50, () => {
+            this._historyRefreshId = 0;
+            this._refreshHistoryChart();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _cancelHistoryRefresh() {
+        if (this._historyRefreshId) {
+            GLib.source_remove(this._historyRefreshId);
+            this._historyRefreshId = 0;
+        }
     }
 
     _thresholdColorsChanged() {
@@ -1256,12 +1274,16 @@ var VitalsMenuButton = GObject.registerClass({
 
         if (this._historyChartEnabled()) {
             this._processSampler.sample();
-            this._refreshHistoryChart();
+            if (now - this._lastHistorySave >= HISTORY_SAVE_INTERVAL_MS) {
+                this._lastHistorySave = now;
+                this._values.saveTimeSeriesAsync();
+            }
         }
     }
 
     destroy() {
         this._destroyTimer();
+        this._values.setTimePointCallback(null);
         if (this._historyChartEnabled())
             this._values.saveTimeSeries();
         this._removeHistoryChart();
