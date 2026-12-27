@@ -103,6 +103,16 @@
     border-radius: 12px;
     min-width: 280px;
 }
+.vitals-history-axis {
+    font-size: 0.75em;
+    color: rgba(170, 170, 170, 0.75);
+}
+.vitals-history-axis-y {
+    padding: 1px 6px;
+}
+.vitals-history-axis-x {
+    padding: 3px 6px 0 6px;
+}
 .vitals-history-playhead {
     width: 2px;
     background-color: rgba(255, 255, 255, 0.95);

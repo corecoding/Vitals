@@ -48,7 +48,7 @@ const PLOT_PAD_X = 2;
 const MAX_JOINED_GAP = 3;
 
 // Smallest full-scale value for network rates, so idle chatter does not fill the chart
-const MIN_RATE_SCALE = 10 * 1024;
+const MIN_RATE_SCALE = 10 * 1000;
 
 // `setting` turns the sensor's section on in preferences; without it there is no tab
 const METRICS = [
@@ -57,13 +57,17 @@ const METRICS = [
     { id: 'network', label: 'Network', key: '__network-rx_max__', setting: 'show-network', autoScale: true },
 ];
 
+// Heights with a guide line and a label, as a fraction of the scale
+const GUIDES = [1, 0.5];
+
 // Second line of a chart: network upload
 const SECOND_LINE_COLOR = [0.95, 0.70, 0.35];
 
-// Round up to 1, 2 or 5 times a power of ten so the scale does not move on every poll
+// Round up in coarse steps so the scale does not move on every poll. The steps are even so that
+// the label halfway up is not rounded.
 function niceCeil(value) {
     const base = 10 ** Math.floor(Math.log10(value));
-    const step = [1, 2, 5, 10].find(s => s * base >= value) ?? 10;
+    const step = [1, 2, 4, 6, 8, 10].find(s => s * base >= value) ?? 10;
     return step * base;
 }
 
@@ -213,9 +217,33 @@ export const HistoryChartMenuItem = GObject.registerClass({
             x_expand: true,
         });
         plot.add_child(this._graph);
+        this._scaleLabels = GUIDES.map(fraction => {
+            const label = new St.Label({
+                style_class: 'vitals-history-axis vitals-history-axis-y',
+                x_expand: true,
+                y_expand: true,
+                x_align: Clutter.ActorAlign.START,
+                y_align: Clutter.ActorAlign.START,
+                translation_y: this._yForNorm(fraction),
+            });
+            plot.add_child(label);
+            return label;
+        });
         plot.add_child(this._playhead);
         this._graphCard.set_child(plot);
-        this._box.add_child(this._graphCard);
+
+        this._timeAxis = new St.BoxLayout({ style_class: 'vitals-history-axis-x', x_expand: true });
+        this._timeAxisStart = new St.Label({ style_class: 'vitals-history-axis', x_expand: true });
+        this._timeAxis.add_child(this._timeAxisStart);
+        this._timeAxis.add_child(new St.Label({ style_class: 'vitals-history-axis', text: _('now') }));
+
+        const chart = new St.BoxLayout({
+            layout_manager: new Clutter.BoxLayout({ orientation: Clutter.Orientation.VERTICAL }),
+            x_expand: true,
+        });
+        chart.add_child(this._graphCard);
+        chart.add_child(this._timeAxis);
+        this._box.add_child(chart);
 
         this._graph.connect('enter-event', () => {
             this._hovering = true;
@@ -275,6 +303,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
         const enabled = METRICS.filter(metric => this._isMetricEnabled(metric));
         this._tabs.visible = enabled.length > 0;
         this._graphCard.visible = enabled.length > 0;
+        this._timeAxis.visible = enabled.length > 0;
 
         // Keep the selected tab while it exists
         const current = this._metricMeta();
@@ -561,7 +590,9 @@ export const HistoryChartMenuItem = GObject.registerClass({
 
         // A fixed window keeps the time scale constant while history fills up
         this._tMax = Date.now() / 1000;
-        this._tMin = this._tMax - this._values.getHistoryDurationSeconds();
+        const duration = this._values.getHistoryDurationSeconds();
+        this._tMin = this._tMax - duration;
+        this._timeAxisStart.text = this._values.formatDuration(duration);
         this._rebuildLine();
         this._updateStatus();
 
@@ -677,8 +708,22 @@ export const HistoryChartMenuItem = GObject.registerClass({
         return niceCeil(max);
     }
 
+    _updateScaleLabels(scale) {
+        const { key } = this._metricMeta();
+        // Without readings there is no unit to show either
+        const hasReadings = this._samples.some(({ v }) => v !== null);
+        this._scaleLabels.forEach((label, i) => {
+            label.text = hasReadings ? this._values.formatSeriesValue(key, scale * GUIDES[i]) : '';
+        });
+    }
+
+    _yForNorm(norm) {
+        return PLOT_TOP + (1 - norm) * PLOT_HEIGHT;
+    }
+
     _computePlotLines() {
         const scale = this._valueScale();
+        this._updateScaleLabels(scale);
         this._plotLines = this._lines.map(({ samples }) => this._plotSegments(samples, scale));
     }
 
@@ -702,7 +747,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
             const norm = Math.min(1, Math.max(0, slot.peak / scale));
             points.push({
                 x: this._xForTime((slot.index + 0.5) * slotSeconds),
-                y: PLOT_TOP + (1 - norm) * PLOT_HEIGHT,
+                y: this._yForNorm(norm),
             });
             slot = null;
         };
@@ -768,6 +813,15 @@ export const HistoryChartMenuItem = GObject.registerClass({
             cr.setOperator(Cairo.Operator.OVER);
             cr.setLineCap(Cairo.LineCap.ROUND);
             cr.setLineJoin(Cairo.LineJoin.ROUND);
+
+            cr.setLineWidth(1);
+            cr.setSourceRGBA(0.6, 0.6, 0.6, 0.2);
+            for (const fraction of GUIDES) {
+                const y = Math.round(this._yForNorm(fraction)) + 0.5;
+                cr.moveTo(0, y);
+                cr.lineTo(this._plotWidth(), y);
+            }
+            cr.stroke();
 
             const [primary = [], second = []] = this._plotLines;
 
