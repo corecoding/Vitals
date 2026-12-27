@@ -538,8 +538,6 @@ var VitalsMenuButton = GObject.registerClass({
             this._scrubProcLeaveId = 0;
         }
         const metric = this._historyChartItem.getMetric();
-        if (metric === 'gpu')
-            return;
         const series = this._processSampler.getProcessSeries(procName, metric);
         this._historyChartItem.setProcessFocusSeries(procName, series);
         for (const row of this._scrubProcRows)

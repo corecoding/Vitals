@@ -49,12 +49,6 @@ const ESSENTIAL_SERIES_KEYS = new Set([
     '__network-tx_max__',
 ]);
 
-function isEssentialSeriesKey(key) {
-    if (ESSENTIAL_SERIES_KEYS.has(key))
-        return true;
-    return /^_gpu#\d+_usage_$/.test(key);
-}
-
 export const Values = GObject.registerClass({
        GTypeName: 'Values',
 }, class Values extends GObject.Object {
@@ -83,7 +77,7 @@ export const Values = GObject.registerClass({
             return;
         // Drop any non-chart series left over from older builds / cache
         for (const key of Object.keys(this._timeSeries)) {
-            if (!isEssentialSeriesKey(key)) {
+            if (!ESSENTIAL_SERIES_KEYS.has(key)) {
                 delete this._timeSeries[key];
                 delete this._timeSeriesFormat[key];
             }
@@ -103,8 +97,8 @@ export const Values = GObject.registerClass({
 
     _pushTimePoint(key, value, format) {
         if (!this._recordHistoryChart) return;
-        // Chart tabs only: CPU, Memory, Network device rates, GPU usage
-        if (!isEssentialSeriesKey(key)) return;
+        // Chart tabs only: Processor, Memory, Network device rates
+        if (!ESSENTIAL_SERIES_KEYS.has(key)) return;
         if (!this._graphableFormats.includes(format)) return;
         const num = typeof value === 'number' ? value : parseFloat(value);
         if (num !== num) return;
@@ -190,7 +184,7 @@ export const Values = GObject.registerClass({
         const cutoff = Date.now() / 1000 - this.getHistoryDurationSeconds();
         for (const [key, buf] of Object.entries(this._timeSeries)) {
             const first = buf.findIndex(({ t, v }) => t >= cutoff && v !== null);
-            if (first < 0 || !isEssentialSeriesKey(key)) {
+            if (first < 0 || !ESSENTIAL_SERIES_KEYS.has(key)) {
                 delete this._timeSeries[key];
                 delete this._timeSeriesFormat[key];
             } else {
@@ -212,12 +206,6 @@ export const Values = GObject.registerClass({
             return [line('_memory_usage_')];
         case 'network':
             return [line('__network-rx_max__', '↓'), line('__network-tx_max__', '↑')];
-        case 'gpu': {
-            const keys = Object.keys(this._timeSeries)
-                .filter(key => key.startsWith('_gpu#') && isEssentialSeriesKey(key))
-                .sort((a, b) => parseInt(a.slice(5), 10) - parseInt(b.slice(5), 10));
-            return keys.map(key => line(key, keys.length > 1 ? `#${parseInt(key.slice(5), 10)}` : ''));
-        }
         default:
             return [line('_processor_usage_')];
         }
@@ -453,7 +441,7 @@ export const Values = GObject.registerClass({
         if (!(historyType in this._history)) this._history[historyType] = {};
 
         // Record essential series every poll even when the displayed value is unchanged
-        if (this._recordHistoryChart && isEssentialSeriesKey(key) &&
+        if (this._recordHistoryChart && ESSENTIAL_SERIES_KEYS.has(key) &&
             historyType != 'network-rx' && historyType != 'network-tx' &&
             typeof value === 'number') {
             this._pushTimePoint(key, value, format);

@@ -36,7 +36,7 @@ const GRAPH_WIDTH_MIN = 280;
 const GRAPH_HEIGHT = 120;
 const PLOT_PAD_Y = 8;
 const LINE_WIDTH = 2.5;
-const EXTRA_LINE_WIDTH = 1.5;
+const SECOND_LINE_WIDTH = 1.5;
 const SCRUB_PROC_LIMIT = 10;
 
 // Room for the line width above and below the plotted range
@@ -55,15 +55,10 @@ const METRICS = [
     { id: 'cpu', label: 'Processor', key: '_processor_usage_', setting: 'show-processor' },
     { id: 'memory', label: 'Memory', key: '_memory_usage_', setting: 'show-memory' },
     { id: 'network', label: 'Network', key: '__network-rx_max__', setting: 'show-network', autoScale: true },
-    { id: 'gpu', label: 'GPU', key: '_gpu#1_usage_', setting: 'show-gpu' },
 ];
 
-// Second and later lines: network upload, additional GPUs
-const EXTRA_LINE_COLORS = [
-    [0.95, 0.70, 0.35],
-    [0.45, 0.80, 0.60],
-    [0.75, 0.60, 0.90],
-];
+// Second line of a chart: network upload
+const SECOND_LINE_COLOR = [0.95, 0.70, 0.35];
 
 // Round up to 1, 2 or 5 times a power of ten so the scale does not move on every poll
 function niceCeil(value) {
@@ -503,24 +498,20 @@ export const HistoryChartMenuItem = GObject.registerClass({
         }
 
         const items = [];
-        if (this._metric === 'gpu') {
-            items.push({ kind: 'empty', name: _('No per-process data for this metric'), value: '' });
+        const list = this._processListFor(this._metric, this._lastProcessSample);
+        if (!this._lastProcessSample) {
+            items.push({ kind: 'empty', name: _('No process data for this time'), value: '' });
+        } else if (!list.length) {
+            items.push({ kind: 'empty', name: _('No activity'), value: '' });
         } else {
-            const list = this._processListFor(this._metric, this._lastProcessSample);
-            if (!this._lastProcessSample) {
-                items.push({ kind: 'empty', name: _('No process data for this time'), value: '' });
-            } else if (!list.length) {
-                items.push({ kind: 'empty', name: _('No activity'), value: '' });
-            } else {
-                for (const proc of list.slice(0, SCRUB_PROC_LIMIT)) {
-                    items.push({
-                        kind: 'proc',
-                        procName: proc.name,
-                        name: proc.count > 1 ? `${proc.name} ×${proc.count}` : proc.name,
-                        value: this._formatProcValueFor(this._metric, proc),
-                        focused: this._processFocusName === proc.name,
-                    });
-                }
+            for (const proc of list.slice(0, SCRUB_PROC_LIMIT)) {
+                items.push({
+                    kind: 'proc',
+                    procName: proc.name,
+                    name: proc.count > 1 ? `${proc.name} ×${proc.count}` : proc.name,
+                    value: this._formatProcValueFor(this._metric, proc),
+                    focused: this._processFocusName === proc.name,
+                });
             }
         }
 
@@ -778,16 +769,13 @@ export const HistoryChartMenuItem = GObject.registerClass({
             cr.setLineCap(Cairo.LineCap.ROUND);
             cr.setLineJoin(Cairo.LineJoin.ROUND);
 
-            const [primary = [], ...extras] = this._plotLines;
+            const [primary = [], second = []] = this._plotLines;
 
-            cr.setLineWidth(EXTRA_LINE_WIDTH);
-            extras.forEach((segments, i) => {
-                const [r, g, b] = EXTRA_LINE_COLORS[i % EXTRA_LINE_COLORS.length];
-                cr.setSourceRGBA(r, g, b, 0.85);
-                for (const points of segments)
-                    this._tracePoints(cr, points);
-                cr.stroke();
-            });
+            cr.setLineWidth(SECOND_LINE_WIDTH);
+            cr.setSourceRGBA(...SECOND_LINE_COLOR, 0.85);
+            for (const points of second)
+                this._tracePoints(cr, points);
+            cr.stroke();
 
             const baselineY = GRAPH_HEIGHT - PLOT_PAD_Y / 2;
             cr.setSource(this._valueGradient(0.12));
