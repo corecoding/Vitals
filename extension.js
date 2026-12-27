@@ -62,6 +62,7 @@ var VitalsMenuButton = GObject.registerClass({
         this._scrubHeaderValue = null;
         this._scrubProcRows = [];
         this._scrubProcLeaveId = 0;
+        this._historyResizeId = 0;
         this._focusedScrubProc = null;
         this._groupVisibilityBeforeHistory = null;
         this._menuLockWidth = 0;
@@ -368,16 +369,24 @@ var VitalsMenuButton = GObject.registerClass({
             menuBox.set_width(needed);
         };
 
-        // Apply after the newly visible chart has a chance to allocate
-        GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+        // Apply after the newly visible chart has a chance to allocate, then once more
+        // when the process rows and chart have laid out
+        this._cancelHistoryResize();
+        let passes = 2;
+        this._historyResizeId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             apply();
-            // Second pass once process rows + chart have laid out
-            GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-                apply();
-                return GLib.SOURCE_REMOVE;
-            });
+            if (--passes > 0)
+                return GLib.SOURCE_CONTINUE;
+            this._historyResizeId = 0;
             return GLib.SOURCE_REMOVE;
         });
+    }
+
+    _cancelHistoryResize() {
+        if (this._historyResizeId) {
+            GLib.source_remove(this._historyResizeId);
+            this._historyResizeId = 0;
+        }
     }
 
     _ensureHistoryChart() {
@@ -413,6 +422,7 @@ var VitalsMenuButton = GObject.registerClass({
     }
 
     _removeHistoryChart() {
+        this._cancelHistoryResize();
         if (this._historyChartItem) {
             this._historyChartItem.unpin();
             this._historyChartItem.disconnectObject(this);
@@ -646,6 +656,7 @@ var VitalsMenuButton = GObject.registerClass({
     }
 
     _unlockMenuWidth() {
+        this._cancelHistoryResize();
         this._menuLockWidth = 0;
         const box = this.menu && this.menu.box;
         if (box)
