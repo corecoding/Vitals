@@ -93,13 +93,28 @@
     opacity: 0.7;
     padding: 2px 4px;
 }
+.vitals-history-ranges {
+    spacing: 4px;
+}
+.vitals-history-range {
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 0.85em;
+    color: rgba(255, 255, 255, 0.6);
+}
+.vitals-history-range:hover {
+    background-color: rgba(128, 128, 128, 0.2);
+}
+.vitals-history-range:checked {
+    background-color: rgba(110, 140, 230, 0.28);
+    color: rgba(255, 255, 255, 0.95);
+}
 .vitals-history-graph-card {
     padding: 2px;
     border-radius: 14px;
     background-color: rgba(128, 128, 128, 0.1);
 }
 .vitals-history-graph {
-    background-color: rgba(20, 24, 32, 0.18);
     border-radius: 12px;
     min-width: 280px;
 }
