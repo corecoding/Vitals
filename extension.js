@@ -613,6 +613,7 @@ var VitalsMenuButton = GObject.registerClass({
                 item._procName = null;
                 item._nameLabel.clutter_text.set_text(' ');
                 item._valueLabel.clutter_text.set_text(' ');
+                item._valueLabel.style = null;
                 item.remove_style_class_name('vitals-history-scrub-section');
                 item.remove_style_class_name('vitals-history-scrub-empty');
                 item.remove_style_class_name('vitals-history-scrub-proc-focused');
@@ -624,6 +625,7 @@ var VitalsMenuButton = GObject.registerClass({
             item._procName = row.kind === 'proc' ? (row.procName || null) : null;
             item._nameLabel.clutter_text.set_text(row.name || ' ');
             item._valueLabel.clutter_text.set_text(row.value || ' ');
+            item._valueLabel.style = row.style || null;
             item.remove_style_class_name('vitals-history-scrub-section');
             item.remove_style_class_name('vitals-history-scrub-empty');
             item.remove_style_class_name('vitals-history-scrub-proc');

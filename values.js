@@ -218,6 +218,11 @@ export const Values = GObject.registerClass({
         return this._legible(rawValue, format, null, key).text;
     }
 
+    /** Threshold color from preferences for a percentage, as used for the live sensors. */
+    percentStyle(type, percent, key) {
+        return this._styleFor(percent, type, 'percent', key);
+    }
+
     formatDuration(seconds) {
         seconds = Math.round(Math.abs(seconds));
         if (seconds < 60) return seconds + 's';

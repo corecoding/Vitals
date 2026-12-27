@@ -50,10 +50,11 @@ const MAX_JOINED_GAP = 3;
 // Smallest full-scale value for network rates, so idle chatter does not fill the chart
 const MIN_RATE_SCALE = 10 * 1000;
 
+// `type` is the sensor type whose color thresholds apply to the process list.
 // `setting` turns the sensor's section on in preferences; without it there is no tab
 const METRICS = [
-    { id: 'cpu', label: 'Processor', key: '_processor_usage_', setting: 'show-processor' },
-    { id: 'memory', label: 'Memory', key: '_memory_usage_', setting: 'show-memory' },
+    { id: 'cpu', label: 'Processor', key: '_processor_usage_', type: 'processor', setting: 'show-processor' },
+    { id: 'memory', label: 'Memory', key: '_memory_usage_', type: 'memory', setting: 'show-memory' },
     { id: 'network', label: 'Network', key: '__network-rx_max__', setting: 'show-network', autoScale: true },
 ];
 
@@ -539,6 +540,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
                     procName: proc.name,
                     name: proc.count > 1 ? `${proc.name} ×${proc.count}` : proc.name,
                     value: this._formatProcValueFor(this._metric, proc),
+                    style: this._procStyle(meta, proc),
                     focused: this._processFocusName === proc.name,
                 });
             }
@@ -628,15 +630,25 @@ export const HistoryChartMenuItem = GObject.registerClass({
         return sample.topCpu || [];
     }
 
+    // As displayed, so a color never disagrees with the number next to it
+    _procPercent(metricId, proc) {
+        const share = metricId === 'memory' ? proc.mem : proc.cpu;
+        return Math.max(0, Math.round((share || 0) * 1000) / 10);
+    }
+
+    _procStyle(meta, proc) {
+        return meta.type ? this._values.percentStyle(meta.type, this._procPercent(meta.id, proc), meta.key) : '';
+    }
+
     _formatProcValueFor(metricId, proc) {
         if (metricId === 'memory') {
             const mib = (proc.rss || 0) / (1024 * 1024);
-            const pct = Math.max(0, Math.round((proc.mem || 0) * 1000) / 10);
+            const pct = this._procPercent(metricId, proc);
             return `${mib >= 10 ? Math.round(mib) : mib.toFixed(1)} MiB · ${pct}%`;
         }
         if (metricId === 'network')
             return this._formatBytesPerSec(proc.net);
-        const pct = Math.max(0, Math.round((proc.cpu || 0) * 1000) / 10);
+        const pct = this._procPercent(metricId, proc);
         return `${pct}%`;
     }
 
