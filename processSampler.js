@@ -42,7 +42,7 @@ export const ProcessSampler = GObject.registerClass({
         this._samples = [];
         this._lastSampleAt = 0;
         this._ncpus = Math.max(1, GLib.get_num_processors());
-        this._pageSize = 4096;
+        this._pageSize = this._detectPageSize();
         this._memTotalBytes = 0;
         this._enabled = false;
 
@@ -269,6 +269,11 @@ export const ProcessSampler = GObject.registerClass({
         let curPid = null;
 
         for (const line of text.split('\n')) {
+            // Socket lines start at column 0, their counters follow on indented lines. A socket
+            // without a visible owner must not inherit the previous socket's process.
+            if (/^\S/.test(line))
+                curPid = null;
+
             const userMatch = line.match(/users:\(\("([^"]+)",pid=(\d+)/);
             if (userMatch) {
                 curPid = userMatch[2];
@@ -336,6 +341,21 @@ export const ProcessSampler = GObject.registerClass({
 
         this._netPrev = totals;
         this._netPrevAt = now;
+    }
+
+    // 4K on x86, but ARM kernels may use 16K or 64K pages. The same address space size is
+    // reported in pages by statm and in kB by status.
+    _detectPageSize() {
+        try {
+            const decoder = new TextDecoder('utf-8');
+            const pages = parseInt(decoder.decode(GLib.file_get_contents('/proc/self/statm')[1]), 10);
+            const status = decoder.decode(GLib.file_get_contents('/proc/self/status')[1]);
+            const kb = parseInt(status.match(/^VmSize:\s+(\d+)\s+kB/m)[1], 10);
+            const size = 2 ** Math.round(Math.log2(kb * 1024 / pages));
+            return size >= 4096 ? size : 4096;
+        } catch (e) {
+            return 4096;
+        }
     }
 
     _refreshMemTotal() {
