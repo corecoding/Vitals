@@ -246,6 +246,11 @@
       <summary>History duration (seconds)</summary>
       <description>How many seconds of sensor history to keep for the menu chart</description>
     </key>
+    <key type="b" name="history-axis-labels">
+      <default>true</default>
+      <summary>Show labels on the history chart</summary>
+      <description>Display the time range and scale of the history chart</description>
+    </key>
     <key type="s" name="menu-mode">
       <default>"live"</default>
       <summary>Last selected menu mode</summary>

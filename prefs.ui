@@ -495,6 +495,13 @@
             </child>
           </object>
         </child>
+      </object>
+    </child>
+    <child>
+      <object class="AdwPreferencesGroup">
+        <property name="title" translatable="yes">History</property>
+        <property name="margin-start">10</property>
+        <property name="margin-end">10</property>
         <child>
           <object class="AdwActionRow">
             <property name="title" translatable="yes">Show history chart in menu</property>
@@ -517,6 +524,18 @@
                 <property name="digits">0</property>
                 <property name="numeric">True</property>
                 <property name="adjustment">history-duration-adjustment</property>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwActionRow" id="history-axis-labels-row">
+            <property name="title" translatable="yes">Show chart labels</property>
+            <property name="subtitle" translatable="yes">Time range and scale</property>
+            <property name="activatable-widget">history-axis-labels</property>
+            <child type="suffix">
+              <object class="GtkSwitch" id="history-axis-labels">
+                <property name="valign">center</property>
               </object>
             </child>
           </object>

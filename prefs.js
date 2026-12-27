@@ -311,7 +311,8 @@ class Settings {
                         'network-public-ip-show-flag', 'show-battery', 'fixed-widths',
                         'hide-icons', 'menu-centered', 'include-static-info',
                         'include-processor-cores', 'use-processor-cpufreq',
-                        'show-gpu', 'include-static-gpu-info', 'show-history-chart' ];
+                        'show-gpu', 'include-static-gpu-info', 'show-history-chart',
+                        'history-axis-labels' ];
 
         for (let key in sensors) {
             let sensor = sensors[key];
@@ -367,8 +368,8 @@ class Settings {
         historyDuration.connect('value-changed', (widget) => {
             this._settings.set_int('history-duration', Math.round(widget.get_value()) * 60);
         });
-        this._settings.bind('show-history-chart', this.builder.get_object('history-duration-row'),
-            'sensitive', Gio.SettingsBindFlags.GET);
+        for (let row of ['history-duration-row', 'history-axis-labels-row'])
+            this._settings.bind('show-history-chart', this.builder.get_object(row), 'sensitive', Gio.SettingsBindFlags.GET);
 
         // process individual text entry sensor preferences
         sensors = [ 'storage-path', 'monitor-cmd' ];

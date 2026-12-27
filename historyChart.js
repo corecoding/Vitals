@@ -149,6 +149,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
         this._lastPlayX = -1;
         this._graphWidth = GRAPH_WIDTH_MIN;
         this._pinnedTime = -1;
+        this._showLabels = true;
 
         this.setOrnament(PopupMenu.Ornament.HIDDEN);
 
@@ -316,6 +317,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
 
         for (const { setting } of METRICS)
             this._settings.connectObject(`changed::${setting}`, this._syncTabs.bind(this), this);
+        this._settings.connectObject('changed::history-axis-labels', this._syncTabs.bind(this), this);
         this._syncTabs();
     }
 
@@ -330,7 +332,11 @@ export const HistoryChartMenuItem = GObject.registerClass({
         const enabled = METRICS.filter(metric => this._isMetricEnabled(metric));
         this._tabs.visible = enabled.length > 0;
         this._graphCard.visible = enabled.length > 0;
-        this._timeAxis.visible = enabled.length > 0;
+
+        this._showLabels = this._settings.get_boolean('history-axis-labels');
+        this._timeAxis.visible = this._showLabels && enabled.length > 0;
+        for (const label of this._scaleLabels)
+            label.visible = this._showLabels;
 
         // Keep the selected tab while it exists
         const current = this._metricMeta();
@@ -860,7 +866,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
 
             cr.setLineWidth(1);
             cr.setSourceRGBA(0.6, 0.6, 0.6, 0.2);
-            for (const fraction of GUIDES) {
+            for (const fraction of this._showLabels ? GUIDES : []) {
                 const y = Math.round(this._yForNorm(fraction)) + 0.5;
                 cr.moveTo(0, y);
                 cr.lineTo(this._plotWidth(), y);
