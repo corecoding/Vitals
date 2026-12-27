@@ -25,11 +25,10 @@
 */
 
 import GObject from 'gi://GObject';
-import Gio from 'gi://Gio';
-import GLib from 'gi://GLib';
 
 import {colorsKeyForSensor, hwmonPrefixes} from './helpers/catalog.js';
 import {getUsageColor} from './helpers/colors.js';
+import {CacheFile} from './helpers/cacheFile.js';
 
 const cbFun = (d, c) => {
     let bb = d[1] % c[0],
@@ -71,7 +70,7 @@ export const Values = GObject.registerClass({
         this._timeSeries = {};
         this._timeSeriesFormat = {};
         this._timePointCallback = null;
-        this._saveCancellable = null;
+        this._cacheFile = new CacheFile('history.json');
         this._graphableFormats = ['temp', 'in', 'fan', 'percent', 'hertz', 'memory', 'speed', 'storage', 'watt', 'watt-gpu', 'milliamp', 'milliamp-hour', 'load'];
         this.resetHistory();
         this._recordHistoryChart = this._settings.get_boolean('show-history-chart');
@@ -93,10 +92,6 @@ export const Values = GObject.registerClass({
     // Called after every recorded point; sensor reads finish at different times within a poll
     setTimePointCallback(callback) {
         this._timePointCallback = callback;
-    }
-
-    get historyCachePath() {
-        return GLib.build_filenamev([GLib.get_user_cache_dir(), 'vitals', 'history.json']);
     }
 
     getHistoryDurationSeconds() {
@@ -135,73 +130,34 @@ export const Values = GObject.registerClass({
         this._timePointCallback?.();
     }
 
-    clearTimeSeries(cachePath) {
+    clearTimeSeries() {
         this._timeSeries = {};
         this._timeSeriesFormat = {};
-        this._cancelSave();
-        const path = cachePath || this.historyCachePath;
-        try {
-            const file = Gio.File.new_for_path(path);
-            if (file.query_exists(null))
-                file.delete(null);
-        } catch (e) {
-            // ignore
-        }
+        this._cacheFile.delete();
     }
 
     _serializeTimeSeries() {
-        return JSON.stringify({
+        return new TextEncoder().encode(JSON.stringify({
             version: 1,
             timeSeries: this._timeSeries,
             timeSeriesFormat: this._timeSeriesFormat
-        });
+        }));
     }
 
-    _cancelSave() {
-        this._saveCancellable?.cancel();
-        this._saveCancellable = null;
+    saveTimeSeries() {
+        this._cacheFile.save(this._serializeTimeSeries());
     }
 
-    // Blocking save for teardown, when there is no later main loop iteration to rely on
-    saveTimeSeries(path) {
-        this._cancelSave();
+    saveTimeSeriesAsync() {
+        this._cacheFile.saveAsync(this._serializeTimeSeries());
+    }
+
+    loadTimeSeries() {
+        const contents = this._cacheFile.load();
+        if (!contents)
+            return;
         try {
-            const dest = path || this.historyCachePath;
-            GLib.mkdir_with_parents(GLib.path_get_dirname(dest), 0o755);
-            GLib.file_set_contents(dest, this._serializeTimeSeries());
-        } catch (e) {
-            // ignore write failures
-        }
-    }
-
-    saveTimeSeriesAsync(path) {
-        this._cancelSave();
-        const cancellable = new Gio.Cancellable();
-        this._saveCancellable = cancellable;
-        const dest = path || this.historyCachePath;
-        GLib.mkdir_with_parents(GLib.path_get_dirname(dest), 0o755);
-        const bytes = new GLib.Bytes(new TextEncoder().encode(this._serializeTimeSeries()));
-        Gio.File.new_for_path(dest).replace_contents_bytes_async(bytes, null, false,
-            Gio.FileCreateFlags.NONE, cancellable, (file, res) => {
-                try {
-                    file.replace_contents_finish(res);
-                } catch (e) {
-                    // cancelled or not writable; the next save tries again
-                }
-                if (this._saveCancellable === cancellable)
-                    this._saveCancellable = null;
-            });
-    }
-
-    loadTimeSeries(path) {
-        try {
-            const dest = path || this.historyCachePath;
-            const file = Gio.File.new_for_path(dest);
-            if (!file.query_exists(null)) return;
-            const [ok, contents] = GLib.file_get_contents(dest);
-            if (!ok) return;
-            const decoder = new TextDecoder('utf-8');
-            const json = decoder.decode(contents);
+            const json = new TextDecoder('utf-8').decode(contents);
             const obj = JSON.parse(json);
             if (!obj || obj.version !== 1) return;
             if (obj.timeSeries && typeof obj.timeSeries === 'object')

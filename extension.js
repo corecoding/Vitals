@@ -20,8 +20,8 @@ import * as HistoryChart from './historyChart.js';
 import * as ProcessSampler from './processSampler.js';
 import * as SensorCatalog from './helpers/catalog.js';
 
-// Limits what a crash can lose; teardown always saves
-const HISTORY_SAVE_INTERVAL_MS = 5 * 60 * 1000;
+// Limits what a crash can lose; disable() and Shell shutdown always save
+const HISTORY_SAVE_INTERVAL_MS = 60 * 1000;
 
 let vitalsMenu;
 
@@ -88,6 +88,10 @@ var VitalsMenuButton = GObject.registerClass({
 
         this._connectSettingsSignals();
 
+        // Logging out ends the Shell without calling disable(). Not connectObject(): the Shell
+        // destroys its widgets first, which would drop a handler tied to this one.
+        this._shutdownId = global.connect('shutdown', this._saveHistory.bind(this));
+
         this._initializeMenu();
         this._syncHistoryChartFeature();
 
@@ -147,6 +151,7 @@ var VitalsMenuButton = GObject.registerClass({
         if (enabled) {
             if (!this._timeSeriesLoaded) {
                 this._values.loadTimeSeries();
+                this._processSampler.load();
                 this._timeSeriesLoaded = true;
             }
             this._ensureModeTabs();
@@ -158,7 +163,7 @@ var VitalsMenuButton = GObject.registerClass({
             this._removeHistoryChart();
             this._removeModeTabs();
             this._values.clearTimeSeries();
-            this._processSampler.clear();
+            this._processSampler.discard();
             this._timeSeriesLoaded = false;
         }
     }
@@ -1286,15 +1291,23 @@ var VitalsMenuButton = GObject.registerClass({
             if (now - this._lastHistorySave >= HISTORY_SAVE_INTERVAL_MS) {
                 this._lastHistorySave = now;
                 this._values.saveTimeSeriesAsync();
+                this._processSampler.saveAsync();
             }
         }
+    }
+
+    _saveHistory() {
+        if (!this._historyChartEnabled())
+            return;
+        this._values.saveTimeSeries();
+        this._processSampler.save();
     }
 
     destroy() {
         this._destroyTimer();
         this._values.setTimePointCallback(null);
-        if (this._historyChartEnabled())
-            this._values.saveTimeSeries();
+        global.disconnect(this._shutdownId);
+        this._saveHistory();
         this._removeHistoryChart();
 
         this._settings.disconnectObject(this);

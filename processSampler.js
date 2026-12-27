@@ -28,6 +28,8 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 
+import {CacheFile} from './helpers/cacheFile.js';
+
 const TOP_N = 10;
 const CLK_TCK = 100; // Linux USER_HZ is almost always 100
 
@@ -62,6 +64,70 @@ class SnapshotStore {
         this._ids = new Uint32Array(capacity * ROWS_PER_SNAPSHOT);
         this._values = new Float32Array(capacity * ROWS_PER_SNAPSHOT);
         this._counts = new Uint16Array(capacity * ROWS_PER_SNAPSHOT);
+    }
+
+    /** One line of JSON with the name table, then the raw columns, oldest snapshot first. */
+    serialize() {
+        const header = { version: 1, length: this.length, rows: ROWS_PER_SNAPSHOT, names: this._names };
+        const parts = [new TextEncoder().encode(`${JSON.stringify(header)}\n`)];
+        const ends = Math.min(this._capacity, this._head + this.length);
+        for (const [column, width] of this._columns()) {
+            for (const [from, to] of [[this._head, ends], [0, this._head + this.length - ends]]) {
+                const part = column.subarray(from * width, to * width);
+                parts.push(new Uint8Array(part.buffer, part.byteOffset, part.byteLength));
+            }
+        }
+
+        const bytes = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+        let offset = 0;
+        for (const part of parts) {
+            bytes.set(part, offset);
+            offset += part.length;
+        }
+        return bytes;
+    }
+
+    /** Replace the contents with serialized snapshots. Throws and stays empty on bad data. */
+    deserialize(bytes) {
+        this.clear();
+        const headerEnd = bytes.indexOf(10);
+        const { version, length, rows, names } = JSON.parse(new TextDecoder().decode(bytes.subarray(0, headerEnd)));
+        const snapshotSize = this._columns()
+            .reduce((sum, [column, width]) => sum + width * column.BYTES_PER_ELEMENT, 0);
+        if (version !== 1 || rows !== ROWS_PER_SNAPSHOT || !Array.isArray(names) ||
+            bytes.length !== headerEnd + 1 + length * snapshotSize)
+            throw new Error('Unknown process history format');
+
+        this._allocate(Math.max(64, length));
+        let offset = headerEnd + 1;
+        for (const [column, width] of this._columns()) {
+            const size = length * width * column.BYTES_PER_ELEMENT;
+            new Uint8Array(column.buffer).set(bytes.subarray(offset, offset + size));
+            offset += size;
+        }
+
+        // Count references again and give every name a fresh id
+        for (let i = 0; i < length * ROWS_PER_SNAPSHOT; i++) {
+            const oldId = this._ids[i];
+            if (oldId === 0)
+                continue;
+            if (typeof names[oldId] !== 'string') {
+                this.clear();
+                throw new Error('Unknown process name in history');
+            }
+            this._ids[i] = this._acquireId(names[oldId]);
+        }
+        this.length = length;
+    }
+
+    // Typed arrays and their number of entries per snapshot
+    _columns() {
+        return [
+            [this._times, 1],
+            [this._ids, ROWS_PER_SNAPSHOT],
+            [this._values, ROWS_PER_SNAPSHOT],
+            [this._counts, ROWS_PER_SNAPSHOT],
+        ];
     }
 
     _grow() {
@@ -182,6 +248,7 @@ export const ProcessSampler = GObject.registerClass({
         this._settings = settings;
         this._prev = new Map();
         this._snapshots = new SnapshotStore();
+        this._cacheFile = new CacheFile('processes.bin');
         this._lastSampleAt = 0;
         this._ncpus = Math.max(1, GLib.get_num_processors());
         this._pageSize = this._detectPageSize();
@@ -208,6 +275,33 @@ export const ProcessSampler = GObject.registerClass({
         this._netPrev = null;
         this._netPrevAt = 0;
         this._latestTopNetwork = [];
+    }
+
+    /** Forget everything, including what was saved. */
+    discard() {
+        this.clear();
+        this._cacheFile.delete();
+    }
+
+    save() {
+        this._cacheFile.save(this._snapshots.serialize());
+    }
+
+    saveAsync() {
+        this._cacheFile.saveAsync(this._snapshots.serialize());
+    }
+
+    load() {
+        const contents = this._cacheFile.load();
+        if (!contents)
+            return;
+        try {
+            this._snapshots.deserialize(contents);
+            this._snapshots.dropBefore(Date.now() / 1000 - this._maxAge());
+        } catch (e) {
+            // corrupt or written by another version
+            this._snapshots.clear();
+        }
     }
 
     _maxAge() {
@@ -296,7 +390,7 @@ export const ProcessSampler = GObject.registerClass({
         if (index < 0)
             return null;
 
-        // Chart history can extend earlier than process capture (e.g. loaded JSON).
+        // Chart history can extend earlier than process capture (e.g. older cache).
         // Don't show an unrelated snapshot from another time.
         const t = this._snapshots.timeAt(index);
         const interval = Math.max(1, this._settings.get_int('update-time'));

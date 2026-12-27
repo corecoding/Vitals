@@ -500,7 +500,7 @@ export const HistoryChartMenuItem = GObject.registerClass({
         } else {
             const list = this._processListFor(this._metric, this._lastProcessSample);
             if (!this._lastProcessSample) {
-                items.push({ kind: 'empty', name: _('No process data yet'), value: '' });
+                items.push({ kind: 'empty', name: _('No process data for this time'), value: '' });
             } else if (!list.length) {
                 items.push({ kind: 'empty', name: _('No activity'), value: '' });
             } else {
