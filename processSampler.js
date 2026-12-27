@@ -33,6 +33,12 @@ import {CacheFile} from './helpers/cacheFile.js';
 const TOP_N = 10;
 const CLK_TCK = 100; // Linux USER_HZ is almost always 100
 
+// Flag in /proc/<pid>/stat that marks kernel threads (PF_KTHREAD in the kernel's sched.h)
+const KERNEL_THREAD_FLAG = 0x00200000;
+
+// Longest time to keep reading processes before letting the Shell draw
+const BATCH_MICROSECONDS = 1500;
+
 // Lists kept for every snapshot
 const LIST_CPU = 0;
 const LIST_MEMORY = 1;
@@ -277,6 +283,8 @@ export const ProcessSampler = GObject.registerClass({
         super._init();
         this._settings = settings;
         this._prev = new Map();
+        this._kernelThreads = new Set(); // PIDs that never need to be read again
+        this._batchId = 0;
         this._snapshots = new SnapshotStore();
         this._cacheFile = new CacheFile('processes.bin');
         this._unsaved = 0; // newest snapshots that are not in the cache file
@@ -302,11 +310,20 @@ export const ProcessSampler = GObject.registerClass({
     clear() {
         this._snapshots.clear();
         this._unsaved = 0;
+        this.stop();
         this._prev.clear();
         this._lastSampleAt = 0;
         this._netPrev = null;
         this._netPrevAt = 0;
         this._latestTopNetwork = [];
+    }
+
+    /** Drop a sample that is still being read. */
+    stop() {
+        if (this._batchId) {
+            GLib.source_remove(this._batchId);
+            this._batchId = 0;
+        }
     }
 
     /** Forget everything, including what was saved. */
@@ -339,8 +356,9 @@ export const ProcessSampler = GObject.registerClass({
         return Math.max(60, this._settings.get_int('history-duration'));
     }
 
+    /** Read all processes in small batches while the main loop is idle, then store a snapshot. */
     sample() {
-        if (!this._enabled)
+        if (!this._enabled || this._batchId)
             return;
 
         let pids;
@@ -355,12 +373,24 @@ export const ProcessSampler = GObject.registerClass({
 
         const now = Date.now() / 1000;
         const next = new Map();
-        for (const pid of pids) {
-            const entry = this._readStatSync(pid);
-            if (entry)
-                next.set(`${entry.pid}:${entry.starttime}`, entry);
-        }
+        let index = 0;
+        this._batchId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            const batchEnd = GLib.get_monotonic_time() + BATCH_MICROSECONDS;
+            while (index < pids.length && GLib.get_monotonic_time() < batchEnd) {
+                const entry = this._readStatSync(pids[index++]);
+                if (entry)
+                    next.set(`${entry.pid}:${entry.starttime}`, entry);
+            }
+            if (index < pids.length)
+                return GLib.SOURCE_CONTINUE;
 
+            this._batchId = 0;
+            this._storeSnapshot(now, next);
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _storeSnapshot(now, next) {
         const hadPrev = this._prev.size > 0;
         const dwell = this._lastSampleAt > 0
             ? Math.max(0.5, now - this._lastSampleAt)
@@ -602,20 +632,24 @@ export const ProcessSampler = GObject.registerClass({
         }
     }
 
+    // Everything in /proc except kernel threads that were identified earlier
     _listPids() {
-        const dir = Gio.File.new_for_path('/proc');
-        const enumerator = dir.enumerate_children(
-            Gio.FILE_ATTRIBUTE_STANDARD_NAME,
-            Gio.FileQueryInfoFlags.NONE,
-            null);
+        const dir = GLib.Dir.open('/proc', 0);
         const pids = [];
-        let info;
-        while ((info = enumerator.next_file(null)) !== null) {
-            const name = info.get_name();
-            if (/^\d+$/.test(name))
+        const kernelThreads = new Set();
+        let name;
+        while ((name = dir.read_name()) !== null) {
+            const code = name.charCodeAt(0);
+            if (code < 48 || code > 57) // not a digit
+                continue;
+            if (this._kernelThreads.has(name))
+                kernelThreads.add(name);
+            else
                 pids.push(name);
         }
-        enumerator.close(null);
+        dir.close();
+        // Forget threads that ended, since their PIDs can be used again
+        this._kernelThreads = kernelThreads;
         return pids;
     }
 
@@ -632,7 +666,11 @@ export const ProcessSampler = GObject.registerClass({
                 return null;
             const comm = text.substring(open + 1, close);
             const rest = text.substring(close + 2).trim().split(/\s+/);
-            // After comm: state(0) … utime(11), stime(12), … starttime(19), … rss(21)
+            if (parseInt(rest[6], 10) & KERNEL_THREAD_FLAG) {
+                this._kernelThreads.add(pid);
+                return null;
+            }
+            // After comm: state(0) … flags(6) … utime(11), stime(12), … starttime(19), … rss(21)
             const utime = parseInt(rest[11], 10);
             const stime = parseInt(rest[12], 10);
             const starttime = parseInt(rest[19], 10);

@@ -1307,6 +1307,7 @@ var VitalsMenuButton = GObject.registerClass({
         this._destroyTimer();
         this._values.setTimePointCallback(null);
         global.disconnect(this._shutdownId);
+        this._processSampler.stop();
         this._saveHistory();
         this._removeHistoryChart();
 
