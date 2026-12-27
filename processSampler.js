@@ -66,18 +66,38 @@ class SnapshotStore {
         this._counts = new Uint16Array(capacity * ROWS_PER_SNAPSHOT);
     }
 
-    /** One line of JSON with the name table, then the raw columns, oldest snapshot first. */
-    serialize() {
-        const header = { version: 1, length: this.length, rows: ROWS_PER_SNAPSHOT, names: this._names };
-        const parts = [new TextEncoder().encode(`${JSON.stringify(header)}\n`)];
-        const ends = Math.min(this._capacity, this._head + this.length);
-        for (const [column, width] of this._columns()) {
-            for (const [from, to] of [[this._head, ends], [0, this._head + this.length - ends]]) {
-                const part = column.subarray(from * width, to * width);
-                parts.push(new Uint8Array(part.buffer, part.byteOffset, part.byteLength));
+    /**
+     * Pack a range of snapshots into a block that can be read on its own: one line of JSON
+     * with the names used, then the raw columns.
+     */
+    serialize(from, to) {
+        const length = to - from;
+        const columns = this._columns().map(([column, width]) => {
+            const packed = new column.constructor(length * width);
+            for (let i = 0; i < length; i++) {
+                const start = this._slot(from + i) * width;
+                packed.set(column.subarray(start, start + width), i * width);
             }
+            return packed;
+        });
+
+        // Ids are reused over time, so number the names within the block
+        const ids = columns[1];
+        const names = [''];
+        const blockIds = new Map([[0, 0]]);
+        for (let i = 0; i < ids.length; i++) {
+            if (!blockIds.has(ids[i])) {
+                blockIds.set(ids[i], names.length);
+                names.push(this._names[ids[i]]);
+            }
+            ids[i] = blockIds.get(ids[i]);
         }
 
+        const header = { version: 1, length, rows: ROWS_PER_SNAPSHOT, names };
+        const parts = [
+            new TextEncoder().encode(`${JSON.stringify(header)}\n`),
+            ...columns.map(column => new Uint8Array(column.buffer)),
+        ];
         const bytes = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
         let offset = 0;
         for (const part of parts) {
@@ -87,37 +107,47 @@ class SnapshotStore {
         return bytes;
     }
 
-    /** Replace the contents with serialized snapshots. Throws and stays empty on bad data. */
+    /** Append serialized blocks. Returns false when it had to stop at an unreadable one. */
     deserialize(bytes) {
-        this.clear();
-        const headerEnd = bytes.indexOf(10);
-        const { version, length, rows, names } = JSON.parse(new TextDecoder().decode(bytes.subarray(0, headerEnd)));
-        const snapshotSize = this._columns()
-            .reduce((sum, [column, width]) => sum + width * column.BYTES_PER_ELEMENT, 0);
-        if (version !== 1 || rows !== ROWS_PER_SNAPSHOT || !Array.isArray(names) ||
-            bytes.length !== headerEnd + 1 + length * snapshotSize)
-            throw new Error('Unknown process history format');
-
-        this._allocate(Math.max(64, length));
-        let offset = headerEnd + 1;
-        for (const [column, width] of this._columns()) {
-            const size = length * width * column.BYTES_PER_ELEMENT;
-            new Uint8Array(column.buffer).set(bytes.subarray(offset, offset + size));
-            offset += size;
-        }
-
-        // Count references again and give every name a fresh id
-        for (let i = 0; i < length * ROWS_PER_SNAPSHOT; i++) {
-            const oldId = this._ids[i];
-            if (oldId === 0)
-                continue;
-            if (typeof names[oldId] !== 'string') {
-                this.clear();
-                throw new Error('Unknown process name in history');
+        let offset = 0;
+        while (offset < bytes.length) {
+            const headerEnd = bytes.indexOf(10, offset);
+            let header;
+            try {
+                header = JSON.parse(new TextDecoder().decode(bytes.subarray(offset, headerEnd)));
+            } catch (e) {
+                return false;
             }
-            this._ids[i] = this._acquireId(names[oldId]);
+            const { version, length, rows, names } = header;
+            if (version !== 1 || rows !== ROWS_PER_SNAPSHOT || !Number.isInteger(length) || !Array.isArray(names))
+                return false;
+
+            offset = headerEnd + 1;
+            const columns = [];
+            for (const [column, width] of this._columns()) {
+                const end = offset + length * width * column.BYTES_PER_ELEMENT;
+                if (end > bytes.length)
+                    return false;
+                columns.push(new column.constructor(bytes.slice(offset, end).buffer));
+                offset = end;
+            }
+
+            const [times, ids, values, counts] = columns;
+            if (ids.some(id => typeof names[id] !== 'string'))
+                return false;
+            for (let i = 0; i < length; i++) {
+                this.push(times[i]);
+                const to = this._slot(this.length - 1) * ROWS_PER_SNAPSHOT;
+                const from = i * ROWS_PER_SNAPSHOT;
+                for (let row = 0; row < ROWS_PER_SNAPSHOT; row++) {
+                    const id = ids[from + row];
+                    this._ids[to + row] = id === 0 ? 0 : this._acquireId(names[id]);
+                }
+                this._values.set(values.subarray(from, from + ROWS_PER_SNAPSHOT), to);
+                this._counts.set(counts.subarray(from, from + ROWS_PER_SNAPSHOT), to);
+            }
         }
-        this.length = length;
+        return true;
     }
 
     // Typed arrays and their number of entries per snapshot
@@ -249,6 +279,7 @@ export const ProcessSampler = GObject.registerClass({
         this._prev = new Map();
         this._snapshots = new SnapshotStore();
         this._cacheFile = new CacheFile('processes.bin');
+        this._unsaved = 0; // newest snapshots that are not in the cache file
         this._lastSampleAt = 0;
         this._ncpus = Math.max(1, GLib.get_num_processors());
         this._pageSize = this._detectPageSize();
@@ -270,6 +301,7 @@ export const ProcessSampler = GObject.registerClass({
 
     clear() {
         this._snapshots.clear();
+        this._unsaved = 0;
         this._prev.clear();
         this._lastSampleAt = 0;
         this._netPrev = null;
@@ -283,25 +315,24 @@ export const ProcessSampler = GObject.registerClass({
         this._cacheFile.delete();
     }
 
-    save() {
-        this._cacheFile.save(this._snapshots.serialize());
-    }
-
-    saveAsync() {
-        this._cacheFile.saveAsync(this._snapshots.serialize());
+    save(sync = false) {
+        const live = this._snapshots.length;
+        this._cacheFile.save(live, all => {
+            const from = all ? 0 : Math.max(0, live - this._unsaved);
+            // The newest snapshot can still get its network list, so leave it for later
+            const to = sync ? live : Math.max(from, live - 1);
+            this._unsaved = live - to;
+            return { bytes: this._snapshots.serialize(from, to), entries: to - from };
+        }, sync);
     }
 
     load() {
-        const contents = this._cacheFile.load();
-        if (!contents)
-            return;
-        try {
-            this._snapshots.deserialize(contents);
+        this._cacheFile.load(contents => {
+            const intact = this._snapshots.deserialize(contents);
+            const entries = this._snapshots.length;
             this._snapshots.dropBefore(Date.now() / 1000 - this._maxAge());
-        } catch (e) {
-            // corrupt or written by another version
-            this._snapshots.clear();
-        }
+            return { entries, intact };
+        });
     }
 
     _maxAge() {
@@ -375,6 +406,7 @@ export const ProcessSampler = GObject.registerClass({
 
             this._snapshots.dropBefore(now - this._maxAge());
             this._snapshots.push(now);
+            this._unsaved++;
             const newest = this._snapshots.length - 1;
             this._snapshots.setList(newest, LIST_CPU, topCpu, 'cpu');
             this._snapshots.setList(newest, LIST_MEMORY, topMemory, 'rss');

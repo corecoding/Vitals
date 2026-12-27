@@ -1290,8 +1290,8 @@ var VitalsMenuButton = GObject.registerClass({
             this._processSampler.sample();
             if (now - this._lastHistorySave >= HISTORY_SAVE_INTERVAL_MS) {
                 this._lastHistorySave = now;
-                this._values.saveTimeSeriesAsync();
-                this._processSampler.saveAsync();
+                this._values.saveTimeSeries();
+                this._processSampler.save();
             }
         }
     }
@@ -1299,8 +1299,8 @@ var VitalsMenuButton = GObject.registerClass({
     _saveHistory() {
         if (!this._historyChartEnabled())
             return;
-        this._values.saveTimeSeries();
-        this._processSampler.save();
+        this._values.saveTimeSeries(true);
+        this._processSampler.save(true);
     }
 
     destroy() {

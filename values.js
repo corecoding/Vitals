@@ -71,6 +71,7 @@ export const Values = GObject.registerClass({
         this._timeSeriesFormat = {};
         this._timePointCallback = null;
         this._cacheFile = new CacheFile('history.json');
+        this._unsavedPoints = {}; // newest points per series that are not in the cache file
         this._graphableFormats = ['temp', 'in', 'fan', 'percent', 'hertz', 'memory', 'speed', 'storage', 'watt', 'watt-gpu', 'milliamp', 'milliamp-hour', 'load'];
         this.resetHistory();
         this._recordHistoryChart = this._settings.get_boolean('show-history-chart');
@@ -122,73 +123,79 @@ export const Values = GObject.registerClass({
             const lastT = buf[buf.length - 1].t;
             // One null point is enough to break the line, however long the gap
             if (now - lastT > interval * 3)
-                buf.push({ t: lastT + interval, v: null });
+                this._addPoint(key, { t: lastT + interval, v: null });
         }
-        buf.push({ t: now, v: num });
+        this._addPoint(key, { t: now, v: num });
         const maxAge = this.getHistoryDurationSeconds();
         while (buf.length > 0 && buf[0].t < now - maxAge) buf.shift();
         this._timePointCallback?.();
     }
 
+    _addPoint(key, point) {
+        this._timeSeries[key].push(point);
+        this._unsavedPoints[key] = (this._unsavedPoints[key] ?? 0) + 1;
+    }
+
     clearTimeSeries() {
         this._timeSeries = {};
         this._timeSeriesFormat = {};
+        this._unsavedPoints = {};
         this._cacheFile.delete();
     }
 
-    _serializeTimeSeries() {
-        return new TextEncoder().encode(JSON.stringify({
-            version: 1,
-            timeSeries: this._timeSeries,
-            timeSeriesFormat: this._timeSeriesFormat
-        }));
-    }
-
-    saveTimeSeries() {
-        this._cacheFile.save(this._serializeTimeSeries());
-    }
-
-    saveTimeSeriesAsync() {
-        this._cacheFile.saveAsync(this._serializeTimeSeries());
+    /** Each saved block is one line of JSON holding the points added since the previous one. */
+    saveTimeSeries(sync = false) {
+        const live = Object.values(this._timeSeries).reduce((sum, buf) => sum + buf.length, 0);
+        this._cacheFile.save(live, all => {
+            const timeSeries = {};
+            let entries = 0;
+            for (const [key, buf] of Object.entries(this._timeSeries)) {
+                const from = all ? 0 : Math.max(0, buf.length - (this._unsavedPoints[key] ?? 0));
+                // The newest point can still be updated, so leave it for later
+                const to = sync ? buf.length : Math.max(from, buf.length - 1);
+                this._unsavedPoints[key] = buf.length - to;
+                if (to > from)
+                    timeSeries[key] = buf.slice(from, to);
+                entries += to - from;
+            }
+            const json = JSON.stringify({ version: 1, timeSeries, timeSeriesFormat: this._timeSeriesFormat });
+            // Starting on a new line keeps this block readable after an incomplete one
+            return { bytes: new TextEncoder().encode(`\n${json}`), entries };
+        }, sync);
     }
 
     loadTimeSeries() {
-        const contents = this._cacheFile.load();
-        if (!contents)
-            return;
-        try {
-            const json = new TextDecoder('utf-8').decode(contents);
-            const obj = JSON.parse(json);
-            if (!obj || obj.version !== 1) return;
-            if (obj.timeSeries && typeof obj.timeSeries === 'object')
-                this._timeSeries = obj.timeSeries;
-            if (obj.timeSeriesFormat && typeof obj.timeSeriesFormat === 'object')
-                this._timeSeriesFormat = obj.timeSeriesFormat;
-            const now = Date.now() / 1000;
-            const maxAge = this.getHistoryDurationSeconds();
-            const cutoff = now - maxAge;
-            for (const key in this._timeSeries) {
-                if (!isEssentialSeriesKey(key)) {
-                    delete this._timeSeries[key];
-                    delete this._timeSeriesFormat[key];
-                    continue;
-                }
-                const buf = this._timeSeries[key];
-                if (!Array.isArray(buf)) {
-                    delete this._timeSeries[key];
-                    continue;
-                }
-                while (buf.length > 0 && buf[0].t < cutoff)
-                    buf.shift();
-                while (buf.length > 0 && buf[0].v === null)
-                    buf.shift();
-                if (buf.length === 0) {
-                    delete this._timeSeries[key];
-                    delete this._timeSeriesFormat[key];
+        this._cacheFile.load(contents => {
+            let entries = 0;
+            for (const line of new TextDecoder('utf-8').decode(contents).split('\n')) {
+                try {
+                    const block = line ? JSON.parse(line) : null;
+                    if (block?.version !== 1)
+                        continue;
+                    for (const [key, points] of Object.entries(block.timeSeries)) {
+                        this._timeSeries[key] = (this._timeSeries[key] ?? []).concat(points);
+                        entries += points.length;
+                    }
+                    Object.assign(this._timeSeriesFormat, block.timeSeriesFormat);
+                } catch (e) {
+                    // incomplete block after a crash; the others are fine
                 }
             }
-        } catch (e) {
-            // ignore corrupt or missing file
+            this._dropExpiredPoints();
+            return { entries, intact: true };
+        });
+    }
+
+    _dropExpiredPoints() {
+        const cutoff = Date.now() / 1000 - this.getHistoryDurationSeconds();
+        for (const [key, buf] of Object.entries(this._timeSeries)) {
+            const first = buf.findIndex(({ t, v }) => t >= cutoff && v !== null);
+            if (first < 0 || !isEssentialSeriesKey(key)) {
+                delete this._timeSeries[key];
+                delete this._timeSeriesFormat[key];
+            } else {
+                buf.splice(0, first);
+            }
         }
     }
 
