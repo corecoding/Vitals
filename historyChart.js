@@ -44,7 +44,7 @@ const PLOT_TOP = PLOT_PAD_Y / 2;
 const PLOT_HEIGHT = GRAPH_HEIGHT - PLOT_PAD_Y * 1.5;
 // Keeps the rounded line ends from being cut off at the edges
 const PLOT_PAD_X = 2;
-// Gaps up to this many pixels are drawn through, such as a quick logout on a one hour chart
+// Gaps up to this many pixels are drawn through, such as a quick logout in a long history
 const MAX_JOINED_GAP = 3;
 
 // Smallest full-scale value for network rates, so idle chatter does not fill the chart

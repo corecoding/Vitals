@@ -98,7 +98,7 @@ export const Values = GObject.registerClass({
     getHistoryDurationSeconds() {
         if (this._settings && this._settings.get_int)
             return Math.max(60, this._settings.get_int('history-duration'));
-        return 3600;
+        return 900;
     }
 
     _pushTimePoint(key, value, format) {
