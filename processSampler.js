@@ -52,6 +52,16 @@ const LIST_MEMORY = 1;
 const LIST_NETWORK = 2;
 const ROWS_PER_SNAPSHOT = 3 * TOP_N;
 
+/** Name of the systemd unit or container on a line of ss, such as ollama for ollama.service. */
+function serviceName(line) {
+    const unit = line.match(/cgroup:\S*\/([^/\s]+)\.(?:service|scope)/)?.[1];
+    return unit
+        ?.replace(/\\x([0-9a-f]{2})/g, (_match, code) => String.fromCharCode(parseInt(code, 16)))
+        .replace(/@.*$/, '') // instance
+        .replace(/-(?:\d+|[0-9a-f]{12,})$/, '') // PID or container id
+        .replace(/^app-(?:gnome-|flatpak-)?/, '') || null;
+}
+
 /**
  * Ring buffer of top-N snapshots in typed arrays, about 350 bytes each. Process names are
  * shared through a reference counted table, so names that age out are released.
@@ -537,9 +547,9 @@ export const ProcessSampler = GObject.registerClass({
         this._netBusy = true;
         let proc;
         try {
-            // TCP sockets with process owners + byte counters (iproute2)
+            // TCP sockets with process owners, services and byte counters (iproute2)
             proc = Gio.Subprocess.new(
-                [this._ssPath, '-H', '-tnopi'],
+                [this._ssPath, '-H', '-tnopi', '--cgroup'],
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
         } catch (e) {
             this._netBusy = false;
@@ -559,39 +569,26 @@ export const ProcessSampler = GObject.registerClass({
     }
 
     _ingestSsOutput(text) {
-        const totals = new Map(); // pid -> { name, sent, recv }
-        let curPid = null;
+        const sockets = new Map(); // addresses -> { owner, name, sent, recv }
+        let socket = null;
 
         for (const line of text.split('\n')) {
-            // Socket lines start at column 0, their counters follow on indented lines. A socket
-            // without a visible owner must not inherit the previous socket's process.
-            if (/^\S/.test(line))
-                curPid = null;
-
-            const userMatch = line.match(/users:\(\("([^"]+)",pid=(\d+)/);
-            if (userMatch) {
-                curPid = userMatch[2];
-                if (!totals.has(curPid)) {
-                    totals.set(curPid, {
-                        name: this._nameByPid.get(curPid) ?? userMatch[1],
-                        sent: 0,
-                        recv: 0,
-                    });
-                } else {
-                    totals.get(curPid).name = this._nameByPid.get(curPid) ?? userMatch[1];
+            // Socket lines start at column 0, their counters follow on indented lines
+            if (/^\S/.test(line)) {
+                socket = null;
+                const user = line.match(/users:\(\("([^"]+)",pid=(\d+)/);
+                // The process is only visible for the user's own programs, the service always is
+                const name = user ? this._nameByPid.get(user[2]) ?? user[1] : serviceName(line);
+                if (name) {
+                    socket = { owner: user?.[2] ?? name, name, sent: 0, recv: 0 };
+                    sockets.set(line.split(/\s+/).slice(3, 5).join(' '), socket);
                 }
             }
-
-            if (!curPid || !totals.has(curPid))
+            if (!socket)
                 continue;
 
-            const sentMatch = line.match(/bytes_sent:(\d+)/);
-            const recvMatch = line.match(/bytes_received:(\d+)/);
-            const row = totals.get(curPid);
-            if (sentMatch)
-                row.sent += parseInt(sentMatch[1], 10);
-            if (recvMatch)
-                row.recv += parseInt(recvMatch[1], 10);
+            socket.sent = Number(line.match(/bytes_sent:(\d+)/)?.[1] ?? socket.sent);
+            socket.recv = Number(line.match(/bytes_received:(\d+)/)?.[1] ?? socket.recv);
         }
 
         const now = Date.now() / 1000;
@@ -599,32 +596,25 @@ export const ProcessSampler = GObject.registerClass({
             const dwell = Math.max(0.5, now - this._netPrevAt);
             const byName = new Map();
 
-            for (const [pid, cur] of totals) {
-                const prev = this._netPrev.get(pid);
-                if (!prev)
+            // Per socket, so that one that closed does not hide the traffic of the others
+            for (const [addresses, { owner, name, sent, recv }] of sockets) {
+                let prev = this._netPrev.get(addresses);
+                // Everything on a new connection is from this dwell
+                if (!prev || prev.sent > sent || prev.recv > recv)
+                    prev = { sent: 0, recv: 0 };
+                const tx = (sent - prev.sent) / dwell;
+                const rx = (recv - prev.recv) / dwell;
+                if (tx + rx <= 0)
                     continue;
-                const dSent = Math.max(0, cur.sent - prev.sent);
-                const dRecv = Math.max(0, cur.recv - prev.recv);
-                const tx = dSent / dwell;
-                const rx = dRecv / dwell;
-                const rate = tx + rx;
-                if (rate <= 0)
-                    continue;
-                const row = byName.get(cur.name) || {
-                    name: cur.name,
-                    tx: 0,
-                    rx: 0,
-                    net: 0,
-                    count: 0,
-                };
+                const row = byName.get(name) || { name, tx: 0, rx: 0, net: 0, owners: new Set() };
                 row.tx += tx;
                 row.rx += rx;
-                row.net += rate;
-                row.count += 1;
-                byName.set(cur.name, row);
+                row.net += tx + rx;
+                row.owners.add(owner);
+                byName.set(name, row);
             }
 
-            const scored = Array.from(byName.values());
+            const scored = Array.from(byName.values(), row => ({ ...row, count: row.owners.size }));
             scored.sort((a, b) => b.net - a.net);
             this._latestTopNetwork = scored.slice(0, TOP_N);
 
@@ -633,7 +623,7 @@ export const ProcessSampler = GObject.registerClass({
                 this._snapshots.setList(this._snapshots.length - 1, LIST_NETWORK, this._latestTopNetwork, 'net');
         }
 
-        this._netPrev = totals;
+        this._netPrev = sockets;
         this._netPrevAt = now;
     }
 
