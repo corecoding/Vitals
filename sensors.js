@@ -156,6 +156,8 @@ export const Sensors = GObject.registerClass({
             if (sensor == 'temperature' || sensor == 'voltage' || sensor == 'fan') {
                 // wantedKeys filters individual hwmon files when the menu is closed
                 this._queryTempVoltFan(callback, sensor, wantedKeys);
+            } else if (sensor === 'gpu') {
+                this._queryGpu(callback, wantedKeys);
             } else {
                 let method = '_query' + sensor[0].toUpperCase() + sensor.slice(1);
                 this[method](callback, dwell);
@@ -628,9 +630,24 @@ export const Sensors = GObject.registerClass({
             this._returnGpuValue(callback, 'Graphics', this._frameMonitorCurrentHz, typeName + '-group', 'hertz');
     }
 
-    _queryGpu(callback) {
+    async _queryGpu(callback, wantedKeys) {
         if (this._frameMonitorCurrentHz > 0)
             this._returnValue(callback, 'Refresh Rate', this._frameMonitorCurrentHz, 'gpu#1', 'hertz');
+
+        const setup = this._nvidiaSetup;
+        if (setup) {
+            await setup;
+            if (setup !== this._nvidiaSetup) return;
+        }
+
+        if (this._nvidiaPowerPath) {
+            // Opening the menu queries immediately. While closed, GPU
+            // temperature also feeds pinned aggregate temperature readings.
+            if (!wantedKeys || [...wantedKeys].some(key => key.startsWith('_gpu#') ||
+                key === '_temperature_gpu_' || key.startsWith('__temperature_')))
+                await this._queryManagedNvidia(callback);
+            return;
+        }
 
         if (!this._nvidia_smi_process) {
             // no nvidia-smi, so we use sysfs DRM if any cards was discovered
@@ -644,7 +661,9 @@ export const Sensors = GObject.registerClass({
             return;
         }
 
-        this._nvidia_smi_process.read('\n').then(lines => {
+        const process = this._nvidia_smi_process;
+        process.read('\n').then(lines => {
+            if (process !== this._nvidia_smi_process) return;
             const expectedSplitLength = 19;
             let valid = lines.filter(line => line.trim() &&
                 line.split(',').length >= expectedSplitLength);
@@ -668,6 +687,7 @@ export const Sensors = GObject.registerClass({
                 this._reconfigureNvidiaSmiProcess();
             }
         }).catch(err => {
+            if (process !== this._nvidia_smi_process) return;
             this._disableGpuLabels(callback);
             this._terminateNvidiaSmiProcess();
         });
@@ -896,9 +916,8 @@ export const Sensors = GObject.registerClass({
         // is static CPU information enabled?
         this._queryStaticInfo(callback);
 
-        // Launch nvidia-smi subprocess if nvidia querying is enabled
+        // Select the GPU reader before issuing any NVIDIA queries.
         this._reconfigureNvidiaSmiProcess();
-        this._discoverGpuDrm();
         this._discoverNetworkIfaces(callback);
         this._initFrameMonitor();
     }
@@ -1011,62 +1030,130 @@ export const Sensors = GObject.registerClass({
         }
     }
 
-    // The nvidia-smi subprocess will keep running and print new sensor data to stdout every
-    // `update_time` seconds. _queryNvidiaSmi() will be called at roughly the same interval and
-    // read from the subprocess's stdout to get new sensor data.
+    _nvidiaCommand() {
+        return [
+            'nvidia-smi',
+            '--query-gpu=name,' +
+            'fan.speed,' +
+            'temperature.gpu,temperature.memory,' +
+            'memory.total,memory.used,memory.reserved,memory.free,' +
+            'utilization.gpu,utilization.memory,utilization.encoder,utilization.decoder,' +
+            'clocks.gr,clocks.mem,clocks.video,' +
+            'power.draw.instant,power.draw.average,' +
+            'pcie.link.gen.gpucurrent,pcie.link.width.current,' +
+            (!this._nvidia_static_returned && this._settings.get_boolean('include-static-gpu-info') ?
+                'temperature.gpu.tlimit,' +
+                'power.limit,' +
+                'pcie.link.gen.max,pcie.link.width.max,'   +
+                'addressing_mode,'+
+                'driver_version,vbios_version,serial,' +
+                'pci.domain,pci.bus,pci.device,pci.device_id,pci.sub_device_id,'
+            : ''),
+            '--format=csv,noheader,nounits'
+        ];
+    }
 
-    // Regarding "keeping main process & sub process in sync", there are two possible scenarios:
-    // - For some reason, nvidia-smi prints at a somewhat higher frequency than we call
-    //   _queryNvidiaSmi() to read data. This is okay, eventually one call to _queryNvidiaSmi()
-    //   will read two sensor data updates in a single call.
-    // - For some reason, _queryNvidiaSmi() is called at a somewhat higher frequency than
-    //   nvidia-smi prints data. This is the more likely scenario with user actions triggering
-    //   additional reads. This eventually triggers an "IO PENDING" error while attempting to
-    //   read, because the previous async read is still waiting. To solve this, the subprocess
-    //   module simply ignores PENDING errors. After ignoring the error, the earlier read will
-    //   eventually return and sensor data will be updated, so this scenario is handled correctly.
-
-    // Generally speaking, the call to _queryNvidiaSmi() and nvidia-smi's printing to stdout do
-    // not happen at the same time. So the async call in _queryNvidiaSmi() will usually have to
-    // wait up to `update_time` seconds before getting any results and reporting them through the
-    // callback.
     _reconfigureNvidiaSmiProcess() {
-        if (this._settings.get_boolean('show-gpu')) {
-            this._terminateNvidiaSmiProcess();
+        this._terminateNvidiaSmiProcess();
+        if (this._settings.get_boolean('show-gpu'))
+            this._nvidiaSetup = this._setupNvidia();
+    }
 
-            try {
-                let update_time = this._settings.get_int('update-time');
-                let query_interval = Math.max(update_time, 1);
-                let command = [
-                    'nvidia-smi',
-                    '--query-gpu=name,' +
-                    'fan.speed,' +
-                    'temperature.gpu,temperature.memory,' +
-                    'memory.total,memory.used,memory.reserved,memory.free,' +
-                    'utilization.gpu,utilization.memory,utilization.encoder,utilization.decoder,' +
-                    'clocks.gr,clocks.mem,clocks.video,' +
-                    'power.draw.instant,power.draw.average,' +
-                    'pcie.link.gen.gpucurrent,pcie.link.width.current,' +
-                    (!this._nvidia_static_returned && this._settings.get_boolean('include-static-gpu-info') ?
-                        'temperature.gpu.tlimit,' +
-                        'power.limit,' +
-                        'pcie.link.gen.max,pcie.link.width.max,'   +
-                        'addressing_mode,'+
-                        'driver_version,vbios_version,serial,' +
-                        'pci.domain,pci.bus,pci.device,pci.device_id,pci.sub_device_id,'
-                    : ''),
-                    '--format=csv,noheader,nounits',
-                    '-l', query_interval.toString()
-                ];
-
-                this._nvidia_smi_process = new SubProcessModule.SubProcess(command);
-                this._detectNvidiaGpuCount();
-            } catch(e) {
-                // proprietary nvidia driver not installed
-                this._terminateNvidiaSmiProcess();
+    async _setupNvidia() {
+        const root = '/sys/bus/pci/drivers/nvidia';
+        const token = this._nvidiaToken;
+        try {
+            const devices = (await new FileModule.File(root).list())
+                .filter(name => /^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$/i.test(name));
+            // nvidia-smi queries all cards. Keep the existing enumeration and
+            // numbering on multi-NVIDIA systems.
+            if (devices.length === 1) {
+                const path = root + '/' + devices[0] + '/power/';
+                const control = await new FileModule.File(path + 'control').read();
+                if (token !== this._nvidiaToken) return;
+                // Recheck runtime_status at sample time. A transient read failure
+                // must not switch an automatic device to continuous polling.
+                if (control === 'auto' && GLib.find_program_in_path('nvidia-smi')) {
+                    const status = await new FileModule.File(path + 'runtime_status').read().catch(() => null);
+                    if (token !== this._nvidiaToken) return;
+                    if (status !== 'unsupported') {
+                        this._nvidiaPowerPath = path;
+                        return;
+                    }
+                }
             }
-        } else {
-            this._terminateNvidiaSmiProcess();
+        } catch (e) { /* No PCI runtime PM information. */ }
+
+        if (token !== this._nvidiaToken) return;
+        try {
+            const interval = Math.max(this._settings.get_int('update-time'), 1);
+            this._nvidia_smi_process = new SubProcessModule.SubProcess([...this._nvidiaCommand(), '-l', String(interval)]);
+            this._detectNvidiaGpuCount();
+        } catch (e) {
+            this._discoverGpuDrm();
+        }
+    }
+
+    _clearNvidiaReadings(callback) {
+        // A disabled menu row still leaves a pinned value on the panel.
+        // Publish missing dynamic samples so the next identical value also
+        // repaints after resume. Keep static data and the frame monitor.
+        for (const {label, type, format} of this._nvidia_labels) {
+            if (format === 'string') continue;
+            if (type.endsWith('-group') && this._frameMonitorCurrentHz > 0) continue;
+            callback(label, null, type, format);
+        }
+        this._returnGpuGroupHeader(callback, 'gpu#1', null);
+    }
+
+    // A looping nvidia-smi can itself prevent runtime suspend. Use the
+    // existing sensor tick and release the driver between samples.
+    async _queryManagedNvidia(callback) {
+        if (this._nvidiaPending) return;
+        this._nvidiaPending = true;
+        const token = this._nvidiaToken;
+        try {
+            const status = await new FileModule.File(this._nvidiaPowerPath + 'runtime_status').read();
+            if (token !== this._nvidiaToken) return;
+            if (status !== 'active') {
+                this._clearNvidiaReadings(callback);
+                return;
+            }
+
+            const proc = Gio.Subprocess.new(this._nvidiaCommand(),
+                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
+            this._nvidiaSample = proc;
+            // A wedged driver query must not block every subsequent update.
+            this._nvidiaTimeout = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 30, () => {
+                this._nvidiaTimeout = 0;
+                proc.force_exit();
+                return GLib.SOURCE_REMOVE;
+            });
+            const stdout = await new Promise((resolve, reject) => {
+                proc.communicate_utf8_async(null, null, (child, result) => {
+                    try {
+                        resolve(child.communicate_utf8_finish(result)[1]);
+                    } catch (err) {
+                        reject(err);
+                    }
+                });
+            });
+            if (token !== this._nvidiaToken) return;
+            const row = stdout.trim();
+            if (!proc.get_successful() || row.includes('\n') || row.split(',').length < 19) {
+                this._clearNvidiaReadings(callback);
+                return;
+            }
+            this._parseNvidiaSmiLine(callback, row, 1, false);
+            this._nvidia_static_returned = true;
+        } catch (err) {
+            if (token === this._nvidiaToken) this._clearNvidiaReadings(callback);
+        } finally {
+            if (token === this._nvidiaToken) {
+                this._clearNvidiaTimeout();
+                this._nvidiaSample = null;
+                this._nvidiaPending = false;
+            }
         }
     }
 
@@ -1087,7 +1174,23 @@ export const Sensors = GObject.registerClass({
         } catch (e) { }
     }
 
+    _clearNvidiaTimeout() {
+        if (this._nvidiaTimeout) {
+            GLib.Source.remove(this._nvidiaTimeout);
+            this._nvidiaTimeout = 0;
+        }
+    }
+
     _terminateNvidiaSmiProcess() {
+        this._clearNvidiaTimeout();
+        this._nvidiaToken = {};
+        this._nvidiaSetup = null;
+        this._nvidiaPowerPath = null;
+        this._nvidiaPending = false;
+        if (this._nvidiaSample) {
+            this._nvidiaSample.force_exit();
+            this._nvidiaSample = null;
+        }
         if (this._nvidia_smi_process) {
             this._nvidia_smi_process.terminate();
             this._nvidia_smi_process = null;

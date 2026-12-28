@@ -278,11 +278,14 @@ export const Values = GObject.registerClass({
 
         // process average, min and max values
         if (type == 'temperature' || type == 'voltage' || type == 'fan') {
-            let vals = Object.values(this._history[type]).map(x => parseFloat(x[1]));
+            // A suspended GPU has no current temperature. Keep the row so
+            // already pinned aggregates still update with one or no sources.
+            const readings = Object.values(this._history[type]);
+            const vals = readings.filter(x => x[1] !== null).map(x => parseFloat(x[1]));
 
             // show value in group even if there is one value present
-            let sum = vals.reduce((a, b) => a + b);
-            let avg = this._legible(sum / vals.length, format, type, null);
+            let mean = vals.length ? vals.reduce((a, b) => a + b) / vals.length : null;
+            let avg = this._legible(mean, format, type, null);
             output.push({
                 label: type,
                 value: avg.text,
@@ -292,9 +295,9 @@ export const Values = GObject.registerClass({
             });
 
             // If only one value is present, don't display avg, min and max
-            if (vals.length > 1) {
+            if (readings.length > 1) {
                 let avgKey = '__' + type + '_avg__';
-                avg = this._legible(sum / vals.length, format, type, avgKey);
+                avg = this._legible(mean, format, type, avgKey);
                 output.push({
                     label: 'Average',
                     value: avg.text,
@@ -304,7 +307,7 @@ export const Values = GObject.registerClass({
                 });
 
                 // calculate Minimum value
-                let min = Math.min(...vals);
+                let min = vals.length ? Math.min(...vals) : null;
                 let minKey = '__' + type + '_min__';
                 let minFormatted = this._legible(min, format, type, minKey);
                 output.push({
@@ -316,7 +319,7 @@ export const Values = GObject.registerClass({
                 });
 
                 // calculate Maximum value
-                let max = Math.max(...vals);
+                let max = vals.length ? Math.max(...vals) : null;
                 let maxKey = '__' + type + '_max__';
                 let maxFormatted = this._legible(max, format, type, maxKey);
                 output.push({
