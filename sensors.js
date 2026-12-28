@@ -1070,11 +1070,16 @@ export const Sensors = GObject.registerClass({
             if (devices.length === 1) {
                 const path = root + '/' + devices[0] + '/power/';
                 const control = await new FileModule.File(path + 'control').read();
-                const status = control === 'auto' ? await new FileModule.File(path + 'runtime_status').read() : null;
                 if (token !== this._nvidiaToken) return;
-                if (['active', 'suspending', 'suspended', 'resuming'].includes(status) && GLib.find_program_in_path('nvidia-smi')) {
-                    this._nvidiaPowerPath = path;
-                    return;
+                // Recheck runtime_status at sample time. A transient read failure
+                // must not switch an automatic device to continuous polling.
+                if (control === 'auto' && GLib.find_program_in_path('nvidia-smi')) {
+                    const status = await new FileModule.File(path + 'runtime_status').read().catch(() => null);
+                    if (token !== this._nvidiaToken) return;
+                    if (status !== 'unsupported') {
+                        this._nvidiaPowerPath = path;
+                        return;
+                    }
                 }
             }
         } catch (e) { /* No PCI runtime PM information. */ }
@@ -1089,6 +1094,18 @@ export const Sensors = GObject.registerClass({
         }
     }
 
+    _clearNvidiaReadings(callback) {
+        // A disabled menu row still leaves a pinned value on the panel.
+        // Publish missing dynamic samples so the next identical value also
+        // repaints after resume. Keep static data and the frame monitor.
+        for (const {label, type, format} of this._nvidia_labels) {
+            if (format === 'string') continue;
+            if (type.endsWith('-group') && this._frameMonitorCurrentHz > 0) continue;
+            callback(label, null, type, format);
+        }
+        this._returnGpuGroupHeader(callback, 'gpu#1', null);
+    }
+
     // A looping nvidia-smi can itself prevent runtime suspend. Use the
     // existing sensor tick and release the driver between samples.
     async _queryManagedNvidia(callback) {
@@ -1099,14 +1116,19 @@ export const Sensors = GObject.registerClass({
             const status = await new FileModule.File(this._nvidiaPowerPath + 'runtime_status').read();
             if (token !== this._nvidiaToken) return;
             if (status !== 'active') {
-                this._disableGpuLabels(callback);
-                this._returnGpuGroupHeader(callback, 'gpu#1', null);
+                this._clearNvidiaReadings(callback);
                 return;
             }
 
             const proc = Gio.Subprocess.new(this._nvidiaCommand(),
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
             this._nvidiaSample = proc;
+            // A wedged driver query must not block every subsequent update.
+            this._nvidiaTimeout = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 30, () => {
+                this._nvidiaTimeout = 0;
+                proc.force_exit();
+                return GLib.SOURCE_REMOVE;
+            });
             const stdout = await new Promise((resolve, reject) => {
                 proc.communicate_utf8_async(null, null, (child, result) => {
                     try {
@@ -1119,15 +1141,16 @@ export const Sensors = GObject.registerClass({
             if (token !== this._nvidiaToken) return;
             const row = stdout.trim();
             if (!proc.get_successful() || row.includes('\n') || row.split(',').length < 19) {
-                this._disableGpuLabels(callback);
+                this._clearNvidiaReadings(callback);
                 return;
             }
             this._parseNvidiaSmiLine(callback, row, 1, false);
             this._nvidia_static_returned = true;
         } catch (err) {
-            if (token === this._nvidiaToken) this._disableGpuLabels(callback);
+            if (token === this._nvidiaToken) this._clearNvidiaReadings(callback);
         } finally {
             if (token === this._nvidiaToken) {
+                this._clearNvidiaTimeout();
                 this._nvidiaSample = null;
                 this._nvidiaPending = false;
             }
@@ -1151,7 +1174,15 @@ export const Sensors = GObject.registerClass({
         } catch (e) { }
     }
 
+    _clearNvidiaTimeout() {
+        if (this._nvidiaTimeout) {
+            GLib.Source.remove(this._nvidiaTimeout);
+            this._nvidiaTimeout = 0;
+        }
+    }
+
     _terminateNvidiaSmiProcess() {
+        this._clearNvidiaTimeout();
         this._nvidiaToken = {};
         this._nvidiaSetup = null;
         this._nvidiaPowerPath = null;
