@@ -434,12 +434,12 @@ export const ProcessSampler = GObject.registerClass({
             const cpuByName = new Map();
             const memByName = new Map();
 
+            const childTicks = this._finishedChildTicks(next);
+
             for (const [id, entry] of next) {
                 const prev = this._prev.get(id);
                 // New processes have no prior sample; their cpuTime so far all fell in this dwell
-                const deltaTicks = prev
-                    ? (entry.cpuTime - prev.cpuTime)
-                    : entry.cpuTime;
+                const deltaTicks = entry.cpuTime - (prev?.cpuTime ?? 0) + childTicks.get(id);
                 if (deltaTicks > 0) {
                     // Process-level utime+stime (not per-core); normalize to share of all CPUs
                     const cpu = Math.max(0, (deltaTicks / CLK_TCK) / dwell / this._ncpus);
@@ -480,6 +480,40 @@ export const ProcessSampler = GObject.registerClass({
         this._prev = next;
         this._nameByPid = new Map(Array.from(next.values(), entry => [entry.pid, entry.name]));
         this._lastSampleAt = now;
+    }
+
+    /**
+     * CPU time of processes that ended since the previous sample, by the process that started them.
+     * Compilers and scripts run many programs that are too short to ever be sampled themselves.
+     */
+    _finishedChildTicks(next) {
+        const ticks = new Map();
+        const idByPid = new Map();
+        for (const [id, entry] of next) {
+            ticks.set(id, entry.childTime - (this._prev.get(id)?.childTime ?? 0));
+            idByPid.set(entry.pid, id);
+        }
+
+        // The kernel adds the whole life of a process to its parent when it ends. Take off what
+        // was already counted while it ran. An orphan is added to an ancestor further up instead.
+        const prevByPid = new Map(Array.from(this._prev.values(), entry => [entry.pid, entry]));
+        for (const [id, entry] of this._prev) {
+            if (next.has(id))
+                continue;
+            let counted = entry.cpuTime + entry.childTime;
+            let parent = entry;
+            const seen = new Set();
+            while (counted > 0 && (parent = prevByPid.get(parent.parentPid)) && !seen.has(parent)) {
+                seen.add(parent);
+                const parentId = idByPid.get(parent.pid);
+                const available = Math.max(0, ticks.get(parentId) ?? 0);
+                const taken = Math.min(counted, available);
+                if (taken > 0)
+                    ticks.set(parentId, available - taken);
+                counted -= taken;
+            }
+        }
+        return ticks;
     }
 
     getNearest(unixSeconds) {
@@ -722,9 +756,10 @@ export const ProcessSampler = GObject.registerClass({
                 this._kernelThreads.add(pid);
                 return null;
             }
-            // After comm: state(0) … flags(6) … utime(11), stime(12), … starttime(19), … rss(21)
+            // After comm: state(0), ppid(1) … flags(6) … utime(11), stime(12), cutime(13), cstime(14), … starttime(19), … rss(21)
             const utime = parseInt(rest[11], 10);
             const stime = parseInt(rest[12], 10);
+            const childTime = parseInt(rest[13], 10) + parseInt(rest[14], 10);
             const starttime = parseInt(rest[19], 10);
             const rssPages = parseInt(rest[21], 10);
             if (!Number.isFinite(utime) || !Number.isFinite(stime))
@@ -737,6 +772,8 @@ export const ProcessSampler = GObject.registerClass({
                 kernelName: comm,
                 name: known?.kernelName === comm ? known.name : this._lookUpName(pid, comm),
                 cpuTime: utime + stime,
+                parentPid: rest[1],
+                childTime, // of children that ended
                 rssBytes: Number.isFinite(rssPages) ? rssPages * this._pageSize : 0,
             };
         } catch (e) {
