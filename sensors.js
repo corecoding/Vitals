@@ -68,6 +68,18 @@ export const Sensors = GObject.registerClass({
         this._addSettingChangedSignal('update-time', this._reconfigureNvidiaSmiProcess.bind(this));
         this._addSettingChangedSignal('network-public-ip-interval', () => {this._next_public_ip_check = 0;});
         this._addSettingChangedSignal('network-public-ip-provider', () => {this._next_public_ip_check = 0;});
+        this._ipMonitor = Gio.NetworkMonitor.get_default();
+        this._ipSignal = this._ipMonitor.connect('network-changed', (_monitor, available) => {
+            if (!available || !this._settings.get_boolean('include-public-ip')) return;
+            // Let routes settle. Coalesce bursts and rate-limit network-triggered checks.
+            const now = GLib.get_real_time() / 1000000;
+            const next = Math.max(now + 4, this._ipNetworkCooldown ?? 0);
+            if (this._next_public_ip_check > next) {
+                this._ipRequest = null;
+                this._next_public_ip_check = next;
+                this._ipNetworkCooldown = next + 60;
+            }
+        });
         //this._addSettingChangedSignal('include-static-gpu-info', this._reconfigureNvidiaSmiProcess.bind(this));
 
         this._gpu_drm_vendors = null;
@@ -98,6 +110,16 @@ export const Sensors = GObject.registerClass({
     }
 
     _refreshIPAddress(callback) {
+        const request = {};
+        this._ipRequest = request;
+        const retry = () => {
+            if (this._ipRequest !== request) return;
+            const delay = [15, 60, 300][this._ipRetries];
+            if (delay !== undefined) {
+                this._ipRetries++;
+                this._next_public_ip_check = GLib.get_real_time() / 1000000 + delay;
+            } else this._ipRetries = 0;
+        };
         const provider = this._settings.get_int('network-public-ip-provider');
         let url;
         if (provider === 1)
@@ -108,6 +130,7 @@ export const Sensors = GObject.registerClass({
             url = 'https://ipv4.corecoding.com';
 
         new FileModule.File(url).read().then(contents => {
+            if (this._ipRequest !== request) return;
             let obj = JSON.parse(contents);
             let cc = '';
             let ip = '';
@@ -121,10 +144,14 @@ export const Sensors = GObject.registerClass({
                 cc = (obj && typeof obj['countryCode'] === 'string') ? obj['countryCode'].trim().toLowerCase() : '';
                 ip = (obj && typeof obj['IPv4'] === 'string') ? obj['IPv4'].trim() : '';
             }
-            const showFlag = this._settings.get_boolean('network-public-ip-show-flag');
-            let typeOut = (showFlag && /^[a-z]{2}$/.test(cc)) ? ('network-' + cc) : 'network';
+            if (!GLib.hostname_is_ip_address(ip)) return retry();
+            const showFlag = provider !== 2 && this._settings.get_boolean('network-public-ip-show-flag');
+            const validCountry = /^[a-z]{2}$/.test(cc) && cc !== 'xx';
+            const typeOut = showFlag && validCountry ? 'network-' + cc : 'network';
+            if (showFlag && !validCountry) retry();
+            else this._ipRetries = 0;
             this._returnValue(callback, 'Public IP', ip, typeOut, 'string');
-        }).catch(err => { });
+        }).catch(retry);
     }
 
     _findStorageDevice() {
@@ -1391,6 +1418,8 @@ export const Sensors = GObject.registerClass({
     // rediscover=false keeps network/TVF/GPU discovery across cosmetic menu redraws
     resetHistory(rediscover = true) {
         this._next_public_ip_check = 0;
+        this._ipRequest = null;
+        this._ipRetries = 0;
         this._static_info_refresh = false;
         if (rediscover) {
             this._hardware_detected = false;
@@ -1418,6 +1447,8 @@ export const Sensors = GObject.registerClass({
     }
 
     destroy() {
+        this._ipMonitor.disconnect(this._ipSignal);
+        this._ipRequest = null;
         this._destroyFrameMonitor();
         this._terminateNvidiaSmiProcess();
 
