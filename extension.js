@@ -16,6 +16,7 @@ import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/ex
 import * as Values from './values.js';
 import * as MenuItem from './menuItem.js';
 import * as SensorCatalog from './helpers/catalog.js';
+import { normalizePinnedKey, pinnedSensors } from './helpers/pinned.js';
 
 let vitalsMenu;
 
@@ -75,6 +76,7 @@ var VitalsMenuButton = GObject.registerClass({
             'changed::update-time', this._initializeTimer.bind(this),
             'changed::position-in-panel', this._positionInPanelChanged.bind(this),
             'changed::menu-centered', this._positionInPanelChanged.bind(this),
+            'changed::hot-sensors', this._reorderHotItems.bind(this),
             this);
 
         let settings = [ 'use-higher-precision', 'alphabetize', 'hide-zeros',
@@ -338,6 +340,17 @@ var VitalsMenuButton = GObject.registerClass({
         }
     }
 
+    // Match the panel to the saved order (#93). Only moves existing items: pinning,
+    // unpinning and group toggles redraw the panel themselves.
+    _reorderHotItems() {
+        let index = 0;
+        for (let key of pinnedSensors(this._settings.get_strv('hot-sensors'))) {
+            let item = this._hotItems[key];
+            if (item)
+                this._menuLayout.set_child_at_index(item, index++);
+        }
+    }
+
     _redrawHotSensors() {
         this._removeHotItems();
         this._drawMenu();
@@ -366,8 +379,7 @@ var VitalsMenuButton = GObject.registerClass({
         let hotSensors = this._settings.get_strv('hot-sensors');
         for (let key of Object.values(hotSensors)) {
             // fixes issue #225 which started when _max_ was moved to the end
-            if (key == '__max_network-download__') key = '__network-rx_max__';
-            if (key == '__max_network-upload__') key = '__network-tx_max__';
+            key = normalizePinnedKey(key);
 
             // reuse dropdown value/icon/style so pin doesn't flash "…" or uncolored text
             let menuItem = this._sensorMenuItems[key];
