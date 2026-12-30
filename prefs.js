@@ -975,16 +975,13 @@ export default class VitalsPrefs extends ExtensionPreferences {
         // Replace PreferencesWindow's bottom-tab navigation with the sidebar shell.
         window.get_content().set_child(root);
 
-        let pages = [{ name: 'general' }];
-        for (let name of Object.keys(sensorCatalog))
-            pages.push({ name });
-        for (let info of pages) {
-            let page = settings.builder.get_object(info.name + '-page');
+        for (let name of ['behavior', 'pinned', 'appearance', ...Object.keys(sensorCatalog)]) {
+            let page = settings.builder.get_object(name + '-page');
             let title = page.get_title();
             let iconName = page.get_icon_name();
             // Header bar already shows the section title; hide the page banner.
             page.set_title('');
-            stack.add_titled_with_icon(page, info.name, title, iconName);
+            stack.add_titled_with_icon(page, name, title, iconName);
         }
 
         let selectRowForVisible = () => {
@@ -1020,7 +1017,7 @@ export default class VitalsPrefs extends ExtensionPreferences {
             let visible = stack.get_visible_child();
             if (visible) {
                 let title = stack.get_page(visible).get_title();
-                if (name && name !== 'general')
+                if (name in sensorCatalog)
                     title = title + ' ' + _('Preferences');
                 contentPage.set_title(title);
             }
