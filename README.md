@@ -58,6 +58,14 @@ Vitals is a GNOME Shell extension for displaying your computer's temperature, vo
 
 ##### &nbsp;&nbsp;&nbsp;&nbsp;Open the Extensions application and toggle on Vitals
 
+## System Monitor button
+
+Vitals opens GNOME System Monitor if installed, or Resources otherwise.
+It checks the installed applications when you enable the extension and when the list of applications changes.
+
+**Preferences → System → Monitor command** shows the automatic choice.
+Enter a command to override it, or clear the field to restore automatic detection.
+
 ## Beta testing
 
 ##### Advanced users requesting bug fixes or asking for new features may occasionally be asked to help QA.
