@@ -451,6 +451,7 @@ class Settings {
         row.add_prefix(row._sensorIcon);
         row.add_prefix(new Gtk.Image({
             icon_name: 'list-drag-handle-symbolic',
+            cursor: Gdk.Cursor.new_from_name('grab', null),
             css_classes: ['dim-label'],
         }));
 
