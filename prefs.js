@@ -16,6 +16,7 @@ import {
     sensorKeyBelongsToColorPage,
     sensorKeyFromTypeLabel,
 } from './helpers/colors.js';
+import {describePinnedSensor, movePinnedSensor, pinnedSensors} from './helpers/pinned.js';
 import * as SensorsModule from './sensors.js';
 
 const SENSOR_DISCOVERY_SETTLE_SECONDS = 2;
@@ -46,10 +47,15 @@ class Settings {
         this._removedHotSensors = {};
         // pageName -> sorted list of discovered sensor keys (from Sensors.query).
         this._discoveredSensorsByPage = {};
+        // sensor key -> label as reported by the sensor (keys are lowercased).
+        this._discoveredLabels = {};
+        // sensor key -> row in the pinned sensors list.
+        this._pinnedRows = new Map();
         this._sensors = null;
         this._sensorDiscoveryTimeoutId = 0;
         this._bind_sensor_page_gates();
         this._bind_settings();
+        this._bind_pinned_sensors();
         this._start_sensor_discovery();
     }
 
@@ -68,6 +74,7 @@ class Settings {
     }
 
     destroy() {
+        this._settings.disconnect(this._pinnedSensorsChangedId);
         if (this._sensorDiscoveryTimeoutId) {
             GLib.source_remove(this._sensorDiscoveryTimeoutId);
             this._sensorDiscoveryTimeoutId = 0;
@@ -98,6 +105,7 @@ class Settings {
             GLib.PRIORITY_DEFAULT, SENSOR_DISCOVERY_SETTLE_SECONDS, () => {
                 this._sensorDiscoveryTimeoutId = 0;
                 this._refresh_add_colors_dropdowns();
+                this._refresh_pinned_sensor_rows();
                 return GLib.SOURCE_REMOVE;
             });
     }
@@ -109,6 +117,8 @@ class Settings {
         let key = sensorKeyFromTypeLabel(type, label);
         if (!key || key.startsWith('__'))
             return;
+
+        this._discoveredLabels[key] = label;
 
         let pageName = colorPageForSensor(type, format);
         if (!pageName)
@@ -161,6 +171,7 @@ class Settings {
             image.clear();
             image.set_from_icon_name(iconName);
         }
+        this._refresh_pinned_sensor_rows();
     }
 
     ensure_threshold_colors_for_page(pageName) {
@@ -376,6 +387,102 @@ class Settings {
             });
         }
 
+    }
+
+    _bind_pinned_sensors() {
+        this._pinnedList = this.builder.get_object('pinned-sensors');
+        this._pinnedSensorsChangedId = this._settings.connect('changed::hot-sensors', () => {
+            this._sync_pinned_sensors();
+        });
+        this._sync_pinned_sensors();
+    }
+
+    // Rows are moved rather than rebuilt, so the list keeps its scroll position.
+    _sync_pinned_sensors() {
+        let keys = pinnedSensors(this._settings.get_strv('hot-sensors'));
+
+        for (let [key, row] of this._pinnedRows) {
+            if (!keys.includes(key)) {
+                this._pinnedList.remove(row);
+                this._pinnedRows.delete(key);
+            }
+        }
+
+        keys.forEach((key, index) => {
+            let row = this._pinnedRows.get(key);
+            if (!row) {
+                row = this._make_pinned_sensor_row(key);
+                this._pinnedRows.set(key, row);
+                this._pinnedList.insert(row, index);
+            } else if (row.get_index() !== index) {
+                this._pinnedList.remove(row);
+                this._pinnedList.insert(row, index);
+            }
+            row._upButton.set_sensitive(index > 0);
+            row._downButton.set_sensitive(index < keys.length - 1);
+        });
+        this._refresh_pinned_sensor_rows();
+    }
+
+    _refresh_pinned_sensor_rows() {
+        for (let [key, row] of this._pinnedRows) {
+            let {group, number, label, icon} = describePinnedSensor(key);
+            if (this._settings.get_int('icon-style') === 1 && key.startsWith('_memory_swap_'))
+                icon = sensorCatalog['memory']['icon-swap'];
+
+            row.set_title(_(this._discoveredLabels[key] ?? label));
+            row.set_subtitle(number > 1 ? `${_(group)} ${number}` : _(group));
+            row._sensorIcon.clear();
+            row._sensorIcon.set_from_icon_name(icon.replace('.svg', ''));
+        }
+    }
+
+    _move_pinned_sensor(key, targetKey) {
+        let sensors = movePinnedSensor(this._settings.get_strv('hot-sensors'), key, targetKey);
+        if (!sensors)
+            return false;
+        return this._settings.set_strv('hot-sensors', sensors);
+    }
+
+    _make_pinned_sensor_row(key) {
+        let row = new Adw.ActionRow({use_markup: false});
+        row._sensorIcon = new Gtk.Image({pixel_size: 16});
+        // prefixes are added right to left
+        row.add_prefix(row._sensorIcon);
+        row.add_prefix(new Gtk.Image({
+            icon_name: 'list-drag-handle-symbolic',
+            css_classes: ['dim-label'],
+        }));
+
+        let addMoveButton = (offset, icon_name, tooltip_text) => {
+            let button = this._flatButton({icon_name, tooltip_text});
+            button.connect('clicked', () => {
+                let keys = pinnedSensors(this._settings.get_strv('hot-sensors'));
+                this._move_pinned_sensor(key, keys[keys.indexOf(key) + offset]);
+                // moving the row drops focus; keep it so the button can be pressed again
+                if (!button.grab_focus())
+                    (offset < 0 ? row._downButton : row._upButton).grab_focus();
+            });
+            row.add_suffix(button);
+            return button;
+        };
+        row._upButton = addMoveButton(-1, 'go-up-symbolic', _('Move up'));
+        row._downButton = addMoveButton(1, 'go-down-symbolic', _('Move down'));
+
+        let dragSource = new Gtk.DragSource({actions: Gdk.DragAction.MOVE});
+        dragSource.connect('prepare', (source, x, y) => {
+            source.set_icon(new Gtk.WidgetPaintable({widget: row}), x, y);
+            return Gdk.ContentProvider.new_for_value(key);
+        });
+        dragSource.connect('drag-begin', () => row.set_opacity(0.4));
+        dragSource.connect('drag-end', () => row.set_opacity(1));
+        row.add_controller(dragSource);
+
+        let dropTarget = Gtk.DropTarget.new(GObject.TYPE_STRING, Gdk.DragAction.MOVE);
+        dropTarget.connect('drop', (_target, draggedKey) => this._move_pinned_sensor(draggedKey, key));
+        row.add_controller(dropTarget);
+
+        return row;
     }
 
     // Runtime matching is `value >= threshold` (see values.js), so each band is
