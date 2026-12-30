@@ -750,3 +750,23 @@ msgstr ""
 #: sensors.js:759
 msgid "Fan"
 msgstr ""
+
+#: prefs.ui
+msgid "Pinned sensors"
+msgstr ""
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals menu."
+msgstr ""
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr ""
+
+#: prefs.js
+msgid "Move up"
+msgstr ""
+
+#: prefs.js
+msgid "Move down"
+msgstr ""
