@@ -5,7 +5,7 @@ import { sensorCatalog } from './catalog.js';
 const DEFAULT_ICON_KEY = '_default_icon_';
 
 // panel-indicator values, in the order of the drop-down in prefs.ui
-export const PanelIndicator = { ICON: 0, TEXT: 1, TEXT_ABOVE: 2, ICON_ABOVE: 3, NONE: 4 };
+export const PanelIndicator = { ICON: 0, ICON_ABOVE: 1, TEXT: 2, TEXT_ABOVE: 3, NONE: 4 };
 
 const aggregateLabels = {
     'avg': 'Average',

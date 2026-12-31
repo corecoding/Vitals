@@ -609,8 +609,8 @@ msgid "Icon above value"
 msgstr "Icòna al dessús de la valor"
 
 #: prefs.ui
-msgid "None"
-msgstr "Cap"
+msgid "Values only"
+msgstr "Sonque las valors"
 
 #: prefs.ui
 msgid "Monitor swap"

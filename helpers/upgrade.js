@@ -12,7 +12,7 @@ export function upgradeSettings(settings) {
     if (settings.get_int('settings-version') >= SETTINGS_VERSION)
         return;
 
-    // hide-icons became the None indicator
+    // hide-icons became the Values only indicator
     if (settings.get_boolean('hide-icons'))
         settings.set_int('panel-indicator', PanelIndicator.NONE);
 

@@ -638,8 +638,8 @@ msgid "Icon above value"
 msgstr "Значок над значэннем"
 
 #: prefs.ui
-msgid "None"
-msgstr "Няма"
+msgid "Values only"
+msgstr "Толькі значэнні"
 
 #: prefs.ui
 msgid "Monitor swap"

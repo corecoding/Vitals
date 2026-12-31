@@ -604,8 +604,8 @@ msgid "Icon above value"
 msgstr "Pictogram boven waarde"
 
 #: prefs.ui
-msgid "None"
-msgstr "Geen"
+msgid "Values only"
+msgstr "Alleen waarden"
 
 #: prefs.ui
 msgid "Monitor swap"

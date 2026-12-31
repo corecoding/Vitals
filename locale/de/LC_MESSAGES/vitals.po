@@ -802,8 +802,8 @@ msgid "Icon above value"
 msgstr "Symbol über dem Wert"
 
 #: prefs.ui
-msgid "None"
-msgstr "Keine"
+msgid "Values only"
+msgstr "Nur Werte"
 
 #: prefs.ui
 msgid "Monitor swap"

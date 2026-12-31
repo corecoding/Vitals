@@ -816,7 +816,7 @@ msgid "Icon above value"
 msgstr ""
 
 #: prefs.ui
-msgid "None"
+msgid "Values only"
 msgstr ""
 
 #: prefs.ui

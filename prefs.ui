@@ -736,10 +736,10 @@
                 <property name="valign">center</property>
                 <items>
                   <item translatable="yes">Icon beside value</item>
+                  <item translatable="yes">Icon above value</item>
                   <item translatable="yes">Text beside value</item>
                   <item translatable="yes">Text above value</item>
-                  <item translatable="yes">Icon above value</item>
-                  <item translatable="yes">None</item>
+                  <item translatable="yes">Values only</item>
                 </items>
               </object>
             </child>

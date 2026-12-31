@@ -1115,8 +1115,8 @@ msgid "Icon above value"
 msgstr "圖示在數值上方"
 
 #: prefs.ui
-msgid "None"
-msgstr "無"
+msgid "Values only"
+msgstr "僅數值"
 
 #: prefs.ui
 msgid "Monitor swap"

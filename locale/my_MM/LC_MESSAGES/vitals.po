@@ -796,8 +796,8 @@ msgid "Icon above value"
 msgstr "တန်ဖိုးအပေါ်တွင် အိုင်ကွန်"
 
 #: prefs.ui
-msgid "None"
-msgstr "မရှိ"
+msgid "Values only"
+msgstr "တန်ဖိုးများသာ"
 
 #: prefs.ui
 msgid "Monitor swap"
