@@ -31,6 +31,14 @@ import * as SensorsModule from './sensors.js';
 
 const SENSOR_DISCOVERY_SETTLE_SECONDS = 2;
 
+// One sensor in the Add sensor drop-down. 'name' is what the closed drop-down shows and search matches.
+const SensorItem = GObject.registerClass({
+    GTypeName: 'VitalsSensorItem',
+    Properties: {
+        'name': GObject.ParamSpec.string('name', null, null, GObject.ParamFlags.READWRITE, ''),
+    },
+}, class SensorItem extends GObject.Object {});
+
 class Settings {
     constructor(extensionObject) {
         this._extensionObject = extensionObject;
@@ -443,7 +451,10 @@ class Settings {
         this._sync_pinned_sensors();
 
         this._addSensorDropdown = this.builder.get_object('add-sensor');
-        this._addSensorDropdown.set_expression(Gtk.PropertyExpression.new(Gtk.StringObject.$gtype, null, 'string'));
+        this._addSensorDropdown.set_expression(Gtk.PropertyExpression.new(SensorItem.$gtype, null, 'name'));
+        this._addSensorDropdown.set_list_factory(this._make_label_factory(item => item.title));
+        this._addSensorDropdown.set_header_factory(this._make_label_factory(item => item.heading, {css_classes: ['heading'], margin_start: 16}));
+        this._show_first_header(this._addSensorDropdown);
         this.builder.get_object('add-sensor-button').connect('clicked', () => {
             let key = this._addSensorKeys[this._addSensorDropdown.get_selected()];
             if (key)
@@ -517,20 +528,60 @@ class Settings {
         });
     }
 
+    _find_child(widget, type) {
+        for (let child = widget?.get_first_child(); child; child = child.get_next_sibling()) {
+            let found = child instanceof type ? child : this._find_child(child, type);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
+    // GTK opens the list with the first item at the top, which hides the header above it.
+    _show_first_header(dropdown) {
+        let popover = this._find_child(dropdown, Gtk.Popover);
+        let adjustment = this._find_child(popover, Gtk.ScrolledWindow)?.vadjustment;
+        let search = this._find_child(popover, Gtk.SearchEntry);
+        if (!adjustment || !search)
+            return;
+
+        // the list settles over a few frames after opening or searching
+        let scrollToTop = () => {
+            let frames = 0;
+            popover.add_tick_callback(() => {
+                adjustment.value = 0;
+                if (adjustment.upper > 0)
+                    frames++;
+                return frames < 4 ? GLib.SOURCE_CONTINUE : GLib.SOURCE_REMOVE;
+            });
+        };
+        popover.connect('map', scrollToTop);
+        search.connect('search-changed', scrollToTop);
+    }
+
+    _make_label_factory(getText, props = {}) {
+        let factory = new Gtk.SignalListItemFactory();
+        factory.connect('setup', (_factory, row) => row.set_child(new Gtk.Label({xalign: 0, ...props})));
+        factory.connect('bind', (_factory, row) => row.child.set_label(getText(row.item)));
+        return factory;
+    }
+
     // Offers every sensor that is not pinned yet, in the order of the dropdown menu.
     _refresh_add_sensor_row() {
         let pinned = pinnedSensors(this._settings.get_strv('hot-sensors'));
-        let sections = Object.keys(sensorCatalog);
+        let order = Object.keys(sensorCatalog);
         let sensors = this._pinnable_sensors().filter(key => !pinned.includes(key)).map(key => {
             let {group, number, label} = describePinnedSensor(key);
             let heading = number > 1 ? `${_(group)} ${number}` : _(group);
             return {
                 key,
-                order: sections.indexOf(sensorSection(key)),
-                title: `${heading} ${_(this._discoveredLabels[key] ?? label)}`,
+                order: order.indexOf(sensorSection(key)),
+                heading,
+                title: _(this._discoveredLabels[key] ?? label),
             };
         });
         sensors.sort((a, b) => a.order - b.order ||
+            a.heading.localeCompare(b.heading, undefined, {numeric: true}) ||
             a.title.localeCompare(b.title, undefined, {numeric: true, sensitivity: 'base'}));
 
         // keep the selection, or move on to the next sensor once the selected one is pinned
@@ -541,7 +592,22 @@ class Settings {
             index = selected < sensors.length ? selected : 0;
 
         this._addSensorKeys = sensors.map(({key}) => key);
-        dropdown.set_model(Gtk.StringList.new(sensors.map(({title}) => title)));
+
+        // each list inside a FlattenListModel is a section with its own header
+        let lists = new Map();
+        for (let {heading, title} of sensors) {
+            if (!lists.has(heading))
+                lists.set(heading, new Gio.ListStore({item_type: SensorItem.$gtype}));
+            let item = new SensorItem({name: `${heading} ${title}`});
+            item.heading = heading;
+            item.title = title;
+            lists.get(heading).append(item);
+        }
+        let sections = new Gio.ListStore({item_type: Gio.ListModel.$gtype});
+        for (let list of lists.values())
+            sections.append(list);
+        dropdown.set_model(new Gtk.FlattenListModel({model: sections}));
+
         if (sensors.length > 0)
             dropdown.set_selected(index);
         this.builder.get_object('add-sensor-row').set_sensitive(sensors.length > 0);
