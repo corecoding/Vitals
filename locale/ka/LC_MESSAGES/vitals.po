@@ -783,6 +783,10 @@ msgstr "ტექსტი"
 msgid "Text above value"
 msgstr "ტექსტი მნიშვნელობის ზემოთ"
 
+#: prefs.ui
+msgid "None"
+msgstr "არცერთი"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "ზედა ზოლის წარწერა. ნაგულისხმევის გამოსაყენებლად დატოვეთ ცარიელი."

@@ -4,6 +4,18 @@ import { sensorCatalog } from './catalog.js';
 
 const DEFAULT_ICON_KEY = '_default_icon_';
 
+// panel-indicator values, in the order of the drop-down in prefs.ui
+export const PanelIndicator = { ICON: 0, TEXT: 1, TEXT_ABOVE: 2, NONE: 3 };
+
+// The hide-icons switch became the None indicator. Carry it over once for people upgrading.
+export function importHideIcons(settings) {
+    if (!settings.get_boolean('hide-icons'))
+        return;
+
+    settings.set_int('panel-indicator', PanelIndicator.NONE);
+    settings.reset('hide-icons');
+}
+
 const aggregateLabels = {
     'avg': 'Average',
     'min': 'Minimum',

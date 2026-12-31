@@ -582,6 +582,10 @@ msgstr "Tekst"
 msgid "Text above value"
 msgstr "Tekst boven waarde"
 
+#: prefs.ui
+msgid "None"
+msgstr "Geen"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "Label op de bovenbalk. Laat leeg om de standaard te gebruiken."

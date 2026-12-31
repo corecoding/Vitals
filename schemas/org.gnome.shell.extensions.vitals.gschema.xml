@@ -153,12 +153,12 @@
     <key type="b" name="hide-icons">
       <default>false</default>
       <summary>Hide icons in top bar</summary>
-      <description>Keep top bar clean by only showing sensor values</description>
+      <description>Replaced by panel-indicator. Kept so the old choice can be carried over when upgrading.</description>
     </key>
     <key type="i" name="panel-indicator">
       <default>0</default>
       <summary>Top bar indicator</summary>
-      <description>What to show next to each sensor value in the top bar. 0=Icon, 1=Text, 2=Text above value (two rows)</description>
+      <description>What to show next to each sensor value in the top bar. 0=Icon, 1=Text, 2=Text above value (two rows), 3=None</description>
     </key>
     <key name="panel-text-labels" type="a{ss}">
       <default>{}</default>

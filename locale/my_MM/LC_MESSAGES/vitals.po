@@ -774,6 +774,10 @@ msgstr "စာသား"
 msgid "Text above value"
 msgstr "တန်ဖိုးအပေါ်တွင် စာသား"
 
+#: prefs.ui
+msgid "None"
+msgstr "မရှိ"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "ထိပ်ဆုံးတန်း အညွှန်းစာ။ မူလအတိုင်း သုံးရန် ဗလာထားပါ။"

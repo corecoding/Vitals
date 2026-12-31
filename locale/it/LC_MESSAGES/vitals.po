@@ -593,6 +593,10 @@ msgstr "Testo"
 msgid "Text above value"
 msgstr "Testo sopra il valore"
 
+#: prefs.ui
+msgid "None"
+msgstr "Nessuno"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "Etichetta nella barra superiore. Lascia vuoto per usare quella predefinita."

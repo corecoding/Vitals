@@ -799,6 +799,10 @@ msgstr "نص"
 msgid "Text above value"
 msgstr "نص فوق القيمة"
 
+#: prefs.ui
+msgid "None"
+msgstr "بلا"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "تسمية الشريط العلوي. اتركها فارغة لاستخدام الافتراضي."

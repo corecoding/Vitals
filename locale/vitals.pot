@@ -114,7 +114,6 @@ msgstr ""
 msgid "Use fixed widths"
 msgstr ""
 
-#: prefs.ui:328
 #: schemas/org.gnome.shell.extensions.vitals.gschema.xml:171
 msgid "Hide icons in top bar"
 msgstr ""
@@ -793,6 +792,10 @@ msgstr ""
 
 #: prefs.ui
 msgid "Text above value"
+msgstr ""
+
+#: prefs.ui
+msgid "None"
 msgstr ""
 
 #: prefs.js

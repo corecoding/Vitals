@@ -587,6 +587,10 @@ msgstr "Tèxt"
 msgid "Text above value"
 msgstr "Tèxt al dessús de la valor"
 
+#: prefs.ui
+msgid "None"
+msgstr "Cap"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "Etiqueta de la barra superiora. Daissatz void per utilizar la valor per defaut."

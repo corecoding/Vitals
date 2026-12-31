@@ -575,6 +575,10 @@ msgstr "Текст"
 msgid "Text above value"
 msgstr "Текст над значением"
 
+#: prefs.ui
+msgid "None"
+msgstr "Нет"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "Подпись на верхней панели. Оставьте пустым, чтобы использовать подпись по умолчанию."

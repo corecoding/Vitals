@@ -1098,6 +1098,10 @@ msgstr "文字"
 msgid "Text above value"
 msgstr "文字在數值上方"
 
+#: prefs.ui
+msgid "None"
+msgstr "無"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "頂端列標籤。留空則使用預設值。"

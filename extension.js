@@ -16,7 +16,7 @@ import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/ex
 import * as Values from './values.js';
 import * as MenuItem from './menuItem.js';
 import * as SensorCatalog from './helpers/catalog.js';
-import { defaultPanelLabel, pinnedSensors } from './helpers/pinned.js';
+import { PanelIndicator, defaultPanelLabel, importHideIcons, pinnedSensors } from './helpers/pinned.js';
 
 let vitalsMenu;
 
@@ -80,7 +80,7 @@ var VitalsMenuButton = GObject.registerClass({
             this);
 
         let settings = [ 'use-higher-precision', 'alphabetize', 'hide-zeros',
-                         'fixed-widths', 'hide-icons', 'unit', 'icon-style', 'panel-indicator', 'panel-text-labels',
+                         'fixed-widths', 'unit', 'icon-style', 'panel-indicator', 'panel-text-labels',
                          'memory-measurement', 'include-memory-swap', 'include-public-ip', 'network-public-ip-interval',
                          'network-public-ip-show-flag', 'network-public-ip-provider', 'network-speed-format', 'network-speed-unit', 'storage-measurement',
                          'include-static-info', 'include-processor-cores', 'include-static-gpu-info' ];
@@ -263,10 +263,10 @@ var VitalsMenuButton = GObject.registerClass({
     }
 
     _createHotItem(key, value, gicon, style) {
-        let hideIcons = this._settings.get_boolean('hide-icons');
-        let indicator = this._settings.get_int('panel-indicator');
-        // 2 = text above value; Clutter.BoxLayout keeps vertical layout working on Shell 45-51
-        let stacked = key != '_default_icon_' && !hideIcons && indicator === 2;
+        // the placeholder is always an icon, or there would be nothing to click
+        let indicator = key == '_default_icon_' ? PanelIndicator.ICON : this._settings.get_int('panel-indicator');
+        // Clutter.BoxLayout keeps vertical layout working on Shell 45-51
+        let stacked = indicator === PanelIndicator.TEXT_ABOVE;
         let item = stacked
             ? new St.Widget({
                 style_class: 'vitals-panel-item vitals-panel-item-stacked',
@@ -277,11 +277,11 @@ var VitalsMenuButton = GObject.registerClass({
         this._hotItems[key] = item;
         this._menuLayout.add_child(item);
 
-        if (key == '_default_icon_' || (!hideIcons && indicator === 0)) {
+        if (indicator === PanelIndicator.ICON) {
             let icon = this._defaultIcon(key);
             if (gicon) icon.gicon = gicon;
             item.add_child(icon);
-        } else if (!hideIcons) {
+        } else if (indicator !== PanelIndicator.NONE) {
             let text = this._panelText(key);
             if (text) {
                 item.add_child(new St.Label({
@@ -676,7 +676,7 @@ var VitalsMenuButton = GObject.registerClass({
                     // Geo / flags: stable key (no country in key); type stays network-<cc> for icon-us etc.
                     const stem = item.type.slice('network-'.length);
                     let flagGIcon = Gio.icon_new_for_string(this._sensorIconPath('network', 'icon-' + stem));
-                    if (this._hotItems[item.key] && !this._settings.get_boolean('hide-icons')) {
+                    if (this._hotItems[item.key]) {
                         // change icon in menu bar
                         let icon = this._hotItems[item.key].get_first_child();
                         if (icon instanceof St.Icon)
@@ -716,6 +716,7 @@ var VitalsMenuButton = GObject.registerClass({
 
 export default class VitalsExtension extends Extension {
     enable() {
+        importHideIcons(this.getSettings());
         vitalsMenu = new VitalsMenuButton(this);
         let position = vitalsMenu._positionInPanel();
         Main.panel.addToStatusArea('vitalsMenu', vitalsMenu, position[1], position[0]);

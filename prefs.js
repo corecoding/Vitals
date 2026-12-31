@@ -16,7 +16,14 @@ import {
     sensorKeyBelongsToColorPage,
     sensorKeyFromTypeLabel,
 } from './helpers/colors.js';
-import {defaultPanelLabel, describePinnedSensor, movePinnedSensor, pinnedSensors} from './helpers/pinned.js';
+import {
+    PanelIndicator,
+    defaultPanelLabel,
+    describePinnedSensor,
+    importHideIcons,
+    movePinnedSensor,
+    pinnedSensors,
+} from './helpers/pinned.js';
 import * as SensorsModule from './sensors.js';
 
 const SENSOR_DISCOVERY_SETTLE_SECONDS = 2;
@@ -26,6 +33,7 @@ class Settings {
         this._extensionObject = extensionObject;
 
         this._settings = extensionObject.getSettings();
+        importHideIcons(this._settings);
         this._apply_icon_style();
 
         this.builder = new Gtk.Builder();
@@ -320,7 +328,7 @@ class Settings {
                         'show-network', 'show-storage', 'use-higher-precision',
                         'alphabetize', 'hide-zeros', 'include-public-ip',
                         'network-public-ip-show-flag', 'show-battery', 'fixed-widths',
-                        'hide-icons', 'menu-centered', 'include-static-info',
+                        'menu-centered', 'include-static-info',
                         'include-processor-cores', 'use-processor-cpufreq',
                         'show-gpu', 'include-static-gpu-info' ];
 
@@ -396,18 +404,15 @@ class Settings {
         });
         this._sync_pinned_sensors();
 
-        let syncIndicator = () => this._sync_panel_indicator();
-        this.builder.get_object('panel-indicator').connect('changed', syncIndicator);
-        this.builder.get_object('hide-icons').connect('notify::active', syncIndicator);
+        this.builder.get_object('panel-indicator').connect('changed', () => this._sync_panel_indicator());
     }
 
     // Labels can only be edited while the top bar shows them.
     _sync_panel_indicator() {
-        let textMode = this.builder.get_object('panel-indicator').get_active() !== 0;
-        let hidden = this.builder.get_object('hide-icons').get_active();
-        this.builder.get_object('icon-style-row').set_sensitive(!textMode && !hidden);
+        let indicator = this.builder.get_object('panel-indicator').get_active();
+        let textMode = indicator === PanelIndicator.TEXT || indicator === PanelIndicator.TEXT_ABOVE;
         for (let row of this._pinnedRows.values())
-            row._labelEntry.set_visible(textMode && !hidden);
+            row._labelEntry.set_visible(textMode);
     }
 
     // Rows are moved rather than rebuilt, so the list keeps its scroll position.

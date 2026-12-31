@@ -616,6 +616,10 @@ msgstr "Тэкст"
 msgid "Text above value"
 msgstr "Тэкст над значэннем"
 
+#: prefs.ui
+msgid "None"
+msgstr "Няма"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "Подпіс у верхняй панэлі. Пакіньце пустым, каб выкарыстоўваць прадвызначаны."

@@ -613,6 +613,10 @@ msgstr "Metin"
 msgid "Text above value"
 msgstr "Değerin üstünde metin"
 
+#: prefs.ui
+msgid "None"
+msgstr "Yok"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "Üst çubuk etiketi. Varsayılanı kullanmak için boş bırakın."
