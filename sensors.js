@@ -29,7 +29,6 @@ import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
 import * as SubProcessModule from './helpers/subprocess.js';
 import * as FileModule from './helpers/file.js';
-import {hwmonPrefixes} from './helpers/catalog.js';
 
 let GTop, hasGTop = true;
 try {
@@ -166,7 +165,7 @@ export const Sensors = GObject.registerClass({
                 continue;
             }
 
-            if (sensor in hwmonPrefixes) {
+            if (this._sensorIcons[sensor].hwmon) {
                 // wantedKeys filters individual hwmon files when the menu is closed
                 this._queryTempVoltFan(callback, sensor, wantedKeys);
 
@@ -1001,10 +1000,12 @@ export const Sensors = GObject.registerClass({
 
         // process sensor_types now so it is not called multiple times below
         let sensor_types = {};
-        for (let [type, prefix] of Object.entries(hwmonPrefixes)) {
+        for (let [type, {hwmon}] of Object.entries(this._sensorIcons)) {
+            if (!hwmon) continue;
+
             this._tempVoltFanSensors[type] = {};
             if (this._settings.get_boolean('show-' + type))
-                sensor_types[prefix] = type;
+                sensor_types[hwmon] = type;
         }
 
         let coreNumbersPromise = this._readCoreNumbers();
@@ -1359,7 +1360,7 @@ export const Sensors = GObject.registerClass({
         if (label == 'Package id 1') label = 'Processor 1';
         label = label.replace('Package id', 'CPU');
 
-        for (let type in hwmonPrefixes) {
+        for (let type in this._tempVoltFanSensors) {
             // check if this label already exists
             if (label in this._tempVoltFanSensors[type]) {
                 for (let i = 2; i <= 9; i++) {
