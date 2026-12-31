@@ -759,6 +759,30 @@ msgstr "Перемістити вниз"
 msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
 msgstr "Енергоспоживання процесора та пам'яті. У більшості систем читати ці сенсори можуть лише адміністратори."
 
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Індикатор на верхній панелі"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Показувати значок або текстовий підпис біля кожного значення. Підписи можна змінити в розділі «Закріплені»."
+
+#: prefs.ui
+msgid "Icon"
+msgstr "Значок"
+
+#: prefs.ui
+msgid "Text"
+msgstr "Текст"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Текст над значенням"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Підпис на верхній панелі. Залиште порожнім, щоб використовувати типовий."
+
 #~ msgid "Battery slot to monitor"
 #~ msgstr "Акумуляторний слот для моніторингу"
 

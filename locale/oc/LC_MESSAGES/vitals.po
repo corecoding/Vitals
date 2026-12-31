@@ -566,3 +566,27 @@ msgstr "Desplaçar cap aval"
 #: prefs.ui
 msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
 msgstr "Consum electric del processor e de la memòria. La màger part dels sistèmas autorizan pas que los administrators a legir aqueles captaires."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Indicador de la barra superiora"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Afichar una icòna o una etiqueta de tèxt amb cada valor. Modificatz las etiquetas dins « Espinglats »."
+
+#: prefs.ui
+msgid "Icon"
+msgstr "Icòna"
+
+#: prefs.ui
+msgid "Text"
+msgstr "Tèxt"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Tèxt al dessús de la valor"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Etiqueta de la barra superiora. Daissatz void per utilizar la valor per defaut."

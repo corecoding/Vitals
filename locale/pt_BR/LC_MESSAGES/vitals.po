@@ -559,3 +559,27 @@ msgstr "Mover para baixo"
 #: prefs.ui
 msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
 msgstr "Consumo de energia do processador e da memória. A maioria dos sistemas só permite que administradores leiam esses sensores."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Indicador na barra superior"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Mostrar um ícone ou um rótulo de texto com cada valor. Edite os rótulos em “Fixados”."
+
+#: prefs.ui
+msgid "Icon"
+msgstr "Ícone"
+
+#: prefs.ui
+msgid "Text"
+msgstr "Texto"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Texto acima do valor"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Rótulo na barra superior. Deixe em branco para usar o padrão."

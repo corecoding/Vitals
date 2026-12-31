@@ -554,3 +554,27 @@ msgstr "Переместить вниз"
 #: prefs.ui
 msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
 msgstr "Энергопотребление процессора и памяти. В большинстве систем читать эти сенсоры могут только администраторы."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Индикатор на верхней панели"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Показывать значок или текстовую подпись рядом с каждым значением. Подписи можно изменить в разделе «Закреплённые»."
+
+#: prefs.ui
+msgid "Icon"
+msgstr "Значок"
+
+#: prefs.ui
+msgid "Text"
+msgstr "Текст"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Текст над значением"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Подпись на верхней панели. Оставьте пустым, чтобы использовать подпись по умолчанию."

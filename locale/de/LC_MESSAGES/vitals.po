@@ -760,6 +760,30 @@ msgstr "Nach unten"
 msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
 msgstr "Leistungsaufnahme von Prozessor und Speicher. Auf den meisten Systemen dürfen nur Administratoren diese Sensoren auslesen."
 
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Anzeige in der oberen Leiste"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Zu jedem Wert ein Symbol oder eine Textbeschriftung anzeigen. Beschriftungen unter „Angeheftet“ bearbeiten."
+
+#: prefs.ui
+msgid "Icon"
+msgstr "Symbol"
+
+#: prefs.ui
+msgid "Text"
+msgstr "Text"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Text über dem Wert"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Beschriftung in der oberen Leiste. Leer lassen, um den Standard zu verwenden."
+
 #~ msgid "Display Battery"
 #~ msgstr "Batterie anzeigen"
 

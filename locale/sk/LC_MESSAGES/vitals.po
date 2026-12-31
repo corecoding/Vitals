@@ -563,3 +563,27 @@ msgstr "Posunúť nadol"
 #: prefs.ui
 msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
 msgstr "Spotreba energie procesora a pamäte. Väčšina systémov povoľuje čítanie týchto senzorov iba správcom."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Indikátor v hornej lište"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Zobraziť pri každej hodnote ikonu alebo textový popis. Popisy upravíte v časti „Pripnuté“."
+
+#: prefs.ui
+msgid "Icon"
+msgstr "Ikona"
+
+#: prefs.ui
+msgid "Text"
+msgstr "Text"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Text nad hodnotou"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Popis v hornej lište. Nechajte prázdne pre predvolený."

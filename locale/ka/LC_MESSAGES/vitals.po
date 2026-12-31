@@ -762,3 +762,27 @@ msgstr "ჩამოწევა"
 #: prefs.ui
 msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
 msgstr "პროცესორისა და მეხსიერების ენერგომოხმარება. სისტემების უმეტესობა ამ სენსორების წაკითხვის უფლებას მხოლოდ ადმინისტრატორებს აძლევს."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "ზედა ზოლის ინდიკატორი"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "თითოეულ მნიშვნელობასთან ხატულის ან ტექსტური წარწერის ჩვენება. წარწერების ჩასწორება შეგიძლიათ განყოფილებაში „მიმაგრებული“."
+
+#: prefs.ui
+msgid "Icon"
+msgstr "ხატულა"
+
+#: prefs.ui
+msgid "Text"
+msgstr "ტექსტი"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "ტექსტი მნიშვნელობის ზემოთ"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "ზედა ზოლის წარწერა. ნაგულისხმევის გამოსაყენებლად დატოვეთ ცარიელი."

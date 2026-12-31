@@ -754,6 +754,30 @@ msgstr "Mou avall"
 msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
 msgstr "Consum d'energia del processador i la memòria. La majoria de sistemes només permeten llegir aquests sensors als administradors."
 
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Indicador de la barra superior"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Mostra una icona o una etiqueta de text amb cada valor. Editeu les etiquetes a «Fixats»."
+
+#: prefs.ui
+msgid "Icon"
+msgstr "Icona"
+
+#: prefs.ui
+msgid "Text"
+msgstr "Text"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Text sobre el valor"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Etiqueta de la barra superior. Deixeu-la buida per utilitzar la predeterminada."
+
 #~ msgid "Battery slot to monitor"
 #~ msgstr "Ranura de bateria que cal monitoritzar"
 

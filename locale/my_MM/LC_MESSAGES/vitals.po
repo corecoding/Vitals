@@ -753,3 +753,27 @@ msgstr "အောက်သို့ ရွှေ့ပါ"
 #: prefs.ui
 msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
 msgstr "ပရိုဆက်ဆာနှင့် မှတ်ဉာဏ်၏ ပါဝါသုံးစွဲမှု။ စနစ်အများစုတွင် ဤအာရုံခံစက်များကို စီမံခန့်ခွဲသူများသာ ဖတ်ခွင့်ရှိသည်။"
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "ထိပ်ဆုံးတန်း အညွှန်း"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "တန်ဖိုးတိုင်းနှင့်အတူ အိုင်ကွန် သို့မဟုတ် စာသားအညွှန်းကို ပြပါ။ အညွှန်းများကို “ပင်ထိုးထားသော” တွင် တည်းဖြတ်ပါ။"
+
+#: prefs.ui
+msgid "Icon"
+msgstr "အိုင်ကွန်"
+
+#: prefs.ui
+msgid "Text"
+msgstr "စာသား"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "တန်ဖိုးအပေါ်တွင် စာသား"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "ထိပ်ဆုံးတန်း အညွှန်းစာ။ မူလအတိုင်း သုံးရန် ဗလာထားပါ။"

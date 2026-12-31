@@ -561,3 +561,27 @@ msgstr "下移"
 #: prefs.ui
 msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
 msgstr "处理器和内存的功耗。大多数系统只允许管理员读取这些传感器。"
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "顶栏指示器"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "在每个数值旁显示图标或文字标签。可在“已固定”中编辑标签。"
+
+#: prefs.ui
+msgid "Icon"
+msgstr "图标"
+
+#: prefs.ui
+msgid "Text"
+msgstr "文字"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "文字在数值上方"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "顶栏标签。留空则使用默认值。"

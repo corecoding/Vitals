@@ -595,3 +595,27 @@ msgstr "Перамясціць ніжэй"
 #: prefs.ui
 msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
 msgstr "Энергаспажыванне працэсара і памяці. Большасць сістэм дазваляе чытаць гэтыя датчыкі толькі адміністратарам."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Індыкатар верхняй панэлі"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Паказваць значок або тэкставы подпіс каля кожнага значэння. Рэдагуйце подпісы ў раздзеле «Замацаваныя»."
+
+#: prefs.ui
+msgid "Icon"
+msgstr "Значок"
+
+#: prefs.ui
+msgid "Text"
+msgstr "Тэкст"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Тэкст над значэннем"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Подпіс у верхняй панэлі. Пакіньце пустым, каб выкарыстоўваць прадвызначаны."

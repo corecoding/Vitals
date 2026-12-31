@@ -592,3 +592,27 @@ msgstr "Aşağı taşı"
 #: prefs.ui
 msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
 msgstr "İşlemci ve bellek güç tüketimi. Çoğu sistem bu algılayıcıları yalnızca yöneticilerin okumasına izin verir."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Üst çubuk göstergesi"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Her değerle birlikte bir simge veya metin etiketi göster. Etiketleri “Sabitlenenler” bölümünde düzenleyin."
+
+#: prefs.ui
+msgid "Icon"
+msgstr "Simge"
+
+#: prefs.ui
+msgid "Text"
+msgstr "Metin"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Değerin üstünde metin"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Üst çubuk etiketi. Varsayılanı kullanmak için boş bırakın."

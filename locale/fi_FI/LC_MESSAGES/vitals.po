@@ -568,3 +568,27 @@ msgstr "Siirrä alas"
 #: prefs.ui
 msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
 msgstr "Suorittimen ja muistin virrankulutus. Useimmissa järjestelmissä vain ylläpitäjät voivat lukea näitä antureita."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Yläpalkin ilmaisin"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Näytä jokaisen arvon yhteydessä kuvake tai tekstiselite. Muokkaa selitteitä kohdassa ”Kiinnitetyt”."
+
+#: prefs.ui
+msgid "Icon"
+msgstr "Kuvake"
+
+#: prefs.ui
+msgid "Text"
+msgstr "Teksti"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Teksti arvon yläpuolella"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Yläpalkin selite. Jätä tyhjäksi käyttääksesi oletusta."

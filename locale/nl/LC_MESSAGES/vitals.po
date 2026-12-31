@@ -561,3 +561,27 @@ msgstr "Omlaag verplaatsen"
 #: prefs.ui
 msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
 msgstr "Stroomverbruik van processor en geheugen. Op de meeste systemen mogen alleen beheerders deze sensoren uitlezen."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Aanduiding op bovenbalk"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Toon bij elke waarde een pictogram of tekstlabel. Bewerk de labels onder ‘Vastgemaakt’."
+
+#: prefs.ui
+msgid "Icon"
+msgstr "Pictogram"
+
+#: prefs.ui
+msgid "Text"
+msgstr "Tekst"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Tekst boven waarde"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Label op de bovenbalk. Laat leeg om de standaard te gebruiken."
