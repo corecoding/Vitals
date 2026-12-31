@@ -1053,3 +1053,23 @@ msgstr "總接收速率"
 #: values.js:402
 msgid "Device tx"
 msgstr "總傳送速率"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "已釘選"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr "拖曳以變更頂端列中的順序。可從 Vitals 下拉選單釘選或取消釘選感測器。"
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "沒有已釘選的感測器"
+
+#: prefs.js
+msgid "Move up"
+msgstr "上移"
+
+#: prefs.js
+msgid "Move down"
+msgstr "下移"

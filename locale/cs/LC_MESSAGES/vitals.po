@@ -748,6 +748,26 @@ msgstr "Procesor"
 msgid "Fan"
 msgstr "Ventilátor"
 
+#: prefs.ui
+msgid "Pinned"
+msgstr "Připnuté"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr "Přetažením změníte pořadí v horní liště. Senzory připnete nebo odepnete v rozbalovacím menu Vitals."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Žádné připnuté senzory"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Posunout nahoru"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Posunout dolů"
+
 #~ msgid "Battery slot to monitor"
 #~ msgstr "Slot baterie, která se má monitorovat"
 

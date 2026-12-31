@@ -755,4 +755,22 @@ msgstr "المعالج"
 msgid "Fan"
 msgstr "المروحة"
 
+#: prefs.ui
+msgid "Pinned"
+msgstr "المثبتة"
 
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr "اسحب لتغيير الترتيب في الشريط العلوي. ثبّت الحساسات أو ألغِ تثبيتها من قائمة Vitals المنسدلة."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "لا توجد حساسات مثبتة"
+
+#: prefs.js
+msgid "Move up"
+msgstr "نقل لأعلى"
+
+#: prefs.js
+msgid "Move down"
+msgstr "نقل لأسفل"

@@ -547,3 +547,23 @@ msgstr "Livre"
 #, fuzzy
 msgid "storage"
 msgstr "Monitorizar o armazenamento"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "Afixados"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr "Arraste para alterar a ordem na barra superior. Afixe ou desafixe sensores a partir do menu pendente do Vitals."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Nenhum sensor afixado"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Mover para cima"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Mover para baixo"

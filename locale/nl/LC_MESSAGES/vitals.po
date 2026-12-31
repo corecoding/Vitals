@@ -537,3 +537,23 @@ msgstr "Vrij"
 #, fuzzy
 msgid "storage"
 msgstr "Opslagmonitor"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "Vastgemaakt"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr "Sleep om de volgorde op de bovenbalk te wijzigen. Maak sensoren vast of los via het uitklapmenu van Vitals."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Geen sensoren vastgemaakt"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Omhoog verplaatsen"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Omlaag verplaatsen"

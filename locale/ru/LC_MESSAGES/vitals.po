@@ -530,3 +530,23 @@ msgstr "Свободно"
 #: sensors.js:471
 msgid "storage"
 msgstr "Хранилище"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "Закреплённые"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr "Перетащите, чтобы изменить порядок на верхней панели. Закрепляйте и открепляйте сенсоры в раскрывающемся меню Vitals."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Нет закреплённых сенсоров"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Переместить вверх"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Переместить вниз"

@@ -539,3 +539,23 @@ msgstr "Voľné"
 #: sensors.js:471
 msgid "storage"
 msgstr "úložisko"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "Pripnuté"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr "Potiahnutím zmeníte poradie v hornej lište. Senzory pripnete alebo odopnete v rozbaľovacej ponuke Vitals."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Žiadne pripnuté senzory"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Posunúť nahor"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Posunúť nadol"

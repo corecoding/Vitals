@@ -735,6 +735,26 @@ msgstr "Процесор"
 msgid "Fan"
 msgstr "Вентилятор"
 
+#: prefs.ui
+msgid "Pinned"
+msgstr "Закріплені"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr "Перетягніть, щоб змінити порядок на верхній панелі. Закріплюйте або відкріплюйте сенсори у спадному меню Vitals."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Немає закріплених сенсорів"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Перемістити вгору"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Перемістити вниз"
+
 #~ msgid "Battery slot to monitor"
 #~ msgstr "Акумуляторний слот для моніторингу"
 
