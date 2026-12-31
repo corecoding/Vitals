@@ -33,6 +33,9 @@ export const defaultPanelText = {
     'gpu': 'GPU',
 };
 
+// hwmon sensor type -> sysfs file prefix (temp1_input, in0_input, ...)
+export const hwmonPrefixes = { 'temperature': 'temp', 'voltage': 'in', 'fan': 'fan', 'power': 'power' };
+
 export function sensorGroupFromType(type) {
     let group = (type || '').replace(/-group$/, '');
     if (group.startsWith('gpu'))

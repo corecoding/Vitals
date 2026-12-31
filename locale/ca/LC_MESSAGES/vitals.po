@@ -730,6 +730,30 @@ msgstr "Processador"
 msgid "Fan"
 msgstr "Ventilador"
 
+#: prefs.ui
+msgid "Pinned"
+msgstr "Fixats"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr "Arrossegueu per canviar l'ordre a la barra superior. Fixeu o deixeu de fixar sensors des del menú desplegable de Vitals."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "No hi ha cap sensor fixat"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Mou amunt"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Mou avall"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Consum d'energia del processador i la memòria. La majoria de sistemes només permeten llegir aquests sensors als administradors."
+
 #~ msgid "Battery slot to monitor"
 #~ msgstr "Ranura de bateria que cal monitoritzar"
 

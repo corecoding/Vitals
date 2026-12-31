@@ -738,3 +738,27 @@ msgstr "პროცესორი"
 #: sensors.js:759
 msgid "Fan"
 msgstr "ვენტილატორი"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "მიმაგრებული"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr "გადაათრიეთ ზედა ზოლში მიმდევრობის შესაცვლელად. სენსორების მიმაგრება ან მოხსნა Vitals-ის ჩამოსაშლელი მენიუდან შეგიძლიათ."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "მიმაგრებული სენსორები არაა"
+
+#: prefs.js
+msgid "Move up"
+msgstr "აწევა"
+
+#: prefs.js
+msgid "Move down"
+msgstr "ჩამოწევა"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "პროცესორისა და მეხსიერების ენერგომოხმარება. სისტემების უმეტესობა ამ სენსორების წაკითხვის უფლებას მხოლოდ ადმინისტრატორებს აძლევს."
