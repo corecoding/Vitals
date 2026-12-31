@@ -1067,10 +1067,6 @@ msgid "Add sensor"
 msgstr "新增感測器"
 
 #: prefs.js
-msgid "Search sensors"
-msgstr "搜尋感測器"
-
-#: prefs.js
 msgid "Unpin"
 msgstr "取消釘選"
 

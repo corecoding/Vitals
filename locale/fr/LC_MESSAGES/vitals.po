@@ -739,9 +739,10 @@ msgstr "Faites glisser pour modifier l'ordre dans la barre supérieure. Vous pou
 msgid "Add sensor"
 msgstr "Ajouter un capteur"
 
+#: prefs.ui
 #: prefs.js
-msgid "Search sensors"
-msgstr "Rechercher des capteurs"
+msgid "Add"
+msgstr "Ajouter"
 
 #: prefs.js
 msgid "Unpin"

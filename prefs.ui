@@ -612,20 +612,6 @@
     <child>
       <object class="AdwPreferencesGroup">
         <property name="description" translatable="yes">Drag to change the order in the top bar. You can also pin or unpin sensors from the Vitals dropdown menu.</property>
-        <property name="header-suffix">
-          <object class="GtkButton" id="add-sensor">
-            <property name="valign">center</property>
-            <property name="child">
-              <object class="AdwButtonContent">
-                <property name="icon-name">list-add-symbolic</property>
-                <property name="label" translatable="yes">Add sensor</property>
-              </object>
-            </property>
-            <style>
-              <class name="flat"/>
-            </style>
-          </object>
-        </property>
         <property name="margin-start">10</property>
         <property name="margin-end">10</property>
         <child>
@@ -644,6 +630,43 @@
                 </style>
               </object>
             </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="AdwPreferencesGroup">
+        <property name="title" translatable="yes">Add sensor</property>
+        <property name="description" translatable="yes">Sensors in sections that are turned off are not listed.</property>
+        <property name="margin-start">10</property>
+        <property name="margin-end">10</property>
+        <child>
+          <object class="AdwPreferencesRow" id="add-sensor-row">
+            <property name="activatable">False</property>
+            <property name="child">
+              <object class="GtkBox">
+                <property name="spacing">6</property>
+                <property name="margin-top">10</property>
+                <property name="margin-bottom">10</property>
+                <property name="margin-start">12</property>
+                <property name="margin-end">12</property>
+                <child>
+                  <object class="GtkDropDown" id="add-sensor">
+                    <property name="hexpand">True</property>
+                    <property name="enable-search">True</property>
+                    <property name="search-match-mode">substring</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="add-sensor-button">
+                    <property name="label" translatable="yes">Add</property>
+                    <style>
+                      <class name="flat"/>
+                    </style>
+                  </object>
+                </child>
+              </object>
+            </property>
           </object>
         </child>
       </object>

@@ -742,9 +742,10 @@ msgstr "Arrossegueu per canviar l'ordre a la barra superior. També podeu fixar 
 msgid "Add sensor"
 msgstr "Afegeix un sensor"
 
+#: prefs.ui
 #: prefs.js
-msgid "Search sensors"
-msgstr "Cerca sensors"
+msgid "Add"
+msgstr "Afegeix"
 
 #: prefs.js
 msgid "Unpin"

@@ -557,9 +557,10 @@ msgstr "Muuta järjestystä yläpalkissa vetämällä. Voit kiinnittää tai irr
 msgid "Add sensor"
 msgstr "Lisää anturi"
 
+#: prefs.ui
 #: prefs.js
-msgid "Search sensors"
-msgstr "Etsi antureita"
+msgid "Add"
+msgstr "Lisää"
 
 #: prefs.js
 msgid "Unpin"

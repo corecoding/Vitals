@@ -742,9 +742,10 @@ msgstr "ထိပ်ဆုံးတန်းရှိ အစီအစဉ်က�
 msgid "Add sensor"
 msgstr "အာရုံခံစက် ထည့်ရန်"
 
+#: prefs.ui
 #: prefs.js
-msgid "Search sensors"
-msgstr "အာရုံခံစက်များ ရှာရန်"
+msgid "Add"
+msgstr "ထည့်ရန်"
 
 #: prefs.js
 msgid "Unpin"

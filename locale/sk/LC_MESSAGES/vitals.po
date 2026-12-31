@@ -552,9 +552,10 @@ msgstr "Potiahnutím zmeníte poradie v hornej lište. Senzory môžete pripnú�
 msgid "Add sensor"
 msgstr "Pridať senzor"
 
+#: prefs.ui
 #: prefs.js
-msgid "Search sensors"
-msgstr "Hľadať senzory"
+msgid "Add"
+msgstr "Pridať"
 
 #: prefs.js
 msgid "Unpin"

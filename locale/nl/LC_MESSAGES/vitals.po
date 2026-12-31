@@ -550,9 +550,10 @@ msgstr "Sleep om de volgorde op de bovenbalk te wijzigen. U kunt sensoren ook va
 msgid "Add sensor"
 msgstr "Sensor toevoegen"
 
+#: prefs.ui
 #: prefs.js
-msgid "Search sensors"
-msgstr "Sensoren zoeken"
+msgid "Add"
+msgstr "Toevoegen"
 
 #: prefs.js
 msgid "Unpin"

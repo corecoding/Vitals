@@ -760,9 +760,10 @@ msgstr "Přetažením změníte pořadí v horní liště. Senzory můžete při
 msgid "Add sensor"
 msgstr "Přidat senzor"
 
+#: prefs.ui
 #: prefs.js
-msgid "Search sensors"
-msgstr "Hledat senzory"
+msgid "Add"
+msgstr "Přidat"
 
 #: prefs.js
 msgid "Unpin"

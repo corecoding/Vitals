@@ -581,9 +581,10 @@ msgstr "Üst çubuktaki sırayı değiştirmek için sürükleyin. Algılayıcı
 msgid "Add sensor"
 msgstr "Algılayıcı ekle"
 
+#: prefs.ui
 #: prefs.js
-msgid "Search sensors"
-msgstr "Algılayıcı ara"
+msgid "Add"
+msgstr "Ekle"
 
 #: prefs.js
 msgid "Unpin"

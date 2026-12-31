@@ -555,9 +555,10 @@ msgstr "Lisatz per cambiar l’òrdre dins la barra superiora. Podètz tanben es
 msgid "Add sensor"
 msgstr "Apondre un captaire"
 
+#: prefs.ui
 #: prefs.js
-msgid "Search sensors"
-msgstr "Cercar de captaires"
+msgid "Add"
+msgstr "Apondre"
 
 #: prefs.js
 msgid "Unpin"

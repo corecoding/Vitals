@@ -762,8 +762,9 @@ msgstr ""
 msgid "Add sensor"
 msgstr ""
 
+#: prefs.ui
 #: prefs.js
-msgid "Search sensors"
+msgid "Add"
 msgstr ""
 
 #: prefs.js

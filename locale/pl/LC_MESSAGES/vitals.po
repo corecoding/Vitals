@@ -556,9 +556,10 @@ msgstr "Przeciągnij, aby zmienić kolejność na górnym pasku. Czujniki można
 msgid "Add sensor"
 msgstr "Dodaj czujnik"
 
+#: prefs.ui
 #: prefs.js
-msgid "Search sensors"
-msgstr "Szukaj czujników"
+msgid "Add"
+msgstr "Dodaj"
 
 #: prefs.js
 msgid "Unpin"

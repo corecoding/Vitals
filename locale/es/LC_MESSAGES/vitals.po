@@ -557,9 +557,10 @@ msgstr "Arrastre para cambiar el orden en el panel superior. También puede fija
 msgid "Add sensor"
 msgstr "Añadir sensor"
 
+#: prefs.ui
 #: prefs.js
-msgid "Search sensors"
-msgstr "Buscar sensores"
+msgid "Add"
+msgstr "Añadir"
 
 #: prefs.js
 msgid "Unpin"

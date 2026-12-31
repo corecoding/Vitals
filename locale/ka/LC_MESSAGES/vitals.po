@@ -751,9 +751,10 @@ msgstr "გადაათრიეთ ზედა ზოლში მიმდ
 msgid "Add sensor"
 msgstr "სენსორის დამატება"
 
+#: prefs.ui
 #: prefs.js
-msgid "Search sensors"
-msgstr "სენსორების ძებნა"
+msgid "Add"
+msgstr "დამატება"
 
 #: prefs.js
 msgid "Unpin"

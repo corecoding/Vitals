@@ -543,9 +543,10 @@ msgstr "Перетащите, чтобы изменить порядок на в
 msgid "Add sensor"
 msgstr "Добавить сенсор"
 
+#: prefs.ui
 #: prefs.js
-msgid "Search sensors"
-msgstr "Поиск сенсоров"
+msgid "Add"
+msgstr "Добавить"
 
 #: prefs.js
 msgid "Unpin"

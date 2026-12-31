@@ -561,9 +561,10 @@ msgstr "Trascina per cambiare l'ordine nella barra superiore. Puoi fissare o sbl
 msgid "Add sensor"
 msgstr "Aggiungi sensore"
 
+#: prefs.ui
 #: prefs.js
-msgid "Search sensors"
-msgstr "Cerca sensori"
+msgid "Add"
+msgstr "Aggiungi"
 
 #: prefs.js
 msgid "Unpin"

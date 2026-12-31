@@ -584,9 +584,10 @@ msgstr "Перацягніце, каб змяніць парадак у верх
 msgid "Add sensor"
 msgstr "Дадаць датчык"
 
+#: prefs.ui
 #: prefs.js
-msgid "Search sensors"
-msgstr "Пошук датчыкаў"
+msgid "Add"
+msgstr "Дадаць"
 
 #: prefs.js
 msgid "Unpin"

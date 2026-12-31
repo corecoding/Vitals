@@ -748,9 +748,10 @@ msgstr "Ziehen, um die Reihenfolge in der oberen Leiste zu ändern. Sensoren kö
 msgid "Add sensor"
 msgstr "Sensor hinzufügen"
 
+#: prefs.ui
 #: prefs.js
-msgid "Search sensors"
-msgstr "Sensoren suchen"
+msgid "Add"
+msgstr "Hinzufügen"
 
 #: prefs.js
 msgid "Unpin"

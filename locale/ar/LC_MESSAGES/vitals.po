@@ -767,9 +767,10 @@ msgstr "اسحب لتغيير الترتيب في الشريط العلوي. ي�
 msgid "Add sensor"
 msgstr "إضافة حساس"
 
+#: prefs.ui
 #: prefs.js
-msgid "Search sensors"
-msgstr "البحث في الحساسات"
+msgid "Add"
+msgstr "إضافة"
 
 #: prefs.js
 msgid "Unpin"

@@ -747,9 +747,10 @@ msgstr "Перетягніть, щоб змінити порядок на вер
 msgid "Add sensor"
 msgstr "Додати сенсор"
 
+#: prefs.ui
 #: prefs.js
-msgid "Search sensors"
-msgstr "Пошук сенсорів"
+msgid "Add"
+msgstr "Додати"
 
 #: prefs.js
 msgid "Unpin"
