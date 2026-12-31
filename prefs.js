@@ -1120,6 +1120,8 @@ class Settings {
             hexpand: true,
             tooltip_text: _('Apply a color scale to all sensors or one sensor'),
         });
+        // plain rows, without a checkmark on the selected one
+        addColorsDropdown.set_list_factory(this._make_label_factory(item => item.string));
         this._populate_add_colors_dropdown_model(addColorsDropdown, pageName, settingsKey);
 
         let addColorsButton = this._flatButton({
