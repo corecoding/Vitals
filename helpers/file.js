@@ -3,10 +3,10 @@ import GLib from 'gi://GLib'
 import { convertUint8ArrayToString } from './bytes.js';
 
 export function File(path) {
-    if (path.indexOf('https://') == -1)
-        this.file = Gio.File.new_for_path(path);
-    else
+    if (GLib.uri_peek_scheme(path))
         this.file = Gio.File.new_for_uri(path);
+    else
+        this.file = Gio.File.new_for_path(path);
 }
 
 File.prototype.read = function(delimiter = '', strip_header = false) {
