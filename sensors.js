@@ -575,8 +575,10 @@ export const Sensors = GObject.registerClass({
             }
 
             if ('POWER_NOW' in output) {
+                // some drivers (e.g. macsmc-battery on Apple silicon) already report a negative
+                // value while discharging, so take the magnitude and derive the sign from STATUS
                 const powerValue = (
-                    parseFloat(output['POWER_NOW']) * (output['STATUS'] === 'Discharging' ? -1 : 1)
+                    Math.abs(parseFloat(output['POWER_NOW'])) * (output['STATUS'] === 'Discharging' ? -1 : 1)
                 );
                 this._returnValue(callback, 'Power Rate', powerValue, 'battery', 'watt');
                 this._returnValue(callback, 'battery', powerValue, 'battery-group', 'watt');
