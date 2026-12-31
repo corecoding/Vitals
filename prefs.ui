@@ -82,34 +82,6 @@
                     </child>
                     <child>
                       <object class="GtkListBoxRow">
-                        <property name="name">pinned</property>
-                        <child>
-                          <object class="GtkBox">
-                            <property name="orientation">horizontal</property>
-                            <property name="spacing">12</property>
-                            <property name="margin-start">6</property>
-                            <property name="margin-end">6</property>
-                            <property name="margin-top">4</property>
-                            <property name="margin-bottom">4</property>
-                            <child>
-                              <object class="GtkImage" id="sidebar-icon-pinned">
-                                <property name="icon-name">view-pin-symbolic</property>
-                                <property name="pixel-size">16</property>
-                              </object>
-                            </child>
-                            <child>
-                              <object class="GtkLabel">
-                                <property name="label" translatable="yes">Pinned sensors</property>
-                                <property name="xalign">0</property>
-                                <property name="hexpand">True</property>
-                              </object>
-                            </child>
-                          </object>
-                        </child>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkListBoxRow">
                         <property name="name">appearance</property>
                         <child>
                           <object class="GtkBox">
@@ -128,6 +100,34 @@
                             <child>
                               <object class="GtkLabel">
                                 <property name="label" translatable="yes">Appearance</property>
+                                <property name="xalign">0</property>
+                                <property name="hexpand">True</property>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkListBoxRow">
+                        <property name="name">pinned</property>
+                        <child>
+                          <object class="GtkBox">
+                            <property name="orientation">horizontal</property>
+                            <property name="spacing">12</property>
+                            <property name="margin-start">6</property>
+                            <property name="margin-end">6</property>
+                            <property name="margin-top">4</property>
+                            <property name="margin-bottom">4</property>
+                            <child>
+                              <object class="GtkImage" id="sidebar-icon-pinned">
+                                <property name="icon-name">view-pin-symbolic</property>
+                                <property name="pixel-size">16</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label" translatable="yes">Pinned</property>
                                 <property name="xalign">0</property>
                                 <property name="hexpand">True</property>
                               </object>
@@ -576,14 +576,14 @@
     </child>
   </object>
 
-  <!-- Pinned sensors -->
+  <!-- Pinned -->
   <object class="AdwPreferencesPage" id="pinned-page">
     <property name="name">pinned</property>
-    <property name="title" translatable="yes">Pinned sensors</property>
+    <property name="title" translatable="yes">Pinned</property>
     <property name="icon-name">view-pin-symbolic</property>
     <child>
       <object class="AdwPreferencesGroup">
-        <property name="description" translatable="yes">Drag to change the order in the top bar. Pin or unpin sensors from the Vitals menu.</property>
+        <property name="description" translatable="yes">Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu.</property>
         <property name="margin-start">10</property>
         <property name="margin-end">10</property>
         <child>

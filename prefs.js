@@ -976,7 +976,7 @@ export default class VitalsPrefs extends ExtensionPreferences {
         // Replace PreferencesWindow's bottom-tab navigation with the sidebar shell.
         window.get_content().set_child(root);
 
-        for (let name of ['behavior', 'pinned', 'appearance', ...Object.keys(sensorCatalog)]) {
+        for (let name of ['behavior', 'appearance', 'pinned', ...Object.keys(sensorCatalog)]) {
             let page = settings.builder.get_object(name + '-page');
             let title = page.get_title();
             let iconName = page.get_icon_name();

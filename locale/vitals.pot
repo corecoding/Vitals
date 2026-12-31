@@ -752,11 +752,11 @@ msgid "Fan"
 msgstr ""
 
 #: prefs.ui
-msgid "Pinned sensors"
+msgid "Pinned"
 msgstr ""
 
 #: prefs.ui
-msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals menu."
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
 msgstr ""
 
 #: prefs.ui
