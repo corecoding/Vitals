@@ -4,12 +4,6 @@ import { sensorCatalog } from './catalog.js';
 
 const DEFAULT_ICON_KEY = '_default_icon_';
 
-// keys renamed for issue #225; the panel still accepts the old spelling
-const legacyKeys = {
-    '__max_network-download__': '__network-rx_max__',
-    '__max_network-upload__': '__network-tx_max__',
-};
-
 const aggregateLabels = {
     'avg': 'Average',
     'min': 'Minimum',
@@ -26,13 +20,9 @@ function ucFirst(text) {
     return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export function normalizePinnedKey(key) {
-    return legacyKeys[key] ?? key;
-}
-
 // Real sensors in panel order, without the placeholder icon or duplicates.
 export function pinnedSensors(hotSensors) {
-    return [...new Set(hotSensors.map(normalizePinnedKey))].filter(key => key !== DEFAULT_ICON_KEY);
+    return [...new Set(hotSensors)].filter(key => key !== DEFAULT_ICON_KEY);
 }
 
 // Give key the position targetKey holds now, shifting the sensors in between.
@@ -51,21 +41,17 @@ export function movePinnedSensor(hotSensors, key, targetKey) {
 // Untranslated display parts for a pinned sensor. Labels are lowercased when keys
 // are built, so prefer the label reported by the sensor itself when there is one.
 export function describePinnedSensor(key) {
-    let isAggregate = key.startsWith('__');
-    let inner = key.replace(/^_+|_+$/g, '');
-    let split = inner.indexOf('_');
-    let type = split < 0 ? inner : inner.slice(0, split);
-    let rest = split < 0 ? '' : inner.slice(split + 1);
-
+    let [type, ...words] = key.replace(/^_+|_+$/g, '').split('_');
+    let name = words.join(' ');
     let [typeName, variant] = type.split('-');
     let [group, number] = typeName.split('#');
 
-    let label = ucFirst(rest.replaceAll('_', ' '));
-    if (isAggregate) {
-        if (group === 'network' && rest in networkAggregateLabels)
-            label = `${networkAggregateLabels[rest]} ${variant}`;
-        else if (rest in aggregateLabels)
-            label = aggregateLabels[rest];
+    let label = ucFirst(name);
+    if (key.startsWith('__')) {
+        if (group === 'network' && name in networkAggregateLabels)
+            label = `${networkAggregateLabels[name]} ${variant}`;
+        else if (name in aggregateLabels)
+            label = aggregateLabels[name];
     }
 
     let icons = sensorCatalog[group] ?? sensorCatalog['system'];

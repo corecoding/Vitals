@@ -9,7 +9,6 @@ function check(actual, expected) {
 
 check(pinnedSensors(['_default_icon_']), []);
 check(pinnedSensors(['_a_', '_b_', '_a_']), ['_a_', '_b_']);
-check(pinnedSensors(['__max_network-download__']), ['__network-rx_max__']);
 
 const list = ['a', 'b', 'c', 'd'];
 check(movePinnedSensor(list, 'd', 'b'), ['a', 'd', 'b', 'c']);

@@ -16,7 +16,7 @@ import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/ex
 import * as Values from './values.js';
 import * as MenuItem from './menuItem.js';
 import * as SensorCatalog from './helpers/catalog.js';
-import { normalizePinnedKey, pinnedSensors } from './helpers/pinned.js';
+import { pinnedSensors } from './helpers/pinned.js';
 
 let vitalsMenu;
 
@@ -376,11 +376,7 @@ var VitalsMenuButton = GObject.registerClass({
 
     _drawMenu() {
         // grab list of selected menubar icons
-        let hotSensors = this._settings.get_strv('hot-sensors');
-        for (let key of Object.values(hotSensors)) {
-            // fixes issue #225 which started when _max_ was moved to the end
-            key = normalizePinnedKey(key);
-
+        for (let key of this._settings.get_strv('hot-sensors')) {
             // reuse dropdown value/icon/style so pin doesn't flash "…" or uncolored text
             let menuItem = this._sensorMenuItems[key];
             this._createHotItem(key, menuItem?.value, menuItem?.gicon, menuItem?.valueStyle);
