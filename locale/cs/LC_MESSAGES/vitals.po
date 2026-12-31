@@ -801,8 +801,8 @@ msgid "Monitor swap"
 msgstr "Sledovat swap"
 
 #: prefs.ui
-msgid "Also applies to swap"
-msgstr "Platí i pro swap"
+msgid "Applies to both memory and swap"
+msgstr "Platí pro paměť i swap"
 
 #: prefs.ui
 msgid "Swap"

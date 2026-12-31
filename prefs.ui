@@ -883,7 +883,7 @@
         <child>
           <object class="AdwActionRow">
             <property name="title" translatable="yes">Measurement</property>
-            <property name="subtitle" translatable="yes">Also applies to swap</property>
+            <property name="subtitle" translatable="yes">Applies to both memory and swap</property>
             <property name="activatable-widget">memory-measurement</property>
             <child type="suffix">
               <object class="GtkComboBoxText" id="memory-measurement">
@@ -916,6 +916,22 @@
             <child type="suffix">
               <object class="GtkSwitch" id="show-swap">
                 <property name="valign">center</property>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwActionRow">
+            <property name="title" translatable="yes">Measurement</property>
+            <property name="subtitle" translatable="yes">Applies to both memory and swap</property>
+            <property name="activatable-widget">swap-measurement</property>
+            <child type="suffix">
+              <object class="GtkComboBoxText" id="swap-measurement">
+                <property name="valign">center</property>
+                <items>
+                  <item translatable="yes">Binary</item>
+                  <item translatable="yes">Decimal</item>
+                </items>
               </object>
             </child>
           </object>

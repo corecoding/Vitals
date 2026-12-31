@@ -622,8 +622,8 @@ msgid "Monitor swap"
 msgstr "Takası izle"
 
 #: prefs.ui
-msgid "Also applies to swap"
-msgstr "Takas için de geçerlidir"
+msgid "Applies to both memory and swap"
+msgstr "Hem bellek hem de takas için geçerlidir"
 
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."

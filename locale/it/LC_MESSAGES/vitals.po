@@ -602,8 +602,8 @@ msgid "Monitor swap"
 msgstr "Monitora lo scambio"
 
 #: prefs.ui
-msgid "Also applies to swap"
-msgstr "Si applica anche allo scambio"
+msgid "Applies to both memory and swap"
+msgstr "Si applica sia alla memoria che allo scambio"
 
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."

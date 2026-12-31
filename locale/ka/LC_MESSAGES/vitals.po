@@ -792,8 +792,8 @@ msgid "Monitor swap"
 msgstr "სვაპის მონიტორი"
 
 #: prefs.ui
-msgid "Also applies to swap"
-msgstr "სვაპზეც ვრცელდება"
+msgid "Applies to both memory and swap"
+msgstr "ვრცელდება მეხსიერებასა და სვაპზე"
 
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."

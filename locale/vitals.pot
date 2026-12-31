@@ -803,7 +803,7 @@ msgid "Monitor swap"
 msgstr ""
 
 #: prefs.ui
-msgid "Also applies to swap"
+msgid "Applies to both memory and swap"
 msgstr ""
 
 #: prefs.js

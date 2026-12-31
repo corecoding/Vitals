@@ -596,8 +596,8 @@ msgid "Monitor swap"
 msgstr "Susvelhar l’escambi"
 
 #: prefs.ui
-msgid "Also applies to swap"
-msgstr "S’aplica tanben a l’escambi"
+msgid "Applies to both memory and swap"
+msgstr "S’aplica a la memòria e a l’escambi"
 
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."

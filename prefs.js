@@ -238,9 +238,8 @@ class Settings {
             'voltage': { toggle: 'show-voltage', widgets: [] },
             'fan': { toggle: 'show-fan', widgets: [] },
             'power': { toggle: 'show-power', widgets: ['use-powercap'] },
-            // the measurement also applies to swap, so it stays available
-            'memory': { toggle: 'show-memory', widgets: [] },
-            'swap': { toggle: 'show-swap', widgets: [] },
+            'memory': { toggle: 'show-memory', widgets: ['memory-measurement'] },
+            'swap': { toggle: 'show-swap', widgets: ['swap-measurement'] },
             'processor': { toggle: 'show-processor', widgets: ['include-static-info', 'include-processor-cores', 'use-processor-cpufreq'] },
             'system': { toggle: 'show-system', widgets: ['monitor-cmd'] },
             'network': {
@@ -355,7 +354,7 @@ class Settings {
         // process individual drop down sensor preferences
         sensors = [
             'position-in-panel', 'unit', 'network-speed-format', 'network-speed-unit',
-            'memory-measurement', 'storage-measurement', 'battery-slot', 'icon-style',
+            'storage-measurement', 'battery-slot', 'icon-style',
             'network-public-ip-provider', 'panel-indicator'
         ];
         for (let key in sensors) {
@@ -367,6 +366,10 @@ class Settings {
                 this._settings.set_int(sensor, widget.get_active());
             });
         }
+
+        // one setting, shown on both pages; bind keeps them in sync
+        for (let id of ['memory-measurement', 'swap-measurement'])
+            this._settings.bind('memory-measurement', this.builder.get_object(id), 'active', Gio.SettingsBindFlags.DEFAULT);
 
         let providerWidget = this.builder.get_object('network-public-ip-provider');
         providerWidget.connect('changed', () => {

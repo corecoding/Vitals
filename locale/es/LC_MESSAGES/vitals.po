@@ -598,8 +598,8 @@ msgid "Monitor swap"
 msgstr "Monitor del intercambio"
 
 #: prefs.ui
-msgid "Also applies to swap"
-msgstr "También se aplica al intercambio"
+msgid "Applies to both memory and swap"
+msgstr "Se aplica tanto a la memoria como al intercambio"
 
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."

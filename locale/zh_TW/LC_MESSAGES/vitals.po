@@ -1107,8 +1107,8 @@ msgid "Monitor swap"
 msgstr "監測交換空間"
 
 #: prefs.ui
-msgid "Also applies to swap"
-msgstr "同樣適用於交換空間"
+msgid "Applies to both memory and swap"
+msgstr "同時適用於記憶體和交換空間"
 
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."

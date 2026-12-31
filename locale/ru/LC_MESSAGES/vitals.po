@@ -584,8 +584,8 @@ msgid "Monitor swap"
 msgstr "Мониторинг свопа"
 
 #: prefs.ui
-msgid "Also applies to swap"
-msgstr "Применяется и к свопу"
+msgid "Applies to both memory and swap"
+msgstr "Применяется к памяти и свопу"
 
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."

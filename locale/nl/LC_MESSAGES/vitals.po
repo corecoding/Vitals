@@ -591,8 +591,8 @@ msgid "Monitor swap"
 msgstr "Wisselgeheugenmonitor"
 
 #: prefs.ui
-msgid "Also applies to swap"
-msgstr "Geldt ook voor wisselgeheugen"
+msgid "Applies to both memory and swap"
+msgstr "Geldt voor zowel geheugen als wisselgeheugen"
 
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."

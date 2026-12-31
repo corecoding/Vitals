@@ -138,7 +138,7 @@
     <key type="i" name="memory-measurement">
       <default>1</default>
       <summary>Memory measurement</summary>
-      <description>Can use gigabyte or gibibyte for memory</description>
+      <description>Can use gigabyte or gibibyte for memory and swap</description>
     </key>
     <key type="b" name="include-memory-swap">
       <default>true</default>
