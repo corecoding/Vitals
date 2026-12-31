@@ -634,7 +634,7 @@ var VitalsMenuButton = GObject.registerClass({
         let wantedKeys = this.menu.isOpen ? null : new Set(Object.keys(this._hotLabels));
 
         this._sensors.query((label, value, type, format) => {
-            // reads started here can finish after destroy(), which nulls _sensors first
+            // reads started here can finish after destroy(), which nulls _sensors
             if (!this._sensors)
                 return;
 
@@ -723,10 +723,9 @@ var VitalsMenuButton = GObject.registerClass({
         this._settings.disconnectObject(this);
         this.menu.disconnectObject(this);
 
-        // null before in-flight reads deliver, so the query callback no-ops
-        let sensors = this._sensors;
+        // the query callback returns when this is null, so late reads do nothing
+        this._sensors.destroy();
         this._sensors = null;
-        sensors.destroy();
 
         this._hotLabels = {};
         this._hotItems = {};
