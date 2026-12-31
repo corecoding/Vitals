@@ -369,6 +369,10 @@ msgstr "已分配"
 msgid "Swap"
 msgstr "交换"
 
+#: sensors.js
+msgid "Swap Used"
+msgstr "交换区已用"
+
 #: sensors.js:189
 msgid "Average"
 msgstr "平均"
