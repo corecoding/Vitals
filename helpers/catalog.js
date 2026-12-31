@@ -21,6 +21,7 @@ export const defaultPanelText = {
     'temperature': 'TEMP',
     'voltage': 'VOLT',
     'fan': 'FAN',
+    'power': 'PWR',
     'memory': 'RAM',
     'memory-swap': 'SWAP',
     'processor': 'CPU',

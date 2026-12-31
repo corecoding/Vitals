@@ -6,7 +6,7 @@ import Gdk from 'gi://Gdk';
 import Gtk from 'gi://Gtk';
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import {sensorCatalog, colorPageForSensor, defaultPanelText} from './helpers/catalog.js';
+import {sensorCatalog, colorPageForSensor} from './helpers/catalog.js';
 import {
     compareColorEntries,
     DEFAULT_THRESHOLD_RGBA,
@@ -16,7 +16,7 @@ import {
     sensorKeyBelongsToColorPage,
     sensorKeyFromTypeLabel,
 } from './helpers/colors.js';
-import {describePinnedSensor, movePinnedSensor, pinnedSensors} from './helpers/pinned.js';
+import {defaultPanelLabel, describePinnedSensor, movePinnedSensor, pinnedSensors} from './helpers/pinned.js';
 import * as SensorsModule from './sensors.js';
 
 const SENSOR_DISCOVERY_SETTLE_SECONDS = 2;
@@ -309,66 +309,6 @@ class Settings {
         this._settings.set_strv('hot-sensors', hotSensors);
     }
 
-    // One entry per sensor shown in the top bar; empty entries fall back to the group default.
-    _bind_panel_text_labels() {
-        let expander = this.builder.get_object('panel-text-labels');
-        let iconStyleRow = this.builder.get_object('icon-style-row');
-        let syncSensitive = () => {
-            let textMode = this._settings.get_int('panel-indicator') !== 0;
-            let hidden = this._settings.get_boolean('hide-icons');
-            expander.set_sensitive(textMode && !hidden);
-            iconStyleRow.set_sensitive(!textMode && !hidden);
-        };
-        this._settings.connect('changed::panel-indicator', syncSensitive);
-        this._settings.connect('changed::hide-icons', syncSensitive);
-        syncSensitive();
-
-        let rows = [];
-        let rebuild = () => {
-            for (let row of rows)
-                expander.remove(row);
-            rows = [];
-
-            let current = this._settings.get_value('panel-text-labels').deepUnpack();
-            let hot = this._settings.get_strv('hot-sensors').filter(key => key !== '_default_icon_');
-            expander.set_subtitle(hot.length ? _('Leave empty to use the default')
-                : _('Pin sensors to the top bar to customize their labels'));
-
-            for (let key of hot) {
-                let name = labelFromSensorKey(key);
-                name = name.charAt(0).toUpperCase() + name.slice(1);
-                let row = new Adw.EntryRow({
-                    title: `${name} (${this._default_panel_text(key)})`,
-                    text: current[key] ?? '',
-                });
-                row.connect('changed', () => {
-                    let labels = this._settings.get_value('panel-text-labels').deepUnpack();
-                    let text = row.get_text().trim();
-                    if (text)
-                        labels[key] = text;
-                    else
-                        delete labels[key];
-                    this._settings.set_value('panel-text-labels', new GLib.Variant('a{ss}', labels));
-                });
-                expander.add_row(row);
-                rows.push(row);
-            }
-        };
-        this._settings.connect('changed::hot-sensors', rebuild);
-        rebuild();
-    }
-
-    // Mirrors the extension's group fallback, so the row title shows what an empty entry displays.
-    _default_panel_text(key) {
-        let split = key.replaceAll('_', ' ').trim().split(' ')[0].split('-');
-        let id = split[0].startsWith('gpu') ? 'gpu' : split[0];
-        if (id === 'network' && (split[1] === 'rx' || split[1] === 'tx'))
-            id += '-' + split[1];
-        else if (id === 'memory' && key.startsWith('_memory_swap_'))
-            id = 'memory-swap';
-        return defaultPanelText[id] ?? id;
-    }
-
     // Bind the gtk window to the schema settings
     _bind_settings() {
         let widget;
@@ -423,8 +363,6 @@ class Settings {
             this._sync_sensor_page_sensitivity('network');
         });
 
-        this._bind_panel_text_labels();
-
         let updateTime = this.builder.get_object('update-time');
         updateTime.set_value(this._settings.get_int('update-time'));
         updateTime.connect('value-changed', (widget) => {
@@ -457,6 +395,19 @@ class Settings {
             this._sync_pinned_sensors();
         });
         this._sync_pinned_sensors();
+
+        let syncIndicator = () => this._sync_panel_indicator();
+        this.builder.get_object('panel-indicator').connect('changed', syncIndicator);
+        this.builder.get_object('hide-icons').connect('notify::active', syncIndicator);
+    }
+
+    // Labels can only be edited while the top bar shows them.
+    _sync_panel_indicator() {
+        let textMode = this.builder.get_object('panel-indicator').get_active() !== 0;
+        let hidden = this.builder.get_object('hide-icons').get_active();
+        this.builder.get_object('icon-style-row').set_sensitive(!textMode && !hidden);
+        for (let row of this._pinnedRows.values())
+            row._labelEntry.set_visible(textMode && !hidden);
     }
 
     // Rows are moved rather than rebuilt, so the list keeps its scroll position.
@@ -483,10 +434,12 @@ class Settings {
             row._upButton.set_sensitive(index > 0);
             row._downButton.set_sensitive(index < keys.length - 1);
         });
+        this._sync_panel_indicator();
         this._refresh_pinned_sensor_rows();
     }
 
     _refresh_pinned_sensor_rows() {
+        let multipleGpus = Object.keys(this._discoveredLabels).some(key => key.startsWith('_gpu#2_'));
         for (let [key, row] of this._pinnedRows) {
             let {group, number, label, icon} = describePinnedSensor(key);
             if (this._settings.get_int('icon-style') === 1 && key.startsWith('_memory_swap_'))
@@ -496,6 +449,7 @@ class Settings {
             row.set_subtitle(number > 1 ? `${_(group)} ${number}` : _(group));
             row._sensorIcon.clear();
             row._sensorIcon.set_from_icon_name(icon.replace('.svg', ''));
+            row._labelEntry.set_placeholder_text(defaultPanelLabel(key, multipleGpus));
         }
     }
 
@@ -506,8 +460,30 @@ class Settings {
         return this._settings.set_strv('hot-sensors', sensors);
     }
 
+    // An empty entry removes the custom label, so the default is shown again.
+    _make_panel_label_entry(key) {
+        let entry = new Gtk.Entry({
+            text: this._settings.get_value('panel-text-labels').deepUnpack()[key] ?? '',
+            tooltip_text: _('Top bar label. Leave empty to use the default.'),
+            valign: Gtk.Align.CENTER,
+            width_chars: 8,
+            max_width_chars: 8,
+        });
+        entry.connect('changed', () => {
+            let labels = this._settings.get_value('panel-text-labels').deepUnpack();
+            let text = entry.get_text().trim();
+            if (text)
+                labels[key] = text;
+            else
+                delete labels[key];
+            this._settings.set_value('panel-text-labels', new GLib.Variant('a{ss}', labels));
+        });
+        return entry;
+    }
+
     _make_pinned_sensor_row(key) {
         let row = new Adw.ActionRow({use_markup: false});
+        row._sensorKey = key;
         row._sensorIcon = new Gtk.Image({pixel_size: 16});
         // prefixes are added right to left
         row.add_prefix(row._sensorIcon);
@@ -516,6 +492,9 @@ class Settings {
             cursor: Gdk.Cursor.new_from_name('grab', null),
             css_classes: ['dim-label'],
         }));
+
+        row._labelEntry = this._make_panel_label_entry(key);
+        row.add_suffix(row._labelEntry);
 
         let addMoveButton = (offset, icon_name, tooltip_text) => {
             let button = this._flatButton({icon_name, tooltip_text});
@@ -535,14 +514,15 @@ class Settings {
         let dragSource = new Gtk.DragSource({actions: Gdk.DragAction.MOVE});
         dragSource.connect('prepare', (source, x, y) => {
             source.set_icon(new Gtk.WidgetPaintable({widget: row}), x, y);
-            return Gdk.ContentProvider.new_for_value(key);
+            // not a string, or dropping on a label entry would paste it there
+            return Gdk.ContentProvider.new_for_value(row);
         });
         dragSource.connect('drag-begin', () => row.set_opacity(0.4));
         dragSource.connect('drag-end', () => row.set_opacity(1));
         row.add_controller(dragSource);
 
-        let dropTarget = Gtk.DropTarget.new(GObject.TYPE_STRING, Gdk.DragAction.MOVE);
-        dropTarget.connect('drop', (_target, draggedKey) => this._move_pinned_sensor(draggedKey, key));
+        let dropTarget = Gtk.DropTarget.new(Adw.ActionRow.$gtype, Gdk.DragAction.MOVE);
+        dropTarget.connect('drop', (_target, dragged) => this._move_pinned_sensor(dragged._sensorKey, key));
         row.add_controller(dropTarget);
 
         return row;

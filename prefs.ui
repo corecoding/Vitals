@@ -675,7 +675,7 @@
         <child>
           <object class="AdwActionRow">
             <property name="title" translatable="yes">Top bar indicator</property>
-            <property name="subtitle" translatable="yes">Show an icon or a text label with each value</property>
+            <property name="subtitle" translatable="yes">Show an icon or a text label with each value. Edit the labels under Pinned.</property>
             <property name="activatable-widget">panel-indicator</property>
             <child type="suffix">
               <object class="GtkComboBoxText" id="panel-indicator">
@@ -687,12 +687,6 @@
                 </items>
               </object>
             </child>
-          </object>
-        </child>
-        <child>
-          <object class="AdwExpanderRow" id="panel-text-labels">
-            <property name="title" translatable="yes">Custom text labels</property>
-            <property name="subtitle" translatable="yes">Leave empty to use the default</property>
           </object>
         </child>
         <child>

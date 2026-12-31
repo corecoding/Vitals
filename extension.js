@@ -16,7 +16,7 @@ import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/ex
 import * as Values from './values.js';
 import * as MenuItem from './menuItem.js';
 import * as SensorCatalog from './helpers/catalog.js';
-import { pinnedSensors } from './helpers/pinned.js';
+import { defaultPanelLabel, pinnedSensors } from './helpers/pinned.js';
 
 let vitalsMenu;
 
@@ -505,30 +505,9 @@ var VitalsMenuButton = GObject.registerClass({
         });
     }
 
-    // indicator id for a panel key, e.g. 'processor', 'network-rx', 'memory-swap', 'gpu'
-    _panelIndicatorId(key) {
-        let split = key.replaceAll('_', ' ').trim().split(' ')[0].split('-');
-        let type = split[0].startsWith('gpu') ? 'gpu' : split[0];
-        if (type === 'network' && (split[1] === 'rx' || split[1] === 'tx'))
-            return type + '-' + split[1];
-        if (type === 'memory' && key.startsWith('_memory_swap_'))
-            return 'memory-swap';
-        return type;
-    }
-
     _panelText(key) {
         let custom = this._settings.get_value('panel-text-labels').deepUnpack();
-        let own = (custom[key] ?? '').trim();
-        if (own)
-            return own;
-
-        let id = this._panelIndicatorId(key);
-        let text = SensorCatalog.defaultPanelText[id] || '';
-        // number gpus when more than one is present
-        let gpu = key.match(/^_?gpu#(\d+)/);
-        if (id === 'gpu' && gpu && this._numGpus > 1)
-            text += gpu[1];
-        return text;
+        return custom[key]?.trim() || defaultPanelLabel(key, this._numGpus > 1);
     }
 
     _defaultIcon(key) {

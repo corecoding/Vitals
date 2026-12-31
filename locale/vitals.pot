@@ -774,3 +774,27 @@ msgstr ""
 #: prefs.ui
 msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
 msgstr ""
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr ""
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr ""
+
+#: prefs.ui
+msgid "Icon"
+msgstr ""
+
+#: prefs.ui
+msgid "Text"
+msgstr ""
+
+#: prefs.ui
+msgid "Text above value"
+msgstr ""
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr ""

@@ -1,6 +1,6 @@
 /* Helpers for the list of sensors pinned to the panel (hot-sensors), shared by shell and preferences. */
 
-import { sensorCatalog } from './catalog.js';
+import { defaultPanelText, sensorCatalog } from './catalog.js';
 
 const DEFAULT_ICON_KEY = '_default_icon_';
 
@@ -36,6 +36,17 @@ export function movePinnedSensor(hotSensors, key, targetKey) {
     sensors.splice(from, 1);
     sensors.splice(to, 0, key);
     return sensors;
+}
+
+// Text the top bar shows for a sensor without a custom label, e.g. 'CPU' or 'GPU2'.
+export function defaultPanelLabel(key, multipleGpus) {
+    let [type, word] = key.replace(/^_+/, '').split('_');
+    let [group, number] = type.split('#');
+    if (group === 'memory' && word === 'swap')
+        group = 'memory-swap';
+
+    let text = defaultPanelText[group] ?? defaultPanelText[group.split('-')[0]] ?? '';
+    return number && multipleGpus ? text + number : text;
 }
 
 // Untranslated display parts for a pinned sensor. Labels are lowercased when keys
