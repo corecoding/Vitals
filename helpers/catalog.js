@@ -10,10 +10,8 @@ export const sensorCatalog = {
         'voltage' : { 'icon': 'voltage-symbolic.svg', 'text': 'VOLT', hwmon: 'in' },
             'fan' : { 'icon': 'fan-symbolic.svg', 'text': 'FAN', hwmon: 'fan', colorFormats: ['fan'] },
           'power' : { 'icon': 'power-symbolic.svg', 'text': 'PWR', hwmon: 'power' },
-         'memory' : { 'icon': 'memory-symbolic.svg', 'text': 'RAM',
-                 'icon-swap': 'swap-symbolic.svg', 'text-swap': 'SWAP',
-                 colorFormats: ['percent']
-        },
+         'memory' : { 'icon': 'memory-symbolic.svg', 'text': 'RAM', colorFormats: ['percent'] },
+           'swap' : { 'icon': 'swap-symbolic.svg', 'text': 'SWAP', colorFormats: ['percent'] },
       'processor' : { 'icon': 'cpu-symbolic.svg', 'text': 'CPU', colorFormats: ['percent'] },
          'system' : { 'icon': 'system-symbolic.svg', 'text': 'SYS', colorFormats: ['load'] },
         'network' : { 'icon': 'network-symbolic.svg', 'text': 'NET',

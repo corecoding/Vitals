@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist gettext-domain="gnome-shell-extensions">
   <schema id="org.gnome.shell.extensions.vitals" path="/org/gnome/shell/extensions/vitals/">
+    <key type="i" name="settings-version">
+      <default>0</default>
+      <summary>Settings version</summary>
+      <description>Set once settings from an older version have been carried over</description>
+    </key>
     <key name="hot-sensors" type="as">
       <default>['_memory_usage_', '_system_load_1m_', '__network-rx_max__']</default>
       <summary>Sensors to show in panel</summary>
@@ -60,6 +65,11 @@
       <default>true</default>
       <summary>Monitor memory</summary>
       <description>Display memory information</description>
+    </key>
+    <key type="b" name="show-swap">
+      <default>true</default>
+      <summary>Monitor swap</summary>
+      <description>Display swap information</description>
     </key>
     <key type="b" name="show-processor">
       <default>true</default>
@@ -133,7 +143,7 @@
     <key type="b" name="include-memory-swap">
       <default>true</default>
       <summary>Show swap memory</summary>
-      <description>Display swap usage alongside physical memory</description>
+      <description>Replaced by show-swap. Kept so the old choice can be carried over when upgrading.</description>
     </key>
     <key type="i" name="storage-measurement">
       <default>1</default>
@@ -224,6 +234,11 @@
       <default>[]</default>
       <summary>Memory usage color thresholds</summary>
       <description>Color rules matched against memory usage percentage. Entries are "threshold r g b" or "threshold r g b sensor:&lt;key&gt;". Unknown sensor keys are ignored.</description>
+    </key>
+    <key name="swap-colors" type="as">
+      <default>[]</default>
+      <summary>Swap usage color thresholds</summary>
+      <description>Color rules matched against swap usage percentage. Entries are "threshold r g b" or "threshold r g b sensor:&lt;key&gt;". Unknown sensor keys are ignored.</description>
     </key>
     <key name="processor-colors" type="as">
       <default>[]</default>

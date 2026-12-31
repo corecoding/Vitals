@@ -778,6 +778,14 @@ msgstr "Text sobre el valor"
 msgid "None"
 msgstr "Cap"
 
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Monitor d'intercanvi"
+
+#: prefs.ui
+msgid "Also applies to swap"
+msgstr "També s'aplica a l'intercanvi"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "Etiqueta de la barra superior. Deixeu-la buida per utilitzar la predeterminada."

@@ -784,6 +784,14 @@ msgstr "Text über dem Wert"
 msgid "None"
 msgstr "Keine"
 
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Swap überwachen"
+
+#: prefs.ui
+msgid "Also applies to swap"
+msgstr "Gilt auch für Swap"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "Beschriftung in der oberen Leiste. Leer lassen, um den Standard zu verwenden."

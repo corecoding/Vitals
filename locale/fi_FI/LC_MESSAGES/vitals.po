@@ -593,6 +593,14 @@ msgstr "Teksti arvon yläpuolella"
 msgid "None"
 msgstr "Ei mitään"
 
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Valvo sivutustilaa"
+
+#: prefs.ui
+msgid "Also applies to swap"
+msgstr "Koskee myös sivutustilaa"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "Yläpalkin selite. Jätä tyhjäksi käyttääksesi oletusta."

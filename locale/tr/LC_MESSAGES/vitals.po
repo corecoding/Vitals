@@ -617,6 +617,14 @@ msgstr "Değerin üstünde metin"
 msgid "None"
 msgstr "Yok"
 
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Takası izle"
+
+#: prefs.ui
+msgid "Also applies to swap"
+msgstr "Takas için de geçerlidir"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "Üst çubuk etiketi. Varsayılanı kullanmak için boş bırakın."

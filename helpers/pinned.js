@@ -7,15 +7,6 @@ const DEFAULT_ICON_KEY = '_default_icon_';
 // panel-indicator values, in the order of the drop-down in prefs.ui
 export const PanelIndicator = { ICON: 0, TEXT: 1, TEXT_ABOVE: 2, NONE: 3 };
 
-// The hide-icons switch became the None indicator. Carry it over once for people upgrading.
-export function importHideIcons(settings) {
-    if (!settings.get_boolean('hide-icons'))
-        return;
-
-    settings.set_int('panel-indicator', PanelIndicator.NONE);
-    settings.reset('hide-icons');
-}
-
 const aggregateLabels = {
     'avg': 'Average',
     'min': 'Minimum',
@@ -52,11 +43,9 @@ export function movePinnedSensor(hotSensors, key, targetKey) {
 
 // Text the top bar shows for a sensor without a custom label, e.g. 'CPU' or 'GPU2'.
 export function defaultPanelLabel(key, multipleGpus) {
-    let [type, word] = key.replace(/^_+/, '').split('_');
+    let [type] = key.replace(/^_+/, '').split('_');
     let [typeName, variant] = type.split('-');
     let [group, number] = typeName.split('#');
-    if (group === 'memory')
-        variant = word;
 
     let labels = sensorCatalog[group];
     let text = labels?.['text-' + variant] ?? labels?.['text'] ?? '';

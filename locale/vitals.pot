@@ -798,6 +798,14 @@ msgstr ""
 msgid "None"
 msgstr ""
 
+#: prefs.ui
+msgid "Monitor swap"
+msgstr ""
+
+#: prefs.ui
+msgid "Also applies to swap"
+msgstr ""
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr ""

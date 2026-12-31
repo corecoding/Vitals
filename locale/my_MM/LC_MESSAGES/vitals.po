@@ -778,6 +778,14 @@ msgstr "တန်ဖိုးအပေါ်တွင် စာသား"
 msgid "None"
 msgstr "မရှိ"
 
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Swap စောင့်ကြည့်မည်"
+
+#: prefs.ui
+msgid "Also applies to swap"
+msgstr "Swap အတွက်လည်း သက်ရောက်သည်"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "ထိပ်ဆုံးတန်း အညွှန်းစာ။ မူလအတိုင်း သုံးရန် ဗလာထားပါ။"

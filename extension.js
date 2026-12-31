@@ -16,7 +16,8 @@ import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/ex
 import * as Values from './values.js';
 import * as MenuItem from './menuItem.js';
 import * as SensorCatalog from './helpers/catalog.js';
-import { PanelIndicator, defaultPanelLabel, importHideIcons, pinnedSensors } from './helpers/pinned.js';
+import { PanelIndicator, defaultPanelLabel, pinnedSensors } from './helpers/pinned.js';
+import { upgradeSettings } from './helpers/upgrade.js';
 
 let vitalsMenu;
 
@@ -81,7 +82,7 @@ var VitalsMenuButton = GObject.registerClass({
 
         let settings = [ 'use-higher-precision', 'alphabetize', 'hide-zeros',
                          'fixed-widths', 'unit', 'icon-style', 'panel-indicator', 'panel-text-labels',
-                         'memory-measurement', 'include-memory-swap', 'include-public-ip', 'network-public-ip-interval',
+                         'memory-measurement', 'include-public-ip', 'network-public-ip-interval',
                          'network-public-ip-show-flag', 'network-public-ip-provider', 'network-speed-format', 'network-speed-unit', 'storage-measurement',
                          'include-static-info', 'include-processor-cores', 'include-static-gpu-info' ];
 
@@ -455,7 +456,7 @@ var VitalsMenuButton = GObject.registerClass({
         let split = sensor.type.split('-');
         let type = split[0];
         let icon = (split.length == 2)?'icon-' + split[1]:'icon';
-        let gicon = Gio.icon_new_for_string(this._sensorIconPath(type, icon, key));
+        let gicon = Gio.icon_new_for_string(this._sensorIconPath(type, icon));
 
         let item = new MenuItem.MenuItem(gicon, key, sensor.label, sensor.value, this._hotLabels[key]);
         item.connect('toggle', (self) => {
@@ -529,13 +530,13 @@ var VitalsMenuButton = GObject.registerClass({
             icon.gicon = Gio.icon_new_for_string(this._sensorIconPath('system'));
         } else { // support for hide icons #80
             let iconObj = (split.length == 2)?'icon-' + split[1]:'icon';
-            icon.gicon = Gio.icon_new_for_string(this._sensorIconPath(type, iconObj, key));
+            icon.gicon = Gio.icon_new_for_string(this._sensorIconPath(type, iconObj));
         }
 
         return icon;
     }
 
-    _sensorIconPath(sensor, icon = 'icon', key = '') {
+    _sensorIconPath(sensor, icon = 'icon') {
         let sensorKey = sensor;
 
         // If the sensor is a numbered gpu, use the gpu icon. Otherwise use whatever icon associated with the sensor name.
@@ -550,8 +551,6 @@ var VitalsMenuButton = GObject.registerClass({
         }
 
         const iconPathPrefixIndex = this._settings.get_int('icon-style');
-        if (sensorKey === 'memory' && iconPathPrefixIndex === 1 && key.startsWith('_memory_swap_'))
-            icon = 'icon-swap';
         return this._extensionObject.path + this._sensorsIconPathPrefix[iconPathPrefixIndex] + icons[icon];
     }
 
@@ -716,7 +715,7 @@ var VitalsMenuButton = GObject.registerClass({
 
 export default class VitalsExtension extends Extension {
     enable() {
-        importHideIcons(this.getSettings());
+        upgradeSettings(this.getSettings());
         vitalsMenu = new VitalsMenuButton(this);
         let position = vitalsMenu._positionInPanel();
         Main.panel.addToStatusArea('vitalsMenu', vitalsMenu, position[1], position[0]);

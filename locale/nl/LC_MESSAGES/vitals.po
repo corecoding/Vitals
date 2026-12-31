@@ -586,6 +586,14 @@ msgstr "Tekst boven waarde"
 msgid "None"
 msgstr "Geen"
 
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Wisselgeheugenmonitor"
+
+#: prefs.ui
+msgid "Also applies to swap"
+msgstr "Geldt ook voor wisselgeheugen"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "Label op de bovenbalk. Laat leeg om de standaard te gebruiken."

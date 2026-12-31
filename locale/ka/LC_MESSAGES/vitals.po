@@ -787,6 +787,14 @@ msgstr "ტექსტი მნიშვნელობის ზემოთ"
 msgid "None"
 msgstr "არცერთი"
 
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "სვაპის მონიტორი"
+
+#: prefs.ui
+msgid "Also applies to swap"
+msgstr "სვაპზეც ვრცელდება"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "ზედა ზოლის წარწერა. ნაგულისხმევის გამოსაყენებლად დატოვეთ ცარიელი."

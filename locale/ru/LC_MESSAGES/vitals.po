@@ -579,6 +579,14 @@ msgstr "Текст над значением"
 msgid "None"
 msgstr "Нет"
 
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Мониторинг свопа"
+
+#: prefs.ui
+msgid "Also applies to swap"
+msgstr "Применяется и к свопу"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "Подпись на верхней панели. Оставьте пустым, чтобы использовать подпись по умолчанию."

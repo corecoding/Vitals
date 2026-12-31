@@ -586,6 +586,14 @@ msgstr "文字在数值上方"
 msgid "None"
 msgstr "无"
 
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "监测交换空间"
+
+#: prefs.ui
+msgid "Also applies to swap"
+msgstr "同样适用于交换空间"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "顶栏标签。留空则使用默认值。"

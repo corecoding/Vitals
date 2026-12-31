@@ -176,8 +176,9 @@ export const Sensors = GObject.registerClass({
             }
         }
 
-        // /proc/cpuinfo readers above already hold this poll's promise
+        // readers above already hold this poll's promises
         this._cpuinfo = null;
+        this._meminfo = null;
     }
 
     _queryTempVoltFan(callback, type, wantedKeys) {
@@ -201,34 +202,39 @@ export const Sensors = GObject.registerClass({
         }
     }
 
-    _queryMemory(callback) {
-        // check memory info
-        new FileModule.File('/proc/meminfo').read().then(lines => {
-            let m = Object.fromEntries([...lines.matchAll(/^(\w+):\s+(\d+)/gm)].map(x => [x[1], +x[2]]));
-            let total = m.MemTotal || 0, avail = m.MemAvailable || 0, swapTotal = m.SwapTotal || 0;
-            let swapFree = m.SwapFree || 0, cached = m.Cached || 0, memFree = m.MemFree || 0;
+    // shared by memory and swap within one poll
+    _readMeminfo() {
+        return this._meminfo ??= new FileModule.File('/proc/meminfo').read().then(lines =>
+            Object.fromEntries([...lines.matchAll(/^(\w+):\s+(\d+)/gm)].map(x => [x[1], +x[2]])));
+    }
 
+    _queryMemory(callback) {
+        this._readMeminfo().then(m => {
+            let total = m.MemTotal || 0, avail = m.MemAvailable || 0;
             let used = total - avail;
             let utilized = total ? used / total : 0;
-            let swapUsed = swapTotal - swapFree;
-            let swapUtilized = swapTotal ? swapUsed / swapTotal : 0;
 
             this._returnValue(callback, 'Usage', utilized, 'memory', 'percent');
             this._returnValue(callback, 'memory', utilized, 'memory-group', 'percent');
             this._returnValue(callback, 'Physical', total, 'memory', 'memory');
             this._returnValue(callback, 'Available', avail, 'memory', 'memory');
             this._returnValue(callback, 'Allocated', used, 'memory', 'memory');
-            this._returnValue(callback, 'Cached', cached, 'memory', 'memory');
-            this._returnValue(callback, 'Free', memFree, 'memory', 'memory');
+            this._returnValue(callback, 'Cached', m.Cached || 0, 'memory', 'memory');
+            this._returnValue(callback, 'Free', m.MemFree || 0, 'memory', 'memory');
+        }).catch(err => { });
+    }
 
-            // swap shares /proc/meminfo with memory, so there is no separate read to skip
-            if (!this._settings.get_boolean('include-memory-swap'))
-                return;
+    _querySwap(callback) {
+        this._readMeminfo().then(m => {
+            let total = m.SwapTotal || 0, free = m.SwapFree || 0;
+            let used = total - free;
+            let utilized = total ? used / total : 0;
 
-            this._returnValue(callback, 'Swap Total', swapTotal, 'memory', 'memory');
-            this._returnValue(callback, 'Swap Free', swapFree, 'memory', 'memory');
-            this._returnValue(callback, 'Swap Used', swapUsed, 'memory', 'memory');
-            this._returnValue(callback, 'Swap Usage', swapUtilized, 'memory', 'percent');
+            this._returnValue(callback, 'Usage', utilized, 'swap', 'percent');
+            this._returnValue(callback, 'swap', utilized, 'swap-group', 'percent');
+            this._returnValue(callback, 'Total', total, 'swap', 'memory');
+            this._returnValue(callback, 'Used', used, 'swap', 'memory');
+            this._returnValue(callback, 'Free', free, 'swap', 'memory');
         }).catch(err => { });
     }
 

@@ -31,7 +31,7 @@ check(describe('_removed-group_thing_'), ['Removed', 1, 'Thing', 'system-symboli
 check(defaultPanelLabel('_processor_usage_', false), 'CPU');
 check(defaultPanelLabel('__temperature_avg__', false), 'TEMP');
 check(defaultPanelLabel('_power_core_', false), 'PWR');
-check(defaultPanelLabel('_memory_swap_used_', false), 'SWAP');
+check(defaultPanelLabel('_swap_used_', false), 'SWAP');
 check(defaultPanelLabel('__network-rx_max__', false), 'DL');
 check(defaultPanelLabel('_network_public_ip_', false), 'NET');
 check(defaultPanelLabel('_gpu#1_usage_', false), 'GPU');

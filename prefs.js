@@ -20,10 +20,10 @@ import {
     PanelIndicator,
     defaultPanelLabel,
     describePinnedSensor,
-    importHideIcons,
     movePinnedSensor,
     pinnedSensors,
 } from './helpers/pinned.js';
+import {upgradeSettings} from './helpers/upgrade.js';
 import * as SensorsModule from './sensors.js';
 
 const SENSOR_DISCOVERY_SETTLE_SECONDS = 2;
@@ -33,7 +33,7 @@ class Settings {
         this._extensionObject = extensionObject;
 
         this._settings = extensionObject.getSettings();
-        importHideIcons(this._settings);
+        upgradeSettings(this._settings);
         this._apply_icon_style();
 
         this.builder = new Gtk.Builder();
@@ -238,7 +238,9 @@ class Settings {
             'voltage': { toggle: 'show-voltage', widgets: [] },
             'fan': { toggle: 'show-fan', widgets: [] },
             'power': { toggle: 'show-power', widgets: ['use-powercap'] },
-            'memory': { toggle: 'show-memory', widgets: ['include-memory-swap', 'memory-measurement'] },
+            // the measurement also applies to swap, so it stays available
+            'memory': { toggle: 'show-memory', widgets: [] },
+            'swap': { toggle: 'show-swap', widgets: [] },
             'processor': { toggle: 'show-processor', widgets: ['include-static-info', 'include-processor-cores', 'use-processor-cpufreq'] },
             'system': { toggle: 'show-system', widgets: ['monitor-cmd'] },
             'network': {
@@ -324,7 +326,7 @@ class Settings {
         // process sensor toggles
         let sensors = [ 'show-temperature', 'include-temperature-cores', 'show-voltage', 'show-fan',
                         'show-power', 'use-powercap',
-                        'show-memory', 'include-memory-swap', 'show-processor', 'show-system',
+                        'show-memory', 'show-swap', 'show-processor', 'show-system',
                         'show-network', 'show-storage', 'use-higher-precision',
                         'alphabetize', 'hide-zeros', 'include-public-ip',
                         'network-public-ip-show-flag', 'show-battery', 'fixed-widths',
@@ -447,8 +449,6 @@ class Settings {
         let multipleGpus = Object.keys(this._discoveredLabels).some(key => key.startsWith('_gpu#2_'));
         for (let [key, row] of this._pinnedRows) {
             let {group, number, label, icon} = describePinnedSensor(key);
-            if (this._settings.get_int('icon-style') === 1 && key.startsWith('_memory_swap_'))
-                icon = sensorCatalog['memory']['icon-swap'];
 
             row.set_title(_(this._discoveredLabels[key] ?? label));
             row.set_subtitle(number > 1 ? `${_(group)} ${number}` : _(group));

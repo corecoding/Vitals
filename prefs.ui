@@ -298,6 +298,34 @@
                     </child>
                     <child>
                       <object class="GtkListBoxRow">
+                        <property name="name">swap</property>
+                        <child>
+                          <object class="GtkBox">
+                            <property name="orientation">horizontal</property>
+                            <property name="spacing">12</property>
+                            <property name="margin-start">6</property>
+                            <property name="margin-end">6</property>
+                            <property name="margin-top">4</property>
+                            <property name="margin-bottom">4</property>
+                            <child>
+                              <object class="GtkImage" id="sidebar-icon-swap">
+                                <property name="icon-name">swap-symbolic</property>
+                                <property name="pixel-size">16</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label" translatable="yes">Swap</property>
+                                <property name="xalign">0</property>
+                                <property name="hexpand">True</property>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkListBoxRow">
                         <property name="name">processor</property>
                         <child>
                           <object class="GtkBox">
@@ -854,18 +882,8 @@
         </child>
         <child>
           <object class="AdwActionRow">
-            <property name="title" translatable="yes">Show swap</property>
-            <property name="activatable-widget">include-memory-swap</property>
-            <child type="suffix">
-              <object class="GtkSwitch" id="include-memory-swap">
-                <property name="valign">center</property>
-              </object>
-            </child>
-          </object>
-        </child>
-        <child>
-          <object class="AdwActionRow">
             <property name="title" translatable="yes">Measurement</property>
+            <property name="subtitle" translatable="yes">Also applies to swap</property>
             <property name="activatable-widget">memory-measurement</property>
             <child type="suffix">
               <object class="GtkComboBoxText" id="memory-measurement">
@@ -874,6 +892,30 @@
                   <item translatable="yes">Binary</item>
                   <item translatable="yes">Decimal</item>
                 </items>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+  </object>
+
+  <!-- Swap -->
+  <object class="AdwPreferencesPage" id="swap-page">
+    <property name="name">swap</property>
+    <property name="title" translatable="yes">Swap</property>
+    <property name="icon-name">swap-symbolic</property>
+    <child>
+      <object class="AdwPreferencesGroup">
+        <property name="margin-start">10</property>
+        <property name="margin-end">10</property>
+        <child>
+          <object class="AdwActionRow">
+            <property name="title" translatable="yes">Monitor swap</property>
+            <property name="activatable-widget">show-swap</property>
+            <child type="suffix">
+              <object class="GtkSwitch" id="show-swap">
+                <property name="valign">center</property>
               </object>
             </child>
           </object>

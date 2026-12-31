@@ -796,6 +796,18 @@ msgstr "Text nad hodnotou"
 msgid "None"
 msgstr "Žádný"
 
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Sledovat swap"
+
+#: prefs.ui
+msgid "Also applies to swap"
+msgstr "Platí i pro swap"
+
+#: prefs.ui
+msgid "Swap"
+msgstr "Swap"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "Popisek v horní liště. Ponechte prázdné pro výchozí."

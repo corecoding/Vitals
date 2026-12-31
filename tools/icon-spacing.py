@@ -18,8 +18,6 @@ def panel_type(filename):
     name = filename.removesuffix("-symbolic.svg")
     if name == "cpu":
         return "processor"
-    if name == "swap":
-        return "memory"
     if name == "network-download":
         return "network-rx"
     if name == "network-upload":

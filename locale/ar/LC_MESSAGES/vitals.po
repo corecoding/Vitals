@@ -803,6 +803,14 @@ msgstr "نص فوق القيمة"
 msgid "None"
 msgstr "بلا"
 
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "راقب مساحة التبديل"
+
+#: prefs.ui
+msgid "Also applies to swap"
+msgstr "ينطبق أيضًا على مساحة التبديل"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "تسمية الشريط العلوي. اتركها فارغة لاستخدام الافتراضي."

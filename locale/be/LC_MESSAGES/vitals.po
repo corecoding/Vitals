@@ -620,6 +620,14 @@ msgstr "Тэкст над значэннем"
 msgid "None"
 msgstr "Няма"
 
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Маніторынг свопу"
+
+#: prefs.ui
+msgid "Also applies to swap"
+msgstr "Таксама прымяняецца да свопу"
+
 #: prefs.js
 msgid "Top bar label. Leave empty to use the default."
 msgstr "Подпіс у верхняй панэлі. Пакіньце пустым, каб выкарыстоўваць прадвызначаны."
