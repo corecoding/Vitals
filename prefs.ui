@@ -684,6 +684,40 @@
         <property name="margin-end">10</property>
         <child>
           <object class="AdwActionRow">
+            <property name="title" translatable="yes">Top bar indicator</property>
+            <property name="subtitle" translatable="yes">Show an icon or a text label with each value. Edit the labels under Pinned.</property>
+            <property name="activatable-widget">panel-indicator</property>
+            <child type="suffix">
+              <object class="GtkComboBoxText" id="panel-indicator">
+                <property name="valign">center</property>
+                <items>
+                  <item translatable="yes">Icon beside value</item>
+                  <item translatable="yes">Icon above value</item>
+                  <item translatable="yes">Text beside value</item>
+                  <item translatable="yes">Text above value</item>
+                  <item translatable="yes">Values only</item>
+                </items>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwActionRow">
+            <property name="title" translatable="yes">Icon style</property>
+            <property name="activatable-widget">icon-style</property>
+            <child type="suffix">
+              <object class="GtkComboBoxText" id="icon-style">
+                <property name="valign">center</property>
+                <items>
+                  <item translatable="yes">Original</item>
+                  <item translatable="yes">GNOME</item>
+                </items>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwActionRow">
             <property name="title" translatable="yes">Use higher precision</property>
             <property name="activatable-widget">use-higher-precision</property>
             <child type="suffix">
@@ -722,40 +756,6 @@
             <child type="suffix">
               <object class="GtkSwitch" id="fixed-widths">
                 <property name="valign">center</property>
-              </object>
-            </child>
-          </object>
-        </child>
-        <child>
-          <object class="AdwActionRow">
-            <property name="title" translatable="yes">Top bar indicator</property>
-            <property name="subtitle" translatable="yes">Show an icon or a text label with each value. Edit the labels under Pinned.</property>
-            <property name="activatable-widget">panel-indicator</property>
-            <child type="suffix">
-              <object class="GtkComboBoxText" id="panel-indicator">
-                <property name="valign">center</property>
-                <items>
-                  <item translatable="yes">Icon beside value</item>
-                  <item translatable="yes">Icon above value</item>
-                  <item translatable="yes">Text beside value</item>
-                  <item translatable="yes">Text above value</item>
-                  <item translatable="yes">Values only</item>
-                </items>
-              </object>
-            </child>
-          </object>
-        </child>
-        <child>
-          <object class="AdwActionRow">
-            <property name="title" translatable="yes">Icon style</property>
-            <property name="activatable-widget">icon-style</property>
-            <child type="suffix">
-              <object class="GtkComboBoxText" id="icon-style">
-                <property name="valign">center</property>
-                <items>
-                  <item translatable="yes">Original</item>
-                  <item translatable="yes">GNOME</item>
-                </items>
               </object>
             </child>
           </object>
