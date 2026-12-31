@@ -769,16 +769,20 @@ msgid "Show an icon or a text label with each value. Edit the labels under Pinne
 msgstr "Zu jedem Wert ein Symbol oder eine Textbeschriftung anzeigen. Beschriftungen unter „Angeheftet“ bearbeiten."
 
 #: prefs.ui
-msgid "Icon"
-msgstr "Symbol"
+msgid "Icon beside value"
+msgstr "Symbol neben dem Wert"
 
 #: prefs.ui
-msgid "Text"
-msgstr "Text"
+msgid "Text beside value"
+msgstr "Text neben dem Wert"
 
 #: prefs.ui
 msgid "Text above value"
 msgstr "Text über dem Wert"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Symbol über dem Wert"
 
 #: prefs.ui
 msgid "None"

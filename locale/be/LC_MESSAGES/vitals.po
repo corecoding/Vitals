@@ -605,16 +605,20 @@ msgid "Show an icon or a text label with each value. Edit the labels under Pinne
 msgstr "Паказваць значок або тэкставы подпіс каля кожнага значэння. Рэдагуйце подпісы ў раздзеле «Замацаваныя»."
 
 #: prefs.ui
-msgid "Icon"
-msgstr "Значок"
+msgid "Icon beside value"
+msgstr "Значок побач са значэннем"
 
 #: prefs.ui
-msgid "Text"
-msgstr "Тэкст"
+msgid "Text beside value"
+msgstr "Тэкст побач са значэннем"
 
 #: prefs.ui
 msgid "Text above value"
 msgstr "Тэкст над значэннем"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Значок над значэннем"
 
 #: prefs.ui
 msgid "None"

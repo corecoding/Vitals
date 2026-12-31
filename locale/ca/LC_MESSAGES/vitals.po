@@ -763,16 +763,20 @@ msgid "Show an icon or a text label with each value. Edit the labels under Pinne
 msgstr "Mostra una icona o una etiqueta de text amb cada valor. Editeu les etiquetes a «Fixats»."
 
 #: prefs.ui
-msgid "Icon"
-msgstr "Icona"
+msgid "Icon beside value"
+msgstr "Icona al costat del valor"
 
 #: prefs.ui
-msgid "Text"
-msgstr "Text"
+msgid "Text beside value"
+msgstr "Text al costat del valor"
 
 #: prefs.ui
 msgid "Text above value"
 msgstr "Text sobre el valor"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Icona sobre el valor"
 
 #: prefs.ui
 msgid "None"

@@ -602,16 +602,20 @@ msgid "Show an icon or a text label with each value. Edit the labels under Pinne
 msgstr "Her değerle birlikte bir simge veya metin etiketi göster. Etiketleri “Sabitlenenler” bölümünde düzenleyin."
 
 #: prefs.ui
-msgid "Icon"
-msgstr "Simge"
+msgid "Icon beside value"
+msgstr "Değerin yanında simge"
 
 #: prefs.ui
-msgid "Text"
-msgstr "Metin"
+msgid "Text beside value"
+msgstr "Değerin yanında metin"
 
 #: prefs.ui
 msgid "Text above value"
 msgstr "Değerin üstünde metin"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Değerin üstünde simge"
 
 #: prefs.ui
 msgid "None"

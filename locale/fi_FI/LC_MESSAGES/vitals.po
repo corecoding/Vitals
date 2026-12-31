@@ -578,16 +578,20 @@ msgid "Show an icon or a text label with each value. Edit the labels under Pinne
 msgstr "Näytä jokaisen arvon yhteydessä kuvake tai tekstiselite. Muokkaa selitteitä kohdassa ”Kiinnitetyt”."
 
 #: prefs.ui
-msgid "Icon"
-msgstr "Kuvake"
+msgid "Icon beside value"
+msgstr "Kuvake arvon vieressä"
 
 #: prefs.ui
-msgid "Text"
-msgstr "Teksti"
+msgid "Text beside value"
+msgstr "Teksti arvon vieressä"
 
 #: prefs.ui
 msgid "Text above value"
 msgstr "Teksti arvon yläpuolella"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Kuvake arvon yläpuolella"
 
 #: prefs.ui
 msgid "None"

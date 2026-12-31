@@ -768,16 +768,20 @@ msgid "Show an icon or a text label with each value. Edit the labels under Pinne
 msgstr "Показувати значок або текстовий підпис біля кожного значення. Підписи можна змінити в розділі «Закріплені»."
 
 #: prefs.ui
-msgid "Icon"
-msgstr "Значок"
+msgid "Icon beside value"
+msgstr "Значок поруч зі значенням"
 
 #: prefs.ui
-msgid "Text"
-msgstr "Текст"
+msgid "Text beside value"
+msgstr "Текст поруч зі значенням"
 
 #: prefs.ui
 msgid "Text above value"
 msgstr "Текст над значенням"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Значок над значенням"
 
 #: prefs.ui
 msgid "None"

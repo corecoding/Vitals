@@ -763,16 +763,20 @@ msgid "Show an icon or a text label with each value. Edit the labels under Pinne
 msgstr "တန်ဖိုးတိုင်းနှင့်အတူ အိုင်ကွန် သို့မဟုတ် စာသားအညွှန်းကို ပြပါ။ အညွှန်းများကို “ပင်ထိုးထားသော” တွင် တည်းဖြတ်ပါ။"
 
 #: prefs.ui
-msgid "Icon"
-msgstr "အိုင်ကွန်"
+msgid "Icon beside value"
+msgstr "တန်ဖိုးဘေးတွင် အိုင်ကွန်"
 
 #: prefs.ui
-msgid "Text"
-msgstr "စာသား"
+msgid "Text beside value"
+msgstr "တန်ဖိုးဘေးတွင် စာသား"
 
 #: prefs.ui
 msgid "Text above value"
 msgstr "တန်ဖိုးအပေါ်တွင် စာသား"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "တန်ဖိုးအပေါ်တွင် အိုင်ကွန်"
 
 #: prefs.ui
 msgid "None"

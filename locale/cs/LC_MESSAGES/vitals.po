@@ -781,16 +781,20 @@ msgid "Show an icon or a text label with each value. Edit the labels under Pinne
 msgstr "Zobrazit u každé hodnoty ikonu nebo textový popisek. Popisky upravíte v části „Připnuté“."
 
 #: prefs.ui
-msgid "Icon"
-msgstr "Ikona"
+msgid "Icon beside value"
+msgstr "Ikona vedle hodnoty"
 
 #: prefs.ui
-msgid "Text"
-msgstr "Text"
+msgid "Text beside value"
+msgstr "Text vedle hodnoty"
 
 #: prefs.ui
 msgid "Text above value"
 msgstr "Text nad hodnotou"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Ikona nad hodnotou"
 
 #: prefs.ui
 msgid "None"

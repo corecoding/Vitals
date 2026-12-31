@@ -698,9 +698,10 @@
               <object class="GtkComboBoxText" id="panel-indicator">
                 <property name="valign">center</property>
                 <items>
-                  <item translatable="yes">Icon</item>
-                  <item translatable="yes">Text</item>
+                  <item translatable="yes">Icon beside value</item>
+                  <item translatable="yes">Text beside value</item>
                   <item translatable="yes">Text above value</item>
+                  <item translatable="yes">Icon above value</item>
                   <item translatable="yes">None</item>
                 </items>
               </object>

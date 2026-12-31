@@ -571,16 +571,20 @@ msgid "Show an icon or a text label with each value. Edit the labels under Pinne
 msgstr "Toon bij elke waarde een pictogram of tekstlabel. Bewerk de labels onder ‘Vastgemaakt’."
 
 #: prefs.ui
-msgid "Icon"
-msgstr "Pictogram"
+msgid "Icon beside value"
+msgstr "Pictogram naast waarde"
 
 #: prefs.ui
-msgid "Text"
-msgstr "Tekst"
+msgid "Text beside value"
+msgstr "Tekst naast waarde"
 
 #: prefs.ui
 msgid "Text above value"
 msgstr "Tekst boven waarde"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Pictogram boven waarde"
 
 #: prefs.ui
 msgid "None"

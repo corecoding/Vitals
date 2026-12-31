@@ -760,16 +760,20 @@ msgid "Show an icon or a text label with each value. Edit the labels under Pinne
 msgstr "Afficher une icône ou un libellé avec chaque valeur. Modifiez les libellés dans « Épinglés »."
 
 #: prefs.ui
-msgid "Icon"
-msgstr "Icône"
+msgid "Icon beside value"
+msgstr "Icône à côté de la valeur"
 
 #: prefs.ui
-msgid "Text"
-msgstr "Texte"
+msgid "Text beside value"
+msgstr "Texte à côté de la valeur"
 
 #: prefs.ui
 msgid "Text above value"
 msgstr "Texte au-dessus de la valeur"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Icône au-dessus de la valeur"
 
 #: prefs.ui
 msgid "None"

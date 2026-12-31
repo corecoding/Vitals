@@ -577,16 +577,20 @@ msgid "Show an icon or a text label with each value. Edit the labels under Pinne
 msgstr "Wyświetlaj ikonę lub etykietę tekstową przy każdej wartości. Etykiety można edytować w sekcji „Przypięte”."
 
 #: prefs.ui
-msgid "Icon"
-msgstr "Ikona"
+msgid "Icon beside value"
+msgstr "Ikona obok wartości"
 
 #: prefs.ui
-msgid "Text"
-msgstr "Tekst"
+msgid "Text beside value"
+msgstr "Tekst obok wartości"
 
 #: prefs.ui
 msgid "Text above value"
 msgstr "Tekst nad wartością"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Ikona nad wartością"
 
 #: prefs.ui
 msgid "None"

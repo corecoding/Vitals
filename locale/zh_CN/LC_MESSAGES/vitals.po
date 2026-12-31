@@ -571,16 +571,20 @@ msgid "Show an icon or a text label with each value. Edit the labels under Pinne
 msgstr "在每个数值旁显示图标或文字标签。可在“已固定”中编辑标签。"
 
 #: prefs.ui
-msgid "Icon"
-msgstr "图标"
+msgid "Icon beside value"
+msgstr "图标在数值旁边"
 
 #: prefs.ui
-msgid "Text"
-msgstr "文字"
+msgid "Text beside value"
+msgstr "文字在数值旁边"
 
 #: prefs.ui
 msgid "Text above value"
 msgstr "文字在数值上方"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "图标在数值上方"
 
 #: prefs.ui
 msgid "None"

@@ -40,5 +40,6 @@
 .vitals-button-box { padding: 0px; spacing: 22px; }
 .vitals-panel-text { margin-right: 4px; }
 .vitals-panel-item-stacked { spacing: 0; }
+.vitals-panel-item-stacked .vitals-panel-icon { icon-size: 11px; margin: 0; padding: 0; }
 .vitals-panel-item-stacked .vitals-panel-text { font-size: 7pt; font-weight: 500; margin: 0; }
 .vitals-panel-item-stacked .vitals-panel-label { font-size: 10pt; font-weight: 600; }

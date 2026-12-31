@@ -783,15 +783,19 @@ msgid "Show an icon or a text label with each value. Edit the labels under Pinne
 msgstr ""
 
 #: prefs.ui
-msgid "Icon"
+msgid "Icon beside value"
 msgstr ""
 
 #: prefs.ui
-msgid "Text"
+msgid "Text beside value"
 msgstr ""
 
 #: prefs.ui
 msgid "Text above value"
+msgstr ""
+
+#: prefs.ui
+msgid "Icon above value"
 msgstr ""
 
 #: prefs.ui

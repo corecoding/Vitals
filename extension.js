@@ -267,7 +267,7 @@ var VitalsMenuButton = GObject.registerClass({
         // the placeholder is always an icon, or there would be nothing to click
         let indicator = key == '_default_icon_' ? PanelIndicator.ICON : this._settings.get_int('panel-indicator');
         // Clutter.BoxLayout keeps vertical layout working on Shell 45-51
-        let stacked = indicator === PanelIndicator.TEXT_ABOVE;
+        let stacked = indicator === PanelIndicator.TEXT_ABOVE || indicator === PanelIndicator.ICON_ABOVE;
         let item = stacked
             ? new St.Widget({
                 style_class: 'vitals-panel-item vitals-panel-item-stacked',
@@ -278,8 +278,9 @@ var VitalsMenuButton = GObject.registerClass({
         this._hotItems[key] = item;
         this._menuLayout.add_child(item);
 
-        if (indicator === PanelIndicator.ICON) {
+        if (indicator === PanelIndicator.ICON || indicator === PanelIndicator.ICON_ABOVE) {
             let icon = this._defaultIcon(key);
+            if (stacked) icon.x_align = Clutter.ActorAlign.CENTER;
             if (gicon) icon.gicon = gicon;
             item.add_child(icon);
         } else if (indicator !== PanelIndicator.NONE) {
@@ -310,6 +311,8 @@ var VitalsMenuButton = GObject.registerClass({
         });
         // attempt to prevent ellipsizes
         label.get_clutter_text().ellipsize = 0;
+        // fixed widths leave spare room; keep the value centered under its icon or text
+        if (stacked) label.get_clutter_text().x_align = Clutter.ActorAlign.CENTER;
         // keep track of label for removal later
         this._hotLabels[key] = label;
         // prevent "called on the widget"  "which is not in the stage" errors by adding before width below

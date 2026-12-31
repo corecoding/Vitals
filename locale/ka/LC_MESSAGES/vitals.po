@@ -772,16 +772,20 @@ msgid "Show an icon or a text label with each value. Edit the labels under Pinne
 msgstr "თითოეულ მნიშვნელობასთან ხატულის ან ტექსტური წარწერის ჩვენება. წარწერების ჩასწორება შეგიძლიათ განყოფილებაში „მიმაგრებული“."
 
 #: prefs.ui
-msgid "Icon"
-msgstr "ხატულა"
+msgid "Icon beside value"
+msgstr "ხატულა მნიშვნელობის გვერდით"
 
 #: prefs.ui
-msgid "Text"
-msgstr "ტექსტი"
+msgid "Text beside value"
+msgstr "ტექსტი მნიშვნელობის გვერდით"
 
 #: prefs.ui
 msgid "Text above value"
 msgstr "ტექსტი მნიშვნელობის ზემოთ"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "ხატულა მნიშვნელობის ზემოთ"
 
 #: prefs.ui
 msgid "None"

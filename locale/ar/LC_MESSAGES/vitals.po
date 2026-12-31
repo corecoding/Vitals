@@ -788,16 +788,20 @@ msgid "Show an icon or a text label with each value. Edit the labels under Pinne
 msgstr "إظهار أيقونة أو تسمية نصية مع كل قيمة. عدّل التسميات ضمن «المثبتة»."
 
 #: prefs.ui
-msgid "Icon"
-msgstr "أيقونة"
+msgid "Icon beside value"
+msgstr "أيقونة بجانب القيمة"
 
 #: prefs.ui
-msgid "Text"
-msgstr "نص"
+msgid "Text beside value"
+msgstr "نص بجانب القيمة"
 
 #: prefs.ui
 msgid "Text above value"
 msgstr "نص فوق القيمة"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "أيقونة فوق القيمة"
 
 #: prefs.ui
 msgid "None"

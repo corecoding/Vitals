@@ -1087,16 +1087,20 @@ msgid "Show an icon or a text label with each value. Edit the labels under Pinne
 msgstr "在每個數值旁顯示圖示或文字標籤。可在「已釘選」中編輯標籤。"
 
 #: prefs.ui
-msgid "Icon"
-msgstr "圖示"
+msgid "Icon beside value"
+msgstr "圖示在數值旁邊"
 
 #: prefs.ui
-msgid "Text"
-msgstr "文字"
+msgid "Text beside value"
+msgstr "文字在數值旁邊"
 
 #: prefs.ui
 msgid "Text above value"
 msgstr "文字在數值上方"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "圖示在數值上方"
 
 #: prefs.ui
 msgid "None"
