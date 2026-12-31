@@ -753,8 +753,8 @@ msgid "Pinned"
 msgstr "Připnuté"
 
 #: prefs.ui
-msgid "Drag to change the order in the top bar. You can also pin or unpin sensors from the Vitals dropdown menu."
-msgstr "Přetažením změníte pořadí v horní liště. Senzory můžete připnout nebo odepnout také v rozbalovacím menu Vitals."
+msgid "Drag to change the order in the top bar."
+msgstr "Přetažením změníte pořadí v horní liště."
 
 #: prefs.ui
 msgid "Add sensor"
@@ -769,9 +769,9 @@ msgstr "Přidat"
 msgid "Unpin"
 msgstr "Odepnout"
 
-#: prefs.js
-msgid "Sensors in sections that are turned off are not listed."
-msgstr "Senzory z vypnutých sekcí se nezobrazují."
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "Senzory můžete připnout nebo odepnout také v rozbalovacím menu Vitals. Senzory z vypnutých sekcí se nezobrazují."
 
 #: prefs.ui
 msgid "No sensors pinned"

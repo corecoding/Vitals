@@ -611,7 +611,7 @@
     <property name="icon-name">view-pin-symbolic</property>
     <child>
       <object class="AdwPreferencesGroup">
-        <property name="description" translatable="yes">Drag to change the order in the top bar. You can also pin or unpin sensors from the Vitals dropdown menu.</property>
+        <property name="description" translatable="yes">Drag to change the order in the top bar.</property>
         <property name="margin-start">10</property>
         <property name="margin-end">10</property>
         <child>
@@ -637,7 +637,7 @@
     <child>
       <object class="AdwPreferencesGroup">
         <property name="title" translatable="yes">Add sensor</property>
-        <property name="description" translatable="yes">Sensors in sections that are turned off are not listed.</property>
+        <property name="description" translatable="yes">You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed.</property>
         <property name="margin-start">10</property>
         <property name="margin-end">10</property>
         <child>

@@ -744,8 +744,8 @@ msgid "Pinned"
 msgstr "მიმაგრებული"
 
 #: prefs.ui
-msgid "Drag to change the order in the top bar. You can also pin or unpin sensors from the Vitals dropdown menu."
-msgstr "გადაათრიეთ ზედა ზოლში მიმდევრობის შესაცვლელად. სენსორების მიმაგრება ან მოხსნა Vitals-ის ჩამოსაშლელი მენიუდანაც შეგიძლიათ."
+msgid "Drag to change the order in the top bar."
+msgstr "გადაათრიეთ ზედა ზოლში მიმდევრობის შესაცვლელად."
 
 #: prefs.ui
 msgid "Add sensor"
@@ -760,9 +760,9 @@ msgstr "დამატება"
 msgid "Unpin"
 msgstr "მოხსნა"
 
-#: prefs.js
-msgid "Sensors in sections that are turned off are not listed."
-msgstr "გამორთული სექციების სენსორები ნაჩვენები არაა."
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "სენსორების მიმაგრება ან მოხსნა Vitals-ის ჩამოსაშლელი მენიუდანაც შეგიძლიათ. გამორთული სექციების სენსორები ნაჩვენები არაა."
 
 #: prefs.ui
 msgid "No sensors pinned"

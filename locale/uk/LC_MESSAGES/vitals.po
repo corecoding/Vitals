@@ -740,8 +740,8 @@ msgid "Pinned"
 msgstr "Закріплені"
 
 #: prefs.ui
-msgid "Drag to change the order in the top bar. You can also pin or unpin sensors from the Vitals dropdown menu."
-msgstr "Перетягніть, щоб змінити порядок на верхній панелі. Закріплювати або відкріплювати сенсори можна також у спадному меню Vitals."
+msgid "Drag to change the order in the top bar."
+msgstr "Перетягніть, щоб змінити порядок на верхній панелі."
 
 #: prefs.ui
 msgid "Add sensor"
@@ -756,9 +756,9 @@ msgstr "Додати"
 msgid "Unpin"
 msgstr "Відкріпити"
 
-#: prefs.js
-msgid "Sensors in sections that are turned off are not listed."
-msgstr "Сенсори з вимкнених розділів не показано."
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "Закріплювати або відкріплювати сенсори можна також у спадному меню Vitals. Сенсори з вимкнених розділів не показано."
 
 #: prefs.ui
 msgid "No sensors pinned"

@@ -549,8 +549,8 @@ msgid "Pinned"
 msgstr "Przypięte"
 
 #: prefs.ui
-msgid "Drag to change the order in the top bar. You can also pin or unpin sensors from the Vitals dropdown menu."
-msgstr "Przeciągnij, aby zmienić kolejność na górnym pasku. Czujniki można też przypinać i odpinać w menu rozwijanym Vitals."
+msgid "Drag to change the order in the top bar."
+msgstr "Przeciągnij, aby zmienić kolejność na górnym pasku."
 
 #: prefs.ui
 msgid "Add sensor"
@@ -565,9 +565,9 @@ msgstr "Dodaj"
 msgid "Unpin"
 msgstr "Odepnij"
 
-#: prefs.js
-msgid "Sensors in sections that are turned off are not listed."
-msgstr "Czujniki z wyłączonych sekcji nie są wyświetlane."
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "Czujniki można też przypinać i odpinać w menu rozwijanym Vitals. Czujniki z wyłączonych sekcji nie są wyświetlane."
 
 #: prefs.ui
 msgid "No sensors pinned"

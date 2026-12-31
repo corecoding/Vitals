@@ -755,7 +755,7 @@ msgid "Pinned"
 msgstr ""
 
 #: prefs.ui
-msgid "Drag to change the order in the top bar. You can also pin or unpin sensors from the Vitals dropdown menu."
+msgid "Drag to change the order in the top bar."
 msgstr ""
 
 #: prefs.ui
@@ -771,8 +771,8 @@ msgstr ""
 msgid "Unpin"
 msgstr ""
 
-#: prefs.js
-msgid "Sensors in sections that are turned off are not listed."
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
 msgstr ""
 
 #: prefs.ui

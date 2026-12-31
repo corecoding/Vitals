@@ -574,8 +574,8 @@ msgid "Pinned"
 msgstr "Sabitlenenler"
 
 #: prefs.ui
-msgid "Drag to change the order in the top bar. You can also pin or unpin sensors from the Vitals dropdown menu."
-msgstr "Üst çubuktaki sırayı değiştirmek için sürükleyin. Algılayıcıları Vitals açılır menüsünden de sabitleyebilir veya sabitlemelerini kaldırabilirsiniz."
+msgid "Drag to change the order in the top bar."
+msgstr "Üst çubuktaki sırayı değiştirmek için sürükleyin."
 
 #: prefs.ui
 msgid "Add sensor"
@@ -590,9 +590,9 @@ msgstr "Ekle"
 msgid "Unpin"
 msgstr "Sabitlemeyi kaldır"
 
-#: prefs.js
-msgid "Sensors in sections that are turned off are not listed."
-msgstr "Kapalı bölümlerdeki algılayıcılar listelenmez."
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "Algılayıcıları Vitals açılır menüsünden de sabitleyebilir veya sabitlemelerini kaldırabilirsiniz. Kapalı bölümlerdeki algılayıcılar listelenmez."
 
 #: prefs.ui
 msgid "No sensors pinned"

@@ -732,8 +732,8 @@ msgid "Pinned"
 msgstr "Épinglés"
 
 #: prefs.ui
-msgid "Drag to change the order in the top bar. You can also pin or unpin sensors from the Vitals dropdown menu."
-msgstr "Faites glisser pour modifier l'ordre dans la barre supérieure. Vous pouvez aussi épingler ou désépingler des capteurs depuis le menu déroulant de Vitals."
+msgid "Drag to change the order in the top bar."
+msgstr "Faites glisser pour modifier l'ordre dans la barre supérieure."
 
 #: prefs.ui
 msgid "Add sensor"
@@ -748,9 +748,9 @@ msgstr "Ajouter"
 msgid "Unpin"
 msgstr "Désépingler"
 
-#: prefs.js
-msgid "Sensors in sections that are turned off are not listed."
-msgstr "Les capteurs des sections désactivées ne sont pas affichés."
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "Vous pouvez aussi épingler ou désépingler des capteurs depuis le menu déroulant de Vitals. Les capteurs des sections désactivées ne sont pas affichés."
 
 #: prefs.ui
 msgid "No sensors pinned"

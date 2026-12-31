@@ -541,8 +541,8 @@ msgid "Pinned"
 msgstr "Fixados"
 
 #: prefs.ui
-msgid "Drag to change the order in the top bar. You can also pin or unpin sensors from the Vitals dropdown menu."
-msgstr "Arraste para alterar a ordem na barra superior. Você também pode fixar ou desafixar sensores no menu suspenso do Vitals."
+msgid "Drag to change the order in the top bar."
+msgstr "Arraste para alterar a ordem na barra superior."
 
 #: prefs.ui
 msgid "Add sensor"
@@ -557,9 +557,9 @@ msgstr "Adicionar"
 msgid "Unpin"
 msgstr "Desafixar"
 
-#: prefs.js
-msgid "Sensors in sections that are turned off are not listed."
-msgstr "Os sensores das seções desativadas não são listados."
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "Você também pode fixar ou desafixar sensores no menu suspenso do Vitals. Os sensores das seções desativadas não são listados."
 
 #: prefs.ui
 msgid "No sensors pinned"
