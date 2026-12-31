@@ -611,7 +611,21 @@
     <property name="icon-name">view-pin-symbolic</property>
     <child>
       <object class="AdwPreferencesGroup">
-        <property name="description" translatable="yes">Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu.</property>
+        <property name="description" translatable="yes">Drag to change the order in the top bar. You can also pin or unpin sensors from the Vitals dropdown menu.</property>
+        <property name="header-suffix">
+          <object class="GtkButton" id="add-sensor">
+            <property name="valign">center</property>
+            <property name="child">
+              <object class="AdwButtonContent">
+                <property name="icon-name">list-add-symbolic</property>
+                <property name="label" translatable="yes">Add sensor</property>
+              </object>
+            </property>
+            <style>
+              <class name="flat"/>
+            </style>
+          </object>
+        </property>
         <property name="margin-start">10</property>
         <property name="margin-end">10</property>
         <child>

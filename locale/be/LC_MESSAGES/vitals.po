@@ -577,8 +577,24 @@ msgid "Pinned"
 msgstr "Замацаваныя"
 
 #: prefs.ui
-msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
-msgstr "Перацягніце, каб змяніць парадак у верхняй панэлі. Замацоўвайце або адмацоўвайце датчыкі ў выпадным меню Vitals."
+msgid "Drag to change the order in the top bar. You can also pin or unpin sensors from the Vitals dropdown menu."
+msgstr "Перацягніце, каб змяніць парадак у верхняй панэлі. Таксама можна замацоўваць або адмацоўваць датчыкі ў выпадным меню Vitals."
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "Дадаць датчык"
+
+#: prefs.js
+msgid "Search sensors"
+msgstr "Пошук датчыкаў"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "Адмацаваць"
+
+#: prefs.js
+msgid "Sensors in sections that are turned off are not listed."
+msgstr "Датчыкі з выключаных раздзелаў не паказваюцца."
 
 #: prefs.ui
 msgid "No sensors pinned"

@@ -536,8 +536,24 @@ msgid "Pinned"
 msgstr "Закреплённые"
 
 #: prefs.ui
-msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
-msgstr "Перетащите, чтобы изменить порядок на верхней панели. Закрепляйте и открепляйте сенсоры в раскрывающемся меню Vitals."
+msgid "Drag to change the order in the top bar. You can also pin or unpin sensors from the Vitals dropdown menu."
+msgstr "Перетащите, чтобы изменить порядок на верхней панели. Закреплять и откреплять сенсоры можно и в раскрывающемся меню Vitals."
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "Добавить сенсор"
+
+#: prefs.js
+msgid "Search sensors"
+msgstr "Поиск сенсоров"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "Открепить"
+
+#: prefs.js
+msgid "Sensors in sections that are turned off are not listed."
+msgstr "Сенсоры из отключённых разделов не показаны."
 
 #: prefs.ui
 msgid "No sensors pinned"

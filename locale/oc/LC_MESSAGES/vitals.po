@@ -548,8 +548,24 @@ msgid "Pinned"
 msgstr "Espinglats"
 
 #: prefs.ui
-msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
-msgstr "Lisatz per cambiar l’òrdre dins la barra superiora. Espinglatz o desespinglatz de captaires dempuèi lo menú desenrotlant de Vitals."
+msgid "Drag to change the order in the top bar. You can also pin or unpin sensors from the Vitals dropdown menu."
+msgstr "Lisatz per cambiar l’òrdre dins la barra superiora. Podètz tanben espinglar o desespinglar de captaires dempuèi lo menú desenrotlant de Vitals."
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "Apondre un captaire"
+
+#: prefs.js
+msgid "Search sensors"
+msgstr "Cercar de captaires"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "Desespinglar"
+
+#: prefs.js
+msgid "Sensors in sections that are turned off are not listed."
+msgstr "Los captaires de las seccions desactivadas son pas afichats."
 
 #: prefs.ui
 msgid "No sensors pinned"

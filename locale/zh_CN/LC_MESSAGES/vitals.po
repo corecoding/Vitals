@@ -543,8 +543,24 @@ msgid "Pinned"
 msgstr "已固定"
 
 #: prefs.ui
-msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
-msgstr "拖动以更改顶栏中的顺序。可在 Vitals 下拉菜单中固定或取消固定传感器。"
+msgid "Drag to change the order in the top bar. You can also pin or unpin sensors from the Vitals dropdown menu."
+msgstr "拖动以更改顶栏中的顺序。也可以在 Vitals 下拉菜单中固定或取消固定传感器。"
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "添加传感器"
+
+#: prefs.js
+msgid "Search sensors"
+msgstr "搜索传感器"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "取消固定"
+
+#: prefs.js
+msgid "Sensors in sections that are turned off are not listed."
+msgstr "已关闭部分中的传感器不会列出。"
 
 #: prefs.ui
 msgid "No sensors pinned"

@@ -1,5 +1,7 @@
 // Run with gjs -m tools/test-pinned.js
-import {defaultPanelLabel, describePinnedSensor, movePinnedSensor, pinnedSensors} from '../helpers/pinned.js';
+import {
+    aggregateKeys, defaultPanelLabel, describePinnedSensor, movePinnedSensor, pinnedSensors, sensorSection, setSensorPinned,
+} from '../helpers/pinned.js';
 
 function check(actual, expected) {
     let [a, e] = [JSON.stringify(actual), JSON.stringify(expected)];
@@ -18,6 +20,17 @@ check(movePinnedSensor(list, 'a', 'a'), null);
 check(movePinnedSensor(list, 'a', undefined), null);
 check(movePinnedSensor(list, 'dropped text', 'a'), null);
 check(list, ['a', 'b', 'c', 'd']);
+
+check(setSensorPinned(['a', 'b'], 'c', true), ['a', 'b', 'c']);
+check(setSensorPinned(['_default_icon_'], 'a', true), ['a']);
+check(setSensorPinned(['a', 'b'], 'a', false), ['b']);
+check(setSensorPinned(['a'], 'a', false), ['_default_icon_']);
+
+check(sensorSection('__network-rx_max__'), 'network');
+check(sensorSection('_gpu#2_usage_'), 'gpu');
+check(aggregateKeys(['_temperature_a_', '_fan_a_', '_fan_b_', '_memory_usage_', '_memory_free_']),
+    ['__fan_avg__', '__fan_min__', '__fan_max__']);
+check(aggregateKeys(['_network-rx_eth0_rx_']), ['__network-rx_boot__', '__network-rx_ses__', '__network-rx_max__']);
 
 const describe = key => Object.values(describePinnedSensor(key));
 check(describe('_memory_usage_'), ['Memory', 1, 'Usage', 'memory-symbolic.svg']);

@@ -735,8 +735,24 @@ msgid "Pinned"
 msgstr "ပင်ထိုးထားသော"
 
 #: prefs.ui
-msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
-msgstr "ထိပ်ဆုံးတန်းရှိ အစီအစဉ်ကို ပြောင်းရန် ဆွဲပါ။ Vitals ၏ ဆွဲချမီနူးမှ အာရုံခံစက်များကို ပင်ထိုးပါ သို့မဟုတ် ပင်ဖြုတ်ပါ။"
+msgid "Drag to change the order in the top bar. You can also pin or unpin sensors from the Vitals dropdown menu."
+msgstr "ထိပ်ဆုံးတန်းရှိ အစီအစဉ်ကို ပြောင်းရန် ဆွဲပါ။ Vitals ၏ ဆွဲချမီနူးမှလည်း အာရုံခံစက်များကို ပင်ထိုးနိုင် သို့မဟုတ် ပင်ဖြုတ်နိုင်သည်။"
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "အာရုံခံစက် ထည့်ရန်"
+
+#: prefs.js
+msgid "Search sensors"
+msgstr "အာရုံခံစက်များ ရှာရန်"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "ပင်ဖြုတ်ရန်"
+
+#: prefs.js
+msgid "Sensors in sections that are turned off are not listed."
+msgstr "ပိတ်ထားသော ကဏ္ဍများမှ အာရုံခံစက်များကို မပြပါ။"
 
 #: prefs.ui
 msgid "No sensors pinned"

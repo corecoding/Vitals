@@ -41,6 +41,38 @@ export function movePinnedSensor(hotSensors, key, targetKey) {
     return sensors;
 }
 
+// Add key to the end of the list, or take it out. An empty panel gets the placeholder
+// icon, or there would be nothing to click.
+export function setSensorPinned(hotSensors, key, pinned) {
+    let sensors = pinnedSensors(hotSensors).filter(other => other !== key);
+    if (pinned)
+        sensors.push(key);
+    return sensors.length > 0 ? sensors : [DEFAULT_ICON_KEY];
+}
+
+// Catalog name of the section a sensor belongs to, e.g. 'network' or 'gpu'.
+export function sensorSection(key) {
+    return key.replace(/^_+/, '').split(/[_#-]/)[0];
+}
+
+// Totals and averages that values.js calculates from the given sensors.
+export function aggregateKeys(keys) {
+    let counts = {};
+    for (let key of keys) {
+        let type = key.replace(/^_+/, '').split('_')[0];
+        counts[type] = (counts[type] ?? 0) + 1;
+    }
+
+    return Object.entries(counts).flatMap(([type, count]) => {
+        let names = [];
+        if (type === 'network-rx' || type === 'network-tx')
+            names = Object.keys(networkAggregateLabels);
+        else if (sensorCatalog[type]?.hwmon && count > 1)
+            names = Object.keys(aggregateLabels);
+        return names.map(name => `__${type}_${name}__`);
+    });
+}
+
 // Text the top bar shows for a sensor without a custom label, e.g. 'CPU' or 'GPU2'.
 export function defaultPanelLabel(key, multipleGpus) {
     let [type] = key.replace(/^_+/, '').split('_');

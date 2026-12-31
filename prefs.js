@@ -18,10 +18,13 @@ import {
 } from './helpers/colors.js';
 import {
     PanelIndicator,
+    aggregateKeys,
     defaultPanelLabel,
     describePinnedSensor,
     movePinnedSensor,
     pinnedSensors,
+    sensorSection,
+    setSensorPinned,
 } from './helpers/pinned.js';
 import {upgradeSettings} from './helpers/upgrade.js';
 import * as SensorsModule from './sensors.js';
@@ -59,6 +62,8 @@ class Settings {
         this._discoveredLabels = {};
         // sensor key -> row in the pinned sensors list.
         this._pinnedRows = new Map();
+        // widgets of the sensor picker while it is open
+        this._picker = null;
         this._sensors = null;
         this._sensorDiscoveryTimeoutId = 0;
         this._bind_sensor_page_gates();
@@ -98,15 +103,14 @@ class Settings {
             return;
 
         this._sensors = new SensorsModule.Sensors(this._settings, sensorCatalog, _);
-        let collect = (label, value, type, format) => {
-            this._collect_discovered_sensor(label, type, format);
-        };
+
+        // only the Shell can measure this one
+        this._collect_discovered_sensor('Refresh Rate', 'gpu#1', 'hertz');
 
         // First pass starts hwmon discovery; second pass fills processor deltas.
-        this._sensors.query(collect, 1);
+        this._query_discovery();
         GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
-            if (this._sensors)
-                this._sensors.query(collect, 1);
+            this._query_discovery();
             return GLib.SOURCE_REMOVE;
         });
         this._sensorDiscoveryTimeoutId = GLib.timeout_add_seconds(
@@ -116,6 +120,12 @@ class Settings {
                 this._refresh_pinned_sensor_rows();
                 return GLib.SOURCE_REMOVE;
             });
+    }
+
+    _query_discovery() {
+        this._sensors?.query((label, value, type, format) => {
+            this._collect_discovered_sensor(label, type, format);
+        }, 1);
     }
 
     _collect_discovered_sensor(label, type, format) {
@@ -406,8 +416,10 @@ class Settings {
         this._pinnedList = this.builder.get_object('pinned-sensors');
         this._pinnedSensorsChangedId = this._settings.connect('changed::hot-sensors', () => {
             this._sync_pinned_sensors();
+            this._sync_sensor_picker();
         });
         this._sync_pinned_sensors();
+        this.builder.get_object('add-sensor').connect('clicked', () => this._open_sensor_picker());
 
         this.builder.get_object('panel-indicator').connect('changed', () => this._sync_panel_indicator());
     }
@@ -459,6 +471,130 @@ class Settings {
             row._sensorIcon.set_from_icon_name(icon.replace('.svg', ''));
             row._labelEntry.set_placeholder_text(defaultPanelLabel(key, multipleGpus));
         }
+    }
+
+    _set_sensor_pinned(key, pinned) {
+        let sensors = this._settings.get_strv('hot-sensors');
+        if (sensors.includes(key) !== pinned)
+            this._settings.set_strv('hot-sensors', setSensorPinned(sensors, key, pinned));
+    }
+
+    _open_sensor_picker() {
+        let window = new Adw.Window({
+            title: _('Sensors'),
+            modal: true,
+            transient_for: this._pinnedList.get_root(),
+            default_width: 420,
+            default_height: 560,
+        });
+        let search = new Gtk.SearchEntry({
+            placeholder_text: _('Search sensors'),
+            margin_start: 12,
+            margin_end: 12,
+            margin_bottom: 6,
+        });
+        let content = new Adw.Bin();
+        let view = new Adw.ToolbarView({content});
+        view.add_top_bar(new Adw.HeaderBar());
+        view.add_top_bar(search);
+        window.set_content(view);
+
+        this._picker = {content, search, checks: new Map()};
+        this._fill_sensor_picker();
+        search.connect('search-changed', () => this._filter_sensor_picker());
+        search.connect('stop-search', () => window.close());
+
+        // sections turned on since Preferences opened have not been read yet
+        this._sensors?.rediscoverHardwareMonitors();
+        this._query_discovery();
+        let refillId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
+            refillId = 0;
+            if (this._pinnable_sensors().length !== this._picker.checks.size)
+                this._fill_sensor_picker();
+            return GLib.SOURCE_REMOVE;
+        });
+        window.connect('close-request', () => {
+            if (refillId)
+                GLib.source_remove(refillId);
+            this._picker = null;
+            return false;
+        });
+        window.present();
+        search.grab_focus();
+    }
+
+    _pinnable_sensors() {
+        let keys = Object.keys(this._discoveredLabels);
+        return keys.concat(aggregateKeys(keys)).filter(key => {
+            let section = sensorSection(key);
+            return section in sensorCatalog && this._settings.get_boolean('show-' + section);
+        });
+    }
+
+    _fill_sensor_picker() {
+        let page = new Adw.PreferencesPage();
+        page.add(new Adw.PreferencesGroup({
+            description: _('Sensors in sections that are turned off are not listed.'),
+        }));
+
+        let sections = Object.keys(sensorCatalog);
+        let sensors = this._pinnable_sensors().map(key => {
+            let {group, number, label, icon} = describePinnedSensor(key);
+            return {
+                key,
+                icon,
+                order: sections.indexOf(sensorSection(key)) + number / 100,
+                heading: number > 1 ? `${_(group)} ${number}` : _(group),
+                title: _(this._discoveredLabels[key] ?? label),
+            };
+        });
+        sensors.sort((a, b) => a.order - b.order ||
+            a.title.localeCompare(b.title, undefined, {numeric: true, sensitivity: 'base'}));
+
+        this._picker.checks.clear();
+        this._picker.groups = new Map();
+        for (let {key, icon, heading, title} of sensors) {
+            let group = this._picker.groups.get(heading);
+            if (!group) {
+                group = new Adw.PreferencesGroup({title: heading});
+                this._picker.groups.set(heading, group);
+                page.add(group);
+            }
+
+            let check = new Gtk.CheckButton({valign: Gtk.Align.CENTER});
+            let row = new Adw.ActionRow({use_markup: false, title, activatable_widget: check});
+            // prefixes are added right to left
+            row.add_prefix(new Gtk.Image({pixel_size: 16, icon_name: icon.replace('.svg', '')}));
+            row.add_prefix(check);
+            group.add(row);
+            this._picker.checks.set(key, {check, row, group, text: `${heading} ${title}`.toLowerCase()});
+        }
+        this._sync_sensor_picker();
+        for (let [key, {check}] of this._picker.checks)
+            check.connect('toggled', () => this._set_sensor_pinned(key, check.active));
+        this._filter_sensor_picker();
+        this._picker.content.set_child(page);
+    }
+
+    _sync_sensor_picker() {
+        if (!this._picker)
+            return;
+
+        let pinned = pinnedSensors(this._settings.get_strv('hot-sensors'));
+        for (let [key, {check}] of this._picker.checks)
+            check.set_active(pinned.includes(key));
+    }
+
+    _filter_sensor_picker() {
+        let words = this._picker.search.get_text().toLowerCase().split(/\s+/);
+        let visible = new Set();
+        for (let {row, group, text} of this._picker.checks.values()) {
+            row.visible = words.every(word => text.includes(word));
+            if (row.visible)
+                visible.add(group);
+        }
+        for (let group of this._picker.groups.values())
+            group.visible = visible.has(group);
     }
 
     _move_pinned_sensor(key, targetKey) {
@@ -518,6 +654,10 @@ class Settings {
         };
         row._upButton = addMoveButton(-1, 'go-up-symbolic', _('Move up'));
         row._downButton = addMoveButton(1, 'go-down-symbolic', _('Move down'));
+
+        let unpinButton = this._flatButton({icon_name: 'window-close-symbolic', tooltip_text: _('Unpin')});
+        unpinButton.connect('clicked', () => this._set_sensor_pinned(key, false));
+        row.add_suffix(unpinButton);
 
         let dragSource = new Gtk.DragSource({actions: Gdk.DragAction.MOVE});
         dragSource.connect('prepare', (source, x, y) => {

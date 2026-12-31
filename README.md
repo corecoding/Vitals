@@ -60,7 +60,7 @@ Vitals is a GNOME Shell extension for displaying your computer's temperature, vo
 
 ## Ordering sensors in the top bar
 
-Open **Preferences → General → Pinned**, then drag the sensors into the order you want or use the arrow buttons.
+Open **Preferences → General → Pinned**, then drag the sensors into the order you want or use the arrow buttons. You can also add and remove sensors there.
 
 ## Beta testing
 

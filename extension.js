@@ -77,7 +77,7 @@ var VitalsMenuButton = GObject.registerClass({
             'changed::update-time', this._initializeTimer.bind(this),
             'changed::position-in-panel', this._positionInPanelChanged.bind(this),
             'changed::menu-centered', this._positionInPanelChanged.bind(this),
-            'changed::hot-sensors', this._reorderHotItems.bind(this),
+            'changed::hot-sensors', this._syncHotItems.bind(this),
             this);
 
         let settings = [ 'use-higher-precision', 'alphabetize', 'hide-zeros',
@@ -364,15 +364,31 @@ var VitalsMenuButton = GObject.registerClass({
         }
     }
 
-    // Match the panel to the saved order (#93). Only moves existing items: pinning,
-    // unpinning and group toggles redraw the panel themselves.
-    _reorderHotItems() {
-        let index = 0;
-        for (let key of pinnedSensors(this._settings.get_strv('hot-sensors'))) {
-            let item = this._hotItems[key];
-            if (item)
-                this._menuLayout.set_child_at_index(item, index++);
+    // Match the panel to the saved list, which Preferences can reorder (#93), add to and remove from.
+    _syncHotItems() {
+        let keys = pinnedSensors(this._settings.get_strv('hot-sensors'));
+        if (keys.length === 0)
+            keys = ['_default_icon_'];
+
+        for (let key of Object.keys(this._hotItems)) {
+            if (!keys.includes(key))
+                this._removeHotItem(key);
         }
+
+        let added = keys.filter(key => !(key in this._hotItems));
+        for (let key of added)
+            this._drawHotItem(key);
+
+        keys.forEach((key, index) => this._menuLayout.set_child_at_index(this._hotItems[key], index));
+
+        for (let key in this._sensorMenuItems) {
+            if (!key.includes('-group'))
+                this._sensorMenuItems[key].checked = key in this._hotLabels;
+        }
+
+        // sensors are only read while pinned or while the menu is open
+        if (added.length > 0)
+            this._querySensors();
     }
 
     _redrawHotSensors() {
@@ -400,11 +416,14 @@ var VitalsMenuButton = GObject.registerClass({
 
     _drawMenu() {
         // grab list of selected menubar icons
-        for (let key of this._settings.get_strv('hot-sensors')) {
-            // reuse dropdown value/icon/style so pin doesn't flash "…" or uncolored text
-            let menuItem = this._sensorMenuItems[key];
-            this._createHotItem(key, menuItem?.value, menuItem?.gicon, menuItem?.valueStyle);
-        }
+        for (let key of this._settings.get_strv('hot-sensors'))
+            this._drawHotItem(key);
+    }
+
+    _drawHotItem(key) {
+        // reuse dropdown value/icon/style so pin doesn't flash "…" or uncolored text
+        let menuItem = this._sensorMenuItems[key];
+        this._createHotItem(key, menuItem?.value, menuItem?.gicon, menuItem?.valueStyle);
     }
 
     _destroyTimer() {

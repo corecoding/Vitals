@@ -760,8 +760,24 @@ msgid "Pinned"
 msgstr "المثبتة"
 
 #: prefs.ui
-msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
-msgstr "اسحب لتغيير الترتيب في الشريط العلوي. ثبّت الحساسات أو ألغِ تثبيتها من قائمة Vitals المنسدلة."
+msgid "Drag to change the order in the top bar. You can also pin or unpin sensors from the Vitals dropdown menu."
+msgstr "اسحب لتغيير الترتيب في الشريط العلوي. يمكنك أيضًا تثبيت الحساسات أو إلغاء تثبيتها من قائمة Vitals المنسدلة."
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "إضافة حساس"
+
+#: prefs.js
+msgid "Search sensors"
+msgstr "البحث في الحساسات"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "إلغاء التثبيت"
+
+#: prefs.js
+msgid "Sensors in sections that are turned off are not listed."
+msgstr "لا تظهر حساسات الأقسام المعطّلة."
 
 #: prefs.ui
 msgid "No sensors pinned"

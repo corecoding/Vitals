@@ -550,8 +550,24 @@ msgid "Pinned"
 msgstr "Kiinnitetyt"
 
 #: prefs.ui
-msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
-msgstr "Muuta järjestystä yläpalkissa vetämällä. Kiinnitä tai irrota antureita Vitalsin pudotusvalikosta."
+msgid "Drag to change the order in the top bar. You can also pin or unpin sensors from the Vitals dropdown menu."
+msgstr "Muuta järjestystä yläpalkissa vetämällä. Voit kiinnittää tai irrottaa antureita myös Vitalsin pudotusvalikosta."
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "Lisää anturi"
+
+#: prefs.js
+msgid "Search sensors"
+msgstr "Etsi antureita"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "Irrota"
+
+#: prefs.js
+msgid "Sensors in sections that are turned off are not listed."
+msgstr "Pois käytöstä olevien osioiden antureita ei näytetä."
 
 #: prefs.ui
 msgid "No sensors pinned"

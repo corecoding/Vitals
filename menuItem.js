@@ -42,6 +42,11 @@ export const MenuItem = GObject.registerClass({
         return this._checked;
     }
 
+    set checked(checked) {
+        this._checked = checked;
+        this._updateOrnament();
+    }
+
     get key() {
         return this._key;
     }
