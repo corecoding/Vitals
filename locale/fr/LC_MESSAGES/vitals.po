@@ -747,6 +747,10 @@ msgstr "Déplacer vers le haut"
 msgid "Move down"
 msgstr "Déplacer vers le bas"
 
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Consommation électrique du processeur et de la mémoire. La plupart des systèmes n'autorisent que les administrateurs à lire ces capteurs."
+
 #~ msgid "Battery slot to monitor"
 #~ msgstr "Batterie a surveiller"
 

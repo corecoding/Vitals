@@ -755,6 +755,10 @@ msgstr "Перемістити вгору"
 msgid "Move down"
 msgstr "Перемістити вниз"
 
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Енергоспоживання процесора та пам'яті. У більшості систем читати ці сенсори можуть лише адміністратори."
+
 #~ msgid "Battery slot to monitor"
 #~ msgstr "Акумуляторний слот для моніторингу"
 

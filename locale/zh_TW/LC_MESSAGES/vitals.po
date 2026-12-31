@@ -1073,3 +1073,7 @@ msgstr "上移"
 #: prefs.js
 msgid "Move down"
 msgstr "下移"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "處理器和記憶體的耗電量。大多數系統只允許管理員讀取這些感測器。"

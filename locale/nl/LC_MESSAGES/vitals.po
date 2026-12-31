@@ -557,3 +557,7 @@ msgstr "Omhoog verplaatsen"
 #: prefs.js
 msgid "Move down"
 msgstr "Omlaag verplaatsen"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Stroomverbruik van processor en geheugen. Op de meeste systemen mogen alleen beheerders deze sensoren uitlezen."

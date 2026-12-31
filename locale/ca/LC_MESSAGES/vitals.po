@@ -750,6 +750,10 @@ msgstr "Mou amunt"
 msgid "Move down"
 msgstr "Mou avall"
 
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Consum d'energia del processador i la memòria. La majoria de sistemes només permeten llegir aquests sensors als administradors."
+
 #~ msgid "Battery slot to monitor"
 #~ msgstr "Ranura de bateria que cal monitoritzar"
 

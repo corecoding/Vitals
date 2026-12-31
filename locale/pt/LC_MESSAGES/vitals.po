@@ -567,3 +567,7 @@ msgstr "Mover para cima"
 #: prefs.js
 msgid "Move down"
 msgstr "Mover para baixo"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Consumo de energia do processador e da memória. A maioria dos sistemas só permite que os administradores leiam estes sensores."

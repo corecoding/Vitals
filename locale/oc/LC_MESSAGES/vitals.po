@@ -562,3 +562,7 @@ msgstr "Desplaçar cap amont"
 #: prefs.js
 msgid "Move down"
 msgstr "Desplaçar cap aval"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Consum electric del processor e de la memòria. La màger part dels sistèmas autorizan pas que los administrators a legir aqueles captaires."

@@ -768,6 +768,10 @@ msgstr "Posunout nahoru"
 msgid "Move down"
 msgstr "Posunout dolů"
 
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Spotřeba energie procesoru a paměti. Většina systémů povoluje čtení těchto senzorů pouze správcům."
+
 #~ msgid "Battery slot to monitor"
 #~ msgstr "Slot baterie, která se má monitorovat"
 

@@ -591,3 +591,7 @@ msgstr "Перамясціць вышэй"
 #: prefs.js
 msgid "Move down"
 msgstr "Перамясціць ніжэй"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Энергаспажыванне працэсара і памяці. Большасць сістэм дазваляе чытаць гэтыя датчыкі толькі адміністратарам."

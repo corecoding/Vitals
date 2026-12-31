@@ -812,6 +812,7 @@
         <child>
           <object class="AdwActionRow">
             <property name="title" translatable="yes">Read powercap</property>
+            <property name="subtitle" translatable="yes">Processor and memory power usage. Most systems only allow administrators to read these sensors.</property>
             <property name="activatable-widget">use-powercap</property>
             <child type="suffix">
               <object class="GtkSwitch" id="use-powercap">
