@@ -568,3 +568,27 @@ msgstr "Boş"
 #: sensors.js:471
 msgid "storage"
 msgstr "depolama"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "Sabitlenenler"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr "Üst çubuktaki sırayı değiştirmek için sürükleyin. Vitals açılır menüsünden algılayıcıları sabitleyebilir veya sabitlemelerini kaldırabilirsiniz."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Sabitlenmiş algılayıcı yok"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Yukarı taşı"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Aşağı taşı"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "İşlemci ve bellek güç tüketimi. Çoğu sistem bu algılayıcıları yalnızca yöneticilerin okumasına izin verir."

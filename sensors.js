@@ -29,6 +29,7 @@ import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
 import * as SubProcessModule from './helpers/subprocess.js';
 import * as FileModule from './helpers/file.js';
+import {hwmonPrefixes} from './helpers/catalog.js';
 
 let GTop, hasGTop = true;
 try {
@@ -36,6 +37,16 @@ try {
 } catch (err) {
     log(err);
     hasGTop = false;
+};
+
+// UPower EnumerateDevices / GetAll return promises when no callback is passed
+Gio._promisify(Gio.DBusConnection.prototype, 'call');
+const UPOWER_KIND_UPS = 3;
+
+const HYBRID_LABELS = {
+    'P': 'Performance cores',
+    'E': 'Efficiency cores',
+    'LPE': 'LP efficiency cores',
 };
 
 export const Sensors = GObject.registerClass({
@@ -49,6 +60,8 @@ export const Sensors = GObject.registerClass({
         this.resetHistory();
 
         this._last_processor = { 'core': {}, 'speed': [] };
+        this._hybridCores = null;
+        this._detectHybridCores();
 
         this._settingChangedSignals = [];
         this._addSettingChangedSignal('show-gpu', this._reconfigureNvidiaSmiProcess.bind(this));
@@ -153,14 +166,19 @@ export const Sensors = GObject.registerClass({
                 continue;
             }
 
-            if (sensor == 'temperature' || sensor == 'voltage' || sensor == 'fan') {
+            if (sensor in hwmonPrefixes) {
                 // wantedKeys filters individual hwmon files when the menu is closed
                 this._queryTempVoltFan(callback, sensor, wantedKeys);
+
+                if (sensor == 'power') this._queryPowercap(callback, dwell);
             } else {
                 let method = '_query' + sensor[0].toUpperCase() + sensor.slice(1);
                 this[method](callback, dwell);
             }
         }
+
+        // /proc/cpuinfo readers above already hold this poll's promise
+        this._cpuinfo = null;
     }
 
     _queryTempVoltFan(callback, type, wantedKeys) {
@@ -203,6 +221,11 @@ export const Sensors = GObject.registerClass({
             this._returnValue(callback, 'Allocated', used, 'memory', 'memory');
             this._returnValue(callback, 'Cached', cached, 'memory', 'memory');
             this._returnValue(callback, 'Free', memFree, 'memory', 'memory');
+
+            // swap shares /proc/meminfo with memory, so there is no separate read to skip
+            if (!this._settings.get_boolean('include-memory-swap'))
+                return;
+
             this._returnValue(callback, 'Swap Total', swapTotal, 'memory', 'memory');
             this._returnValue(callback, 'Swap Free', swapFree, 'memory', 'memory');
             this._returnValue(callback, 'Swap Used', swapUsed, 'memory', 'memory');
@@ -229,6 +252,10 @@ export const Sensors = GObject.registerClass({
             }
 
             let cores = Object.keys(statistics).length - 1;
+            let hybrid = this._hybridCores;
+            let groupDelta = { 'P': 0, 'E': 0, 'LPE': 0 };
+            // every core is seeded by the same /proc/stat read as the 'cpu' total
+            let groupSeeded = hybrid && this._last_processor['core']['cpu'] > 0;
 
             for (let cpu in statistics) {
                 let total = statistics[cpu];
@@ -242,12 +269,29 @@ export const Sensors = GObject.registerClass({
                         delta = delta / cores;
                         this._returnValue(callback, 'processor', delta / 100, 'processor-group', 'percent');
                         this._returnValue(callback, 'Usage', delta / 100, 'processor', 'percent');
-                    } else if (this._settings.get_boolean('include-processor-cores')) {
-                        this._returnValue(callback, this._gettext('Core %d').format(cpu.substr(3)), delta / 100, 'processor', 'percent');
+                    } else {
+                        let core = parseInt(cpu.substr(3));
+                        let kind = hybrid?.types[core];
+                        if (kind) groupDelta[kind] += delta;
+
+                        if (this._settings.get_boolean('include-processor-cores')) {
+                            let label = this._gettext('Core %d').format(core);
+                            if (kind) label += ' (' + kind + ')';
+                            this._returnValue(callback, label, delta / 100, 'processor', 'percent');
+                        }
                     }
                 }
 
                 this._last_processor['core'][cpu] = total;
+            }
+
+            // hybrid Intel: average usage per core type (offline cores count as idle)
+            if (groupSeeded) {
+                for (let kind in hybrid.counts) {
+                    let count = hybrid.counts[kind];
+                    if (count > 0)
+                        this._returnValue(callback, HYBRID_LABELS[kind], groupDelta[kind] / count / 100, 'processor', 'percent');
+                }
             }
 
             // per-core cpufreq: prefs override, or fallback when cpuinfo has no MHz
@@ -264,7 +308,7 @@ export const Sensors = GObject.registerClass({
         }
 
         if (this._useCpuinfoFrequency()) {
-            new FileModule.File('/proc/cpuinfo').read("\n").then(lines => {
+            this._readCpuinfo().then(lines => {
                 let freqs = [];
                 for (let line of lines) {
                     // grab megahertz
@@ -283,6 +327,38 @@ export const Sensors = GObject.registerClass({
         } else if (Object.values(this._last_processor['speed']).length > 0) {
             this._returnFrequencies(callback, Object.values(this._last_processor['speed']), 1000);
         }
+    }
+
+    // Intel hybrid (Alder Lake and newer) exposes cpu_core / cpu_atom PMUs.
+    // LP E-cores (Meteor/Lunar/Panther Lake low-power island) are atom cores without L3.
+    // Leaves _hybridCores null on non-hybrid systems so Vitals behaves as before.
+    async _detectHybridCores() {
+        let readList = path => new FileModule.File(path).read().then(text => text.trim().split(',').flatMap(part => {
+            let [a, b = a] = part.split('-').map(n => parseInt(n));
+            return isNaN(a) ? [] : Array.from({ length: b - a + 1 }, (_, i) => a + i);
+        })).catch(() => []);
+        let hasL3 = c => new FileModule.File('/sys/devices/system/cpu/cpu' + c + '/cache').list().then(f => f.includes('index3')).catch(() => false);
+
+        let [pCores, eCores] = await Promise.all([readList('/sys/devices/cpu_core/cpus'), readList('/sys/devices/cpu_atom/cpus')]);
+        if (!pCores.length || !eCores.length)
+            return;
+
+        let types = {}, counts = { 'P': pCores.length, 'E': 0, 'LPE': 0 };
+        for (let c of pCores) types[c] = 'P';
+
+        // only split LP E-cores out if the P-cores themselves report an L3
+        let canSplit = await hasL3(pCores[0]);
+        for (let c of eCores) {
+            let kind = (canSplit && !(await hasL3(c))) ? 'LPE' : 'E';
+            types[c] = kind;
+            counts[kind]++;
+        }
+
+        this._hybridCores = { types, counts };
+    }
+
+    _readCpuinfo() {
+        return this._cpuinfo ??= new FileModule.File('/proc/cpuinfo').read('\n');
     }
 
     _cpufreqPath(core, file) {
@@ -442,6 +518,12 @@ export const Sensors = GObject.registerClass({
     _queryBattery(callback) {
         let battery_slot = this._settings.get_int('battery-slot');
 
+        // index matches prefs.ui; a UPS is not a sysfs power_supply name
+        if (battery_slot == 8) {
+            this._queryUPowerBattery(callback);
+            return;
+        }
+
         // create a mapping of indices to battery paths (from prefs.ui)
         const BATTERY_PATHS = {
             0: 'BAT0',
@@ -564,6 +646,69 @@ export const Sensors = GObject.registerClass({
                 this._returnValue(callback, 'Time left', output['STATUS'], 'battery', '');
             }
         }).catch(err => { });
+    }
+
+    // UPower device kind UPS. Enumerate so the object path is not hardcoded.
+    async _queryUPowerBattery(callback) {
+        try {
+            let props = this._upowerUpsPath && await this._readUPowerProps(this._upowerUpsPath);
+            if (props?.Type != UPOWER_KIND_UPS) {
+                this._upowerUpsPath = null;
+                let reply = await Gio.DBus.system.call('org.freedesktop.UPower', '/org/freedesktop/UPower', 'org.freedesktop.UPower',
+                    'EnumerateDevices', null, new GLib.VariantType('(ao)'), Gio.DBusCallFlags.NONE, -1, null);
+
+                for (let path of reply.deepUnpack()[0]) {
+                    props = await this._readUPowerProps(path).catch(() => null);
+                    if (props?.Type == UPOWER_KIND_UPS) {
+                        this._upowerUpsPath = path;
+                        break;
+                    }
+                }
+            }
+
+            if (this._upowerUpsPath)
+                this._publishUPowerBattery(callback, props);
+        } catch (e) { }
+    }
+
+    async _readUPowerProps(path) {
+        let reply = await Gio.DBus.system.call('org.freedesktop.UPower', path, 'org.freedesktop.DBus.Properties', 'GetAll',
+            new GLib.Variant('(s)', ['org.freedesktop.UPower.Device']), new GLib.VariantType('(a{sv})'), Gio.DBusCallFlags.NONE, -1, null);
+        return reply.recursiveUnpack()[0];
+    }
+
+    _publishUPowerBattery(callback, props) {
+        const states = ['Unknown', 'Charging', 'Discharging', 'Empty', 'Full', 'Pending charge', 'Pending discharge'];
+        let state = props.State;
+        if (state !== undefined)
+            this._returnValue(callback, 'State', states[state] || 'Unknown', 'battery', 'string');
+
+        let percentage = props.Percentage;
+        if (typeof percentage == 'number') {
+            let fraction = percentage / 100;
+            this._returnValue(callback, 'Percentage', fraction, 'battery', 'percent');
+            // laptop group header is watts; this UPS does not report a load
+            this._returnValue(callback, 'battery', fraction, 'battery-group', 'percent');
+        }
+
+        // charging or pending charge reports time to full; fall back to time to empty
+        let seconds = (state == 1 || state == 5) && props.TimeToFull > 0 ? props.TimeToFull : props.TimeToEmpty;
+        if (seconds > 0)
+            this._returnValue(callback, 'Time left', seconds, 'battery', 'runtime');
+    }
+
+    _queryPowercap(callback, dwell) {
+        if (!this._settings.get_boolean('use-powercap')) return;
+
+        for (let instance of this._powercapInstances) {
+            new FileModule.File(instance.path).read().then(text => {
+                // energy_uj is a cumulative counter; skip the first read and counter wraparound
+                let energy = parseInt(text);
+                if (instance.energy > 0 && energy >= instance.energy)
+                    this._returnValue(callback, instance.name, (energy - instance.energy) / dwell, 'power', 'power');
+                instance.energy = energy;
+            }).catch(err => { });
+        }
     }
 
     _initFrameMonitor() {
@@ -850,21 +995,19 @@ export const Sensors = GObject.registerClass({
     }
 
     _discoverHardwareMonitors(callback) {
-        this._tempVoltFanSensors = { 'temperature': {}, 'voltage': {}, 'fan': {} };
+        this._tempVoltFanSensors = {};
 
         let hwbase = '/sys/class/hwmon/';
 
         // process sensor_types now so it is not called multiple times below
         let sensor_types = {};
+        for (let [type, prefix] of Object.entries(hwmonPrefixes)) {
+            this._tempVoltFanSensors[type] = {};
+            if (this._settings.get_boolean('show-' + type))
+                sensor_types[prefix] = type;
+        }
 
-        if (this._settings.get_boolean('show-temperature'))
-            sensor_types['temp'] = 'temperature';
-
-        if (this._settings.get_boolean('show-voltage'))
-            sensor_types['in'] = 'voltage';
-
-        if (this._settings.get_boolean('show-fan'))
-            sensor_types['fan'] = 'fan';
+        let coreNumbersPromise = this._readCoreNumbers();
 
         // a little informal, but this code has zero I/O block
         new FileModule.File(hwbase).list().then(files => {
@@ -874,8 +1017,9 @@ export const Sensors = GObject.registerClass({
                     // are we dealing with a CPU?
                     if (name == 'coretemp') {
                         // determine which processor (socket) we are dealing with
-                        new FileModule.File(hwbase + file + '/temp1_label').read().then(prefix => {
-                            this._processTempVoltFan(callback, sensor_types, prefix, hwbase + file, file);
+                        new FileModule.File(hwbase + file + '/temp1_label').read().then(async prefix => {
+                            let coreNumbers = await coreNumbersPromise;
+                            this._processTempVoltFan(callback, sensor_types, prefix, hwbase + file, file, coreNumbers);
                         }).catch(err => {
                             // this shouldn't be necessary, but just in case temp1_label doesn't exist
                             // attempt to fix #266
@@ -900,7 +1044,34 @@ export const Sensors = GObject.registerClass({
         this._reconfigureNvidiaSmiProcess();
         this._discoverGpuDrm();
         this._discoverNetworkIfaces(callback);
+        this._discoverPowercapInstances();
         this._initFrameMonitor();
+    }
+
+    // coretemp labels use hardware core ids, which have gaps. Map "socket:core id" to the
+    // lowest logical CPU so temperatures are numbered like per-core usage.
+    _readCoreNumbers() {
+        return this._readCpuinfo().then(lines => {
+            let numbers = {}, cpu = null, socket = null;
+
+            for (let line of lines) {
+                let match = line.match(/^(processor|physical id|core id)\s*: (\d+)$/);
+                if (!match) continue;
+
+                let value = parseInt(match[2]);
+                if (match[1] == 'processor') {
+                    cpu = value;
+                    socket = null;
+                } else if (match[1] == 'physical id') {
+                    socket = value;
+                } else if (cpu !== null && socket !== null) {
+                    // hyper-threads share a sensor; keep the first (lowest) CPU
+                    numbers[socket + ':' + value] ??= cpu;
+                }
+            }
+
+            return numbers;
+        }).catch(() => ({}));
     }
 
     _queryStaticInfo(callback) {
@@ -908,15 +1079,10 @@ export const Sensors = GObject.registerClass({
             return;
 
         // grab static CPU information
-        new FileModule.File('/proc/cpuinfo').read("\n").then(lines => {
-            let vendor_id = '';
-            let bogomips = '';
-            let sockets = {};
-            let cache = '';
+        this._readCpuinfo().then(lines => {
+            let vendor_id = '', bogomips = '', cache = '', sockets = {}, value;
 
             for (let line of lines) {
-                let value = '';
-
                 // grab cpu vendor
                 if (value = line.match(/^vendor_id(\s+): (\w+.*)/)) vendor_id = value[2];
 
@@ -1011,6 +1177,21 @@ export const Sensors = GObject.registerClass({
         }
     }
 
+    _discoverPowercapInstances() {
+        const powercapbase = '/sys/class/powercap/';
+
+        new FileModule.File(powercapbase).list().then(children => Promise.all(children.map(id =>
+            new FileModule.File(powercapbase + id + '/name').read().catch(() => id)
+                .then(name => ({ name, path: powercapbase + id + '/energy_uj' }))
+        ))).then(instances => {
+            // intel-rapl and intel-rapl-mmio can expose the same zone; keep the first of each name
+            let byName = new Map();
+            for (let instance of instances)
+                if (!byName.has(instance.name)) byName.set(instance.name, instance);
+            this._powercapInstances = [...byName.values()];
+        }).catch(err => { });
+    }
+
     // The nvidia-smi subprocess will keep running and print new sensor data to stdout every
     // `update_time` seconds. _queryNvidiaSmi() will be called at roughly the same interval and
     // read from the subprocess's stdout to get new sensor data.
@@ -1094,7 +1275,7 @@ export const Sensors = GObject.registerClass({
         }
     }
 
-    _processTempVoltFan(callback, sensor_types, name, path, file) {
+    _processTempVoltFan(callback, sensor_types, name, path, file, coreNumbers = {}) {
         let sensor_files = [ 'input', 'label' ];
 
         // grab files from directory
@@ -1137,6 +1318,15 @@ export const Sensors = GObject.registerClass({
                             // some USB bridges expose an empty drivetemp model
                             if (!label && name == 'drivetemp')
                                 throw new Error('empty drivetemp model');
+
+                            let core = label.match(/^Core (\d+)$/);
+                            let socket = name.match(/^Package id (\d+)$/);
+                            if (core && (socket || name == 'coretemp') && !this._settings.get_boolean('include-temperature-cores'))
+                                return;
+
+                            if (core && socket)
+                                label = 'Core ' + (coreNumbers[socket[1] + ':' + core[1]] ?? core[1]);
+
                             this._addTempVoltFan(callback, obj, name, label, extra, value);
                         }).catch(err => {
                             // device/model is not always present; keep the hwmon name as fallback
@@ -1169,8 +1359,7 @@ export const Sensors = GObject.registerClass({
         if (label == 'Package id 1') label = 'Processor 1';
         label = label.replace('Package id', 'CPU');
 
-        let types = [ 'temperature', 'voltage', 'fan' ];
-        for (let type of types) {
+        for (let type in hwmonPrefixes) {
             // check if this label already exists
             if (label in this._tempVoltFanSensors[type]) {
                 for (let i = 2; i <= 9; i++) {
@@ -1195,6 +1384,10 @@ export const Sensors = GObject.registerClass({
         };
     }
 
+    rediscoverHardwareMonitors() {
+        this._hardware_detected = false;
+    }
+
     // rediscover=false keeps network/TVF/GPU discovery across cosmetic menu redraws
     resetHistory(rediscover = true) {
         this._next_public_ip_check = 0;
@@ -1203,6 +1396,7 @@ export const Sensors = GObject.registerClass({
             this._hardware_detected = false;
             this._networkIfaces = [];
             this._hasWireless = false;
+            this._powercapInstances = [];
             this._cpufreqProbed = false;
             this._hasCpufreq = false;
         } else {

@@ -16,6 +16,7 @@ import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/ex
 import * as Values from './values.js';
 import * as MenuItem from './menuItem.js';
 import * as SensorCatalog from './helpers/catalog.js';
+import { pinnedSensors } from './helpers/pinned.js';
 
 let vitalsMenu;
 
@@ -75,16 +76,23 @@ var VitalsMenuButton = GObject.registerClass({
             'changed::update-time', this._initializeTimer.bind(this),
             'changed::position-in-panel', this._positionInPanelChanged.bind(this),
             'changed::menu-centered', this._positionInPanelChanged.bind(this),
+            'changed::hot-sensors', this._reorderHotItems.bind(this),
             this);
 
         let settings = [ 'use-higher-precision', 'alphabetize', 'hide-zeros',
                          'fixed-widths', 'hide-icons', 'unit', 'icon-style',
-                         'memory-measurement', 'include-public-ip', 'network-public-ip-interval',
+                         'memory-measurement', 'include-memory-swap', 'include-public-ip', 'network-public-ip-interval',
                          'network-public-ip-show-flag', 'network-public-ip-provider', 'network-speed-format', 'network-speed-unit', 'storage-measurement',
                          'include-static-info', 'include-processor-cores', 'include-static-gpu-info' ];
 
         for (let setting of settings)
             this._settings.connectObject('changed::' + setting, this._redrawMenu.bind(this), this);
+
+        // core temperatures are filtered at hwmon discovery, so a soft redraw is not enough
+        this._settings.connectObject('changed::include-temperature-cores', () => {
+            this._sensors.rediscoverHardwareMonitors();
+            this._redrawMenu();
+        }, this);
 
         for (let setting of SensorCatalog.colorSettingsKeys())
             this._settings.connectObject('changed::' + setting, this._thresholdColorsChanged.bind(this), this);
@@ -271,8 +279,10 @@ var VitalsMenuButton = GObject.registerClass({
         if (key == '_default_icon_') return;
 
         let label = new St.Label({
-            style_class: 'vitals-panel-label',
-            text: (value)?value:'\u2026', // ...
+            style_class: this._settings.get_boolean('fixed-widths')
+                ? 'vitals-panel-label vitals-panel-label-fixed'
+                : 'vitals-panel-label',
+            text: value ?? '',
             style: style || null,
             y_expand: true,
             y_align: Clutter.ActorAlign.CENTER
@@ -330,6 +340,17 @@ var VitalsMenuButton = GObject.registerClass({
         }
     }
 
+    // Match the panel to the saved order (#93). Only moves existing items: pinning,
+    // unpinning and group toggles redraw the panel themselves.
+    _reorderHotItems() {
+        let index = 0;
+        for (let key of pinnedSensors(this._settings.get_strv('hot-sensors'))) {
+            let item = this._hotItems[key];
+            if (item)
+                this._menuLayout.set_child_at_index(item, index++);
+        }
+    }
+
     _redrawHotSensors() {
         this._removeHotItems();
         this._drawMenu();
@@ -355,12 +376,7 @@ var VitalsMenuButton = GObject.registerClass({
 
     _drawMenu() {
         // grab list of selected menubar icons
-        let hotSensors = this._settings.get_strv('hot-sensors');
-        for (let key of Object.values(hotSensors)) {
-            // fixes issue #225 which started when _max_ was moved to the end
-            if (key == '__max_network-download__') key = '__network-rx_max__';
-            if (key == '__max_network-upload__') key = '__network-tx_max__';
-
+        for (let key of this._settings.get_strv('hot-sensors')) {
             // reuse dropdown value/icon/style so pin doesn't flash "…" or uncolored text
             let menuItem = this._sensorMenuItems[key];
             this._createHotItem(key, menuItem?.value, menuItem?.gicon, menuItem?.valueStyle);
@@ -572,8 +588,9 @@ var VitalsMenuButton = GObject.registerClass({
         let wantedKeys = this.menu.isOpen ? null : new Set(Object.keys(this._hotLabels));
 
         this._sensors.query((label, value, type, format) => {
-            // async reads can resolve after disable(); the panel widgets are gone by then
-            if (this._destroyed) return;
+            // reads started here can finish after destroy(), which nulls _sensors first
+            if (!this._sensors)
+                return;
 
             let typeKey = type.replace('-group', '');
             if (/^network-(?!rx$|tx$)/.test(typeKey)) typeKey = 'network';
@@ -649,19 +666,21 @@ var VitalsMenuButton = GObject.registerClass({
             }
         }, dwell, wantedKeys);
 
-        //if a new gpu has been detected during the last query, then increment the amount of times we've detected a new gpu
+        // if a new gpu has been detected during the last query, then increment the amount of times we've detected a new gpu
         if(this._newGpuDetected) this._newGpuDetectedCount++;
         else this._newGpuDetectedCount = 0;
         this._newGpuDetected = false;
     }
 
     destroy() {
-        this._destroyed = true;
         this._destroyTimer();
-        this._sensors.destroy();
-
         this._settings.disconnectObject(this);
         this.menu.disconnectObject(this);
+
+        // null before in-flight reads deliver, so the query callback no-ops
+        let sensors = this._sensors;
+        this._sensors = null;
+        sensors.destroy();
 
         this._hotLabels = {};
         this._hotItems = {};

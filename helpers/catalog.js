@@ -3,6 +3,7 @@ export const sensorCatalog = {
     'temperature' : { 'icon': 'temperature-symbolic.svg', colorFormats: ['temp'] },
         'voltage' : { 'icon': 'voltage-symbolic.svg' },
             'fan' : { 'icon': 'fan-symbolic.svg', colorFormats: ['fan'] },
+          'power' : { 'icon': 'power-symbolic.svg' },
          'memory' : { 'icon': 'memory-symbolic.svg', 'icon-swap': 'swap-symbolic.svg', colorFormats: ['percent'] },
       'processor' : { 'icon': 'cpu-symbolic.svg', colorFormats: ['percent'] },
          'system' : { 'icon': 'system-symbolic.svg', colorFormats: ['load'] },
@@ -14,6 +15,9 @@ export const sensorCatalog = {
         'battery' : { 'icon': 'battery-symbolic.svg', colorFormats: ['percent'] },
             'gpu' : { 'icon': 'gpu-symbolic.svg', colorFormats: ['percent'] }
         };
+
+// hwmon sensor type -> sysfs file prefix (temp1_input, in0_input, ...)
+export const hwmonPrefixes = { 'temperature': 'temp', 'voltage': 'in', 'fan': 'fan', 'power': 'power' };
 
 export function sensorGroupFromType(type) {
     let group = (type || '').replace(/-group$/, '');

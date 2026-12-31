@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: gnome-shell-extension-vitals master\n"
 "POT-Creation-Date: 2023-10-22 21:04+0200\n"
-"PO-Revision-Date: 2026-05-29 02:37+0800\n"
+"PO-Revision-Date: 2026-12-29 01:15+0800\n"
 "Last-Translator: Peter Dave Hello <hsu@peterdavehello.org>\n"
 "Language-Team: \n"
 "Language: zh_TW\n"
@@ -761,3 +761,319 @@ msgstr "處理器"
 #: sensors.js:759
 msgid "Fan"
 msgstr "風扇"
+
+#: prefs.js:386
+#, javascript-format
+msgid "%s and above"
+msgstr "%s 以上"
+
+#: prefs.js:535
+msgid "All sensors"
+msgstr "所有感測器"
+
+#: prefs.js:543
+#, javascript-format
+msgid "%s (unavailable)"
+msgstr "%s（無法使用）"
+
+#: prefs.js:571 prefs.js:783
+msgid "Threshold Colors"
+msgstr "臨界值顏色"
+
+#: prefs.js:595
+msgid "All sensors colors"
+msgstr "所有感測器的顏色"
+
+#: prefs.js:599
+#, javascript-format
+msgid "%s colors"
+msgstr "%s 的顏色"
+
+#: prefs.js:600
+#, javascript-format
+msgid "%s colors (unavailable)"
+msgstr "%s 的顏色（無法使用）"
+
+#: prefs.js:631
+msgid "Color applies at this value and up to the next breakpoint"
+msgstr "從此值起套用這個顏色，直到下一個分界點為止（不含該點）"
+
+#: prefs.js:637
+msgid "Band color"
+msgstr "區間顏色"
+
+#: prefs.js:642
+msgid "Remove breakpoint"
+msgstr "移除分界點"
+
+#: prefs.js:708
+msgid "Add breakpoint"
+msgstr "新增分界點"
+
+#: prefs.js:718
+msgid "Remove color scale"
+msgstr "移除色階"
+
+#: prefs.js:807
+msgid "Apply a color scale to all sensors or one sensor"
+msgstr "將色階套用至所有感測器或單一感測器"
+
+#: prefs.js:813
+msgid "Add"
+msgstr "新增"
+
+#: prefs.js:816
+msgid "Add Color Scale"
+msgstr "新增色階"
+
+#: sensors.js:229
+msgid "Swap Total"
+msgstr "交換空間總量"
+
+#: sensors.js:230
+msgid "Swap Free"
+msgstr "可用交換空間"
+
+#: sensors.js:231
+msgid "Swap Used"
+msgstr "已用交換空間"
+
+#: sensors.js:232
+msgid "Swap Usage"
+msgstr "交換空間使用率"
+
+#: sensors.js:384
+msgid "Max frequency"
+msgstr "最高頻率"
+
+#: sensors.js:385
+msgid "Min frequency"
+msgstr "最低頻率"
+
+#: sensors.js:513
+msgid "Used %"
+msgstr "已用比例"
+
+#: sensors.js:514
+msgid "Free %"
+msgstr "可用比例"
+
+#: sensors.js:576
+msgid "Power Rate"
+msgstr "電池功率"
+
+#: sensors.js:577 sensors.js:691
+msgid "battery"
+msgstr "電池"
+
+#: sensors.js:778
+msgid "Refresh Rate"
+msgstr "更新率"
+
+#: prefs.ui:15
+msgid "Vitals"
+msgstr "Vitals"
+
+#: prefs.ui:186 prefs.ui:682
+msgid "Power"
+msgstr "功率"
+
+#: prefs.ui:382 prefs.ui:1070
+msgid "GPU"
+msgstr "GPU"
+
+#: prefs.ui:441
+msgid "Behavior"
+msgstr "行為"
+
+#: prefs.ui:496
+msgid "Appearance"
+msgstr "外觀"
+
+#: prefs.ui:556
+msgid "Icon style"
+msgstr "圖示樣式"
+
+#: prefs.ui:562
+msgid "Original"
+msgstr "原始"
+
+#: prefs.ui:563
+msgid "GNOME"
+msgstr "GNOME"
+
+#: prefs.ui:618 prefs.ui:786
+msgid "Show individual cores"
+msgstr "顯示各個核心"
+
+#: prefs.ui:690
+msgid "Monitor power"
+msgstr "監測功率"
+
+#: prefs.ui:701
+msgid "Read powercap"
+msgstr "讀取 powercap 資料"
+
+#: prefs.ui:736
+msgid "Show swap"
+msgstr "顯示交換空間"
+
+#: prefs.ui:808
+msgid "Read live frequency from cpufreq"
+msgstr "從 cpufreq 讀取即時頻率"
+
+#: prefs.ui:892
+msgid "Update in minutes"
+msgstr "更新間隔（分鐘）"
+
+#: prefs.ui:908
+msgid "Public IP provider"
+msgstr "公用 IP 位址查詢服務"
+
+#: prefs.ui:914
+msgid "Core Coding"
+msgstr "Core Coding"
+
+#: prefs.ui:915
+msgid "MyIP.com"
+msgstr "MyIP.com"
+
+#: prefs.ui:916
+msgid "ipify"
+msgstr "ipify"
+
+#: prefs.ui:924
+msgid "Show country flag"
+msgstr "顯示國旗"
+
+#: prefs.ui:950
+msgid "Speed Unit"
+msgstr "速度單位"
+
+#: prefs.ui:956
+msgid "Auto"
+msgstr "自動"
+
+#: prefs.ui:957
+msgid "Kbps / KiB/s"
+msgstr "Kbps / KiB/s"
+
+#: prefs.ui:958
+msgid "Mbps / MiB/s"
+msgstr "Mbps / MiB/s"
+
+#: prefs.ui:1043
+msgid "Display Battery"
+msgstr "要顯示的電池"
+
+#: prefs.ui:1049
+msgid "BAT0"
+msgstr "BAT0"
+
+#: prefs.ui:1050
+msgid "BAT1"
+msgstr "BAT1"
+
+#: prefs.ui:1051
+msgid "BAT2"
+msgstr "BAT2"
+
+#: prefs.ui:1052
+msgid "BATT"
+msgstr "BATT"
+
+#: prefs.ui:1053
+msgid "CMB0"
+msgstr "CMB0"
+
+#: prefs.ui:1054
+msgid "CMB1"
+msgstr "CMB1"
+
+#: prefs.ui:1055
+msgid "CMB2"
+msgstr "CMB2"
+
+#: prefs.ui:1056
+msgid "macsmc-battery"
+msgstr "macsmc-battery"
+
+#: prefs.ui:1057
+msgid "UPower UPS"
+msgstr "UPower UPS"
+
+#: prefs.ui:1078
+msgid "Monitor GPU"
+msgstr "監測 GPU"
+
+#: prefs.ui:1089
+msgid "Include static GPU info"
+msgstr "包含 GPU 靜態資訊"
+
+#: sensors.js:47
+msgid "Performance cores"
+msgstr "效能核心"
+
+#: sensors.js:48
+msgid "Efficiency cores"
+msgstr "效率核心"
+
+#: sensors.js:49
+msgid "LP efficiency cores"
+msgstr "低功耗效率核心"
+
+#: values.js:316
+msgid "Minimum"
+msgstr "最小值"
+
+#: values.js:328
+msgid "Maximum"
+msgstr "最大值"
+
+#: values.js:344
+msgid "Boot rx"
+msgstr "開機後接收總量"
+
+#: values.js:344
+msgid "Boot tx"
+msgstr "開機後傳送總量"
+
+#: values.js:364
+msgid "Session rx"
+msgstr "本次工作階段接收總量"
+
+#: values.js:364
+msgid "Session tx"
+msgstr "本次工作階段傳送總量"
+
+#: values.js:402
+msgid "Device rx"
+msgstr "總接收速率"
+
+#: values.js:402
+msgid "Device tx"
+msgstr "總傳送速率"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "已釘選"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr "拖曳以變更頂端列中的順序。可從 Vitals 下拉選單釘選或取消釘選感測器。"
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "沒有已釘選的感測器"
+
+#: prefs.js
+msgid "Move up"
+msgstr "上移"
+
+#: prefs.js
+msgid "Move down"
+msgstr "下移"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "處理器和記憶體的耗電量。大多數系統只允許管理員讀取這些感測器。"

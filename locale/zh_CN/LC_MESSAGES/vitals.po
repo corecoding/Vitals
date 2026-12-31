@@ -369,6 +369,10 @@ msgstr "已分配"
 msgid "Swap"
 msgstr "交换"
 
+#: sensors.js
+msgid "Swap Used"
+msgstr "交换区已用"
+
 #: sensors.js:189
 msgid "Average"
 msgstr "平均"
@@ -533,3 +537,27 @@ msgstr "剩余"
 #: sensors.js:471
 msgid "storage"
 msgstr "存储"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "已固定"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr "拖动以更改顶栏中的顺序。可在 Vitals 下拉菜单中固定或取消固定传感器。"
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "没有已固定的传感器"
+
+#: prefs.js
+msgid "Move up"
+msgstr "上移"
+
+#: prefs.js
+msgid "Move down"
+msgstr "下移"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "处理器和内存的功耗。大多数系统只允许管理员读取这些传感器。"

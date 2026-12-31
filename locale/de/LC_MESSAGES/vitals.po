@@ -736,6 +736,30 @@ msgstr "CPU"
 msgid "Fan"
 msgstr "Lüfter"
 
+#: prefs.ui
+msgid "Pinned"
+msgstr "Angeheftet"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr "Ziehen, um die Reihenfolge in der oberen Leiste zu ändern. Sensoren im Vitals-Dropdown-Menü anheften oder lösen."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Keine Sensoren angeheftet"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Nach oben"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Nach unten"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Leistungsaufnahme von Prozessor und Speicher. Auf den meisten Systemen dürfen nur Administratoren diese Sensoren auslesen."
+
 #~ msgid "Display Battery"
 #~ msgstr "Batterie anzeigen"
 

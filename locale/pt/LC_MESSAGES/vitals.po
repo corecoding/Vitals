@@ -547,3 +547,27 @@ msgstr "Livre"
 #, fuzzy
 msgid "storage"
 msgstr "Monitorizar o armazenamento"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "Afixados"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr "Arraste para alterar a ordem na barra superior. Afixe ou desafixe sensores a partir do menu pendente do Vitals."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Nenhum sensor afixado"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Mover para cima"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Mover para baixo"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Consumo de energia do processador e da memória. A maioria dos sistemas só permite que os administradores leiam estes sensores."

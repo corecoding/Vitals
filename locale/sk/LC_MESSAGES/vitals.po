@@ -539,3 +539,27 @@ msgstr "Voľné"
 #: sensors.js:471
 msgid "storage"
 msgstr "úložisko"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "Pripnuté"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr "Potiahnutím zmeníte poradie v hornej lište. Senzory pripnete alebo odopnete v rozbaľovacej ponuke Vitals."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Žiadne pripnuté senzory"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Posunúť nahor"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Posunúť nadol"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Spotreba energie procesora a pamäte. Väčšina systémov povoľuje čítanie týchto senzorov iba správcom."

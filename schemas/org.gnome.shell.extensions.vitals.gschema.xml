@@ -51,6 +51,11 @@
       <summary>Monitor fan</summary>
       <description>Display fan rotation per minute</description>
     </key>
+    <key type="b" name="show-power">
+      <default>true</default>
+      <summary>Monitor power</summary>
+      <description>Display power draw of various components</description>
+    </key>
     <key type="b" name="show-memory">
       <default>true</default>
       <summary>Monitor memory</summary>
@@ -115,10 +120,20 @@
       <summary>Monitor battery</summary>
       <description>Monitor battery health</description>
     </key>
+    <key type="b" name="use-powercap">
+      <default>true</default>
+      <summary>Use powercap</summary>
+      <description>Read power draw from powercap interfaces like Intel RAPL</description>
+    </key>
     <key type="i" name="memory-measurement">
       <default>1</default>
       <summary>Memory measurement</summary>
       <description>Can use gigabyte or gibibyte for memory</description>
+    </key>
+    <key type="b" name="include-memory-swap">
+      <default>true</default>
+      <summary>Show swap memory</summary>
+      <description>Display swap usage alongside physical memory</description>
     </key>
     <key type="i" name="storage-measurement">
       <default>1</default>
@@ -159,6 +174,11 @@
       <default>false</default>
       <summary>Show individual CPU cores</summary>
       <description>Display usage for each processor core</description>
+    </key>
+    <key type="b" name="include-temperature-cores">
+      <default>true</default>
+      <summary>Show individual core temperatures</summary>
+      <description>Display a temperature for each processor core</description>
     </key>
     <key type="b" name="use-processor-cpufreq">
       <default>false</default>

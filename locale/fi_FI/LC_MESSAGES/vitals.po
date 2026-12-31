@@ -544,3 +544,27 @@ msgstr "Vapaana"
 #, fuzzy
 msgid "storage"
 msgstr "Valvo tallennustilaa"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "Kiinnitetyt"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr "Muuta järjestystä yläpalkissa vetämällä. Kiinnitä tai irrota antureita Vitalsin pudotusvalikosta."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Ei kiinnitettyjä antureita"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Siirrä ylös"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Siirrä alas"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Suorittimen ja muistin virrankulutus. Useimmissa järjestelmissä vain ylläpitäjät voivat lukea näitä antureita."
