@@ -141,7 +141,6 @@ class Settings {
             GLib.PRIORITY_DEFAULT, SENSOR_DISCOVERY_SETTLE_SECONDS, () => {
                 this._sensorDiscoveryTimeoutId = 0;
                 this._refresh_add_colors_dropdowns();
-                this._refresh_pinned_sensor_rows();
                 this._refresh_add_sensor_row();
                 return GLib.SOURCE_REMOVE;
             });
@@ -161,7 +160,13 @@ class Settings {
         if (!key || key.startsWith('__'))
             return;
 
-        this._discoveredLabels[key] = label;
+        if (this._discoveredLabels[key] !== label) {
+            this._discoveredLabels[key] = label;
+            this._pinnedRows.get(key)?.set_title(_(label));
+            // a second GPU adds numbers to the default labels
+            if (key.startsWith('_gpu#2_'))
+                this._sync_default_labels();
+        }
 
         let pageName = colorPageForSensor(type, format);
         if (!pageName)
@@ -214,7 +219,8 @@ class Settings {
             image.clear();
             image.set_from_icon_name(iconName);
         }
-        this._refresh_pinned_sensor_rows();
+        for (let row of this._pinnedRows.values())
+            this._set_pinned_icon(row);
     }
 
     ensure_threshold_colors_for_page(pageName) {
@@ -498,20 +504,19 @@ class Settings {
             row._downButton.set_sensitive(index < keys.length - 1);
         });
         this._sync_panel_indicator();
-        this._refresh_pinned_sensor_rows();
+        this._sync_default_labels();
     }
 
-    _refresh_pinned_sensor_rows() {
+    _sync_default_labels() {
         let multipleGpus = Object.keys(this._discoveredLabels).some(key => key.startsWith('_gpu#2_'));
-        for (let [key, row] of this._pinnedRows) {
-            let {group, number, label, icon} = describePinnedSensor(key);
-
-            row.set_title(_(this._discoveredLabels[key] ?? label));
-            row.set_subtitle(number > 1 ? `${_(group)} ${number}` : _(group));
-            row._sensorIcon.clear();
-            row._sensorIcon.set_from_icon_name(icon.replace('.svg', ''));
+        for (let [key, row] of this._pinnedRows)
             row._labelEntry.set_placeholder_text(defaultPanelLabel(key, multipleGpus));
-        }
+    }
+
+    // Clearing first makes GTK load the icon again after the icon style changed.
+    _set_pinned_icon(row) {
+        row._sensorIcon.clear();
+        row._sensorIcon.set_from_icon_name(describePinnedSensor(row._sensorKey).icon.replace('.svg', ''));
     }
 
     _set_sensor_pinned(key, pinned) {
@@ -642,9 +647,16 @@ class Settings {
     }
 
     _make_pinned_sensor_row(key) {
-        let row = new Adw.ActionRow({use_markup: false});
+        let {group, number, label} = describePinnedSensor(key);
+        let row = new Adw.ActionRow({
+            use_markup: false,
+            // the real name replaces this as soon as the sensor has been read
+            title: _(this._discoveredLabels[key] ?? label),
+            subtitle: number > 1 ? `${_(group)} ${number}` : _(group),
+        });
         row._sensorKey = key;
         row._sensorIcon = new Gtk.Image({pixel_size: 16});
+        this._set_pinned_icon(row);
         // prefixes are added right to left
         row.add_prefix(row._sensorIcon);
         row.add_prefix(new Gtk.Image({
