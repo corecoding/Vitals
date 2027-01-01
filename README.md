@@ -11,19 +11,15 @@ Vitals is a GNOME Shell extension for displaying your computer's temperature, vo
 
 #### Ubuntu/Debian
 
-    sudo apt install gnome-shell-extension-manager gir1.2-gtop-2.0 lm-sensors
+    sudo apt install gnome-shell-extension-manager lm-sensors
 
 #### Fedora
 
-    sudo dnf install libgtop2-devel lm_sensors
+    sudo dnf install lm_sensors
 
 #### Arch/Manjaro
 
-    sudo pacman -Syu libgtop lm_sensors gnome-icon-theme-symbolic gnome-icon-theme git
-
-#### openSUSE
-
-    sudo zypper install libgtop-devel
+    sudo pacman -Syu lm_sensors gnome-icon-theme-symbolic gnome-icon-theme git
 
 ### 2) Install extension
 
@@ -113,7 +109,7 @@ Vitals was originally forked from [gnome-shell-extension-freon](https://github.c
 * (power | swap)-symbolic.svg - drawn for Vitals.
 
 ## Disclaimer
-Sensor data is obtained from the system using hwmon and GTop. Core Coding and the Vitals authors are not responsible for improperly represented data. No warranty expressed or implied.
+Sensor data is obtained from the system using hwmon and GLib. Core Coding and the Vitals authors are not responsible for improperly represented data. No warranty expressed or implied.
 
 ## Development Commands
 

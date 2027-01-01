@@ -30,16 +30,9 @@ import GObject from 'gi://GObject';
 import * as SubProcessModule from './helpers/subprocess.js';
 import * as FileModule from './helpers/file.js';
 
-let GTop, hasGTop = true;
-try {
-    ({default: GTop} = await import('gi://GTop'));
-} catch (err) {
-    log(err);
-    hasGTop = false;
-};
-
-// UPower EnumerateDevices / GetAll return promises when no callback is passed
+// these return promises when no callback is passed
 Gio._promisify(Gio.DBusConnection.prototype, 'call');
+Gio._promisify(Gio.File.prototype, 'query_filesystem_info_async');
 const UPOWER_KIND_UPS = 3;
 
 const HYBRID_LABELS = {
@@ -82,14 +75,10 @@ export const Sensors = GObject.registerClass({
         this._frameMonitorAccTime = 0;
         this._frameMonitorCurrentHz = 0;
 
-        if (hasGTop) {
-            this.storage = new GTop.glibtop_fsusage();
-            this._storageDevice = '';
-            this._findStorageDevice();
-
-            this._lastRead = 0;
-            this._lastWrite = 0;
-        }
+        this._storageDevice = '';
+        this._findStorageDevice();
+        this._lastRead = 0;
+        this._lastWrite = 0;
     }
 
     _addSettingChangedSignal(key, callback) {
@@ -494,30 +483,31 @@ export const Sensors = GObject.registerClass({
             }
         }).catch(err => { });
 
-        // skip rest of stats if gtop not available
-        if (!hasGTop) return;
+        this._queryStorageSpace(callback);
+    }
 
-        GTop.glibtop_get_fsusage(this.storage, this._settings.get_string('storage-path'));
+    _queryStorageSpace(callback) {
+        // a network drive may never answer; don't pile up more requests behind it
+        if (this._storageSpace) return;
 
-        let total = this.storage.blocks * this.storage.block_size;
-        let avail = this.storage.bavail * this.storage.block_size;
-        let free = this.storage.bfree * this.storage.block_size;
-        let used = total - free;
-        let reserved = (total - avail) - used;
-        let freePercent = 0;
-        let usedPercent = 0;
-        if (total > 0) {
-          freePercent = Math.round((free / total) * 100);
-          usedPercent = Math.round((used / total) * 100);
-        }
+        let attributes = 'filesystem::size,filesystem::free,filesystem::used';
+        this._storageSpace = Gio.File.new_for_path(this._settings.get_string('storage-path'))
+            .query_filesystem_info_async(attributes, GLib.PRIORITY_DEFAULT, null)
+            .catch(() => null).then(info => {
+                this._storageSpace = null;
 
-        this._returnValue(callback, 'Total', total, 'storage', 'storage');
-        this._returnValue(callback, 'Used', used, 'storage', 'storage');
-        this._returnValue(callback, 'Reserved', reserved, 'storage', 'storage');
-        this._returnValue(callback, 'Free', avail, 'storage', 'storage');
-        this._returnValue(callback, 'Used %', usedPercent + '%', 'storage', 'string');
-        this._returnValue(callback, 'Free %', freePercent + '%', 'storage', 'string');
-        this._returnValue(callback, 'storage', avail, 'storage-group', 'storage');
+                // a missing path reads as zero
+                let [total, avail, used] = attributes.split(',').map(name => info?.get_attribute_uint64(name) ?? 0);
+                let percent = bytes => (total > 0 ? Math.round((bytes / total) * 100) : 0) + '%';
+
+                this._returnValue(callback, 'Total', total, 'storage', 'storage');
+                this._returnValue(callback, 'Used', used, 'storage', 'storage');
+                this._returnValue(callback, 'Reserved', total - avail - used, 'storage', 'storage');
+                this._returnValue(callback, 'Free', avail, 'storage', 'storage');
+                this._returnValue(callback, 'Used %', percent(used), 'storage', 'string');
+                this._returnValue(callback, 'Free %', percent(total - used), 'storage', 'string');
+                this._returnValue(callback, 'storage', avail, 'storage-group', 'storage');
+            }).catch(err => { });
     }
 
     _queryBattery(callback) {
