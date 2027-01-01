@@ -194,10 +194,10 @@ export const Sensors = GObject.registerClass({
 
             let sensor = this._tempVoltFanSensors[type][label];
 
-            new FileModule.File(sensor['path']).read().then(value => {
-                this._returnValue(callback, label, value, type, sensor['format']);
-            }).catch(err => {
-                this._returnValue(callback, label, 'disabled', type, sensor['format']);
+            new FileModule.File(sensor['path']).read().catch(() => 'disabled').then(value => {
+                // the sensor may have been removed while it was being read
+                if (label in this._tempVoltFanSensors[type])
+                    this._returnValue(callback, label, value, type, sensor['format']);
             });
         }
     }
