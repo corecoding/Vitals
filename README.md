@@ -11,19 +11,15 @@ Vitals is a GNOME Shell extension for displaying your computer's temperature, vo
 
 #### Ubuntu/Debian
 
-    sudo apt install gnome-shell-extension-manager gir1.2-gtop-2.0 lm-sensors
+    sudo apt install gnome-shell-extension-manager lm-sensors
 
 #### Fedora
 
-    sudo dnf install libgtop2-devel lm_sensors
+    sudo dnf install lm_sensors
 
 #### Arch/Manjaro
 
-    sudo pacman -Syu libgtop lm_sensors gnome-icon-theme-symbolic gnome-icon-theme git
-
-#### openSUSE
-
-    sudo zypper install libgtop-devel
+    sudo pacman -Syu lm_sensors gnome-icon-theme-symbolic gnome-icon-theme git
 
 ### 2) Install extension
 
@@ -60,7 +56,7 @@ Vitals is a GNOME Shell extension for displaying your computer's temperature, vo
 
 ## Ordering sensors in the top bar
 
-Open **Preferences → General → Pinned sensors**, then drag the sensors into the order you want or use the arrow buttons.
+Open **Preferences → General → Pinned**, then drag the sensors into the order you want or use the arrow buttons. You can also add and remove sensors there.
 
 ## Beta testing
 
@@ -102,18 +98,18 @@ Vitals was originally forked from [gnome-shell-extension-freon](https://github.c
 * temperature-symbolic.svg - [iconnice studio](https://www.iconfinder.com/iconnice).
 * (cpu|memory)-symbolic.svg - [DinosoftLabs](https://www.iconfinder.com/dinosoftlabs).
 * network\*.svg - [Yannick Lung](https://www.iconfinder.com/yanlu).
-* power-symbolic.svg - drawn for Vitals.
+* (power | swap)-symbolic.svg - drawn for Vitals.
 * Health icon - [Dod Cosmin](https://www.iconfinder.com/icons/458267/cross_doctor_drug_health_healthcare_hospital_icon).
 
 ### GNOME Theme
 * (battery | storage)-symbolic.svg - from [Adwaita Icon Theme](https://gitlab.gnome.org/GNOME/adwaita-icon-theme).
-* (memory | network* | swap | system | voltage)-symbolic.svg - from [Icon Development Kit](https://gitlab.gnome.org/Teams/Design/icon-development-kit).
+* (memory | network* | system | voltage)-symbolic.svg - from [Icon Development Kit](https://gitlab.gnome.org/Teams/Design/icon-development-kit).
 * fan-symbolic.svg - inherited from [Freon](https://github.com/UshakovVasilii/gnome-shell-extension-freon) project, with mild modifications.
 * (temperature | cpu)-symbolic.svg - designed by [daudix](https://github.com/daudix).
-* power-symbolic.svg - drawn for Vitals.
+* (power | swap)-symbolic.svg - drawn for Vitals.
 
 ## Disclaimer
-Sensor data is obtained from the system using hwmon and GTop. Core Coding and the Vitals authors are not responsible for improperly represented data. No warranty expressed or implied.
+Sensor data is obtained from the system using hwmon and GLib. Core Coding and the Vitals authors are not responsible for improperly represented data. No warranty expressed or implied.
 
 ## Development Commands
 

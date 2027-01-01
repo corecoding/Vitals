@@ -16,16 +16,35 @@ import {
     sensorKeyBelongsToColorPage,
     sensorKeyFromTypeLabel,
 } from './helpers/colors.js';
-import {describePinnedSensor, movePinnedSensor, pinnedSensors} from './helpers/pinned.js';
+import {
+    PanelIndicator,
+    aggregateKeys,
+    defaultPanelLabel,
+    describePinnedSensor,
+    movePinnedSensor,
+    pinnedSensors,
+    sensorSection,
+    setSensorPinned,
+} from './helpers/pinned.js';
+import {upgradeSettings} from './helpers/upgrade.js';
 import * as SensorsModule from './sensors.js';
 
 const SENSOR_DISCOVERY_SETTLE_SECONDS = 2;
+
+// One sensor in the Add sensor drop-down. 'name' is what the closed drop-down shows and search matches.
+const SensorItem = GObject.registerClass({
+    GTypeName: 'VitalsSensorItem',
+    Properties: {
+        'name': GObject.ParamSpec.string('name', null, null, GObject.ParamFlags.READWRITE, ''),
+    },
+}, class SensorItem extends GObject.Object {});
 
 class Settings {
     constructor(extensionObject) {
         this._extensionObject = extensionObject;
 
         this._settings = extensionObject.getSettings();
+        upgradeSettings(this._settings);
         this._apply_icon_style();
 
         this.builder = new Gtk.Builder();
@@ -51,6 +70,8 @@ class Settings {
         this._discoveredLabels = {};
         // sensor key -> row in the pinned sensors list.
         this._pinnedRows = new Map();
+        // sensor keys in the order of the Add sensor drop-down.
+        this._addSensorKeys = [];
         this._sensors = null;
         this._sensorDiscoveryTimeoutId = 0;
         this._bind_sensor_page_gates();
@@ -90,24 +111,45 @@ class Settings {
             return;
 
         this._sensors = new SensorsModule.Sensors(this._settings, sensorCatalog, _);
-        let collect = (label, value, type, format) => {
-            this._collect_discovered_sensor(label, type, format);
-        };
 
+        // only the Shell can measure this one
+        this._collect_discovered_sensor('Refresh Rate', 'gpu#1', 'hertz');
+        this._run_sensor_discovery();
+    }
+
+    // An option that adds sensors was turned on. Wait for further changes, as
+    // overlapping scans would list every hardware sensor twice.
+    _rerun_sensor_discovery() {
+        if (this._sensorDiscoveryTimeoutId)
+            GLib.source_remove(this._sensorDiscoveryTimeoutId);
+
+        this._sensorDiscoveryTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
+            this._sensors.rediscoverHardwareMonitors();
+            this._run_sensor_discovery();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _run_sensor_discovery() {
         // First pass starts hwmon discovery; second pass fills processor deltas.
-        this._sensors.query(collect, 1);
+        this._query_discovery();
         GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
-            if (this._sensors)
-                this._sensors.query(collect, 1);
+            this._query_discovery();
             return GLib.SOURCE_REMOVE;
         });
         this._sensorDiscoveryTimeoutId = GLib.timeout_add_seconds(
             GLib.PRIORITY_DEFAULT, SENSOR_DISCOVERY_SETTLE_SECONDS, () => {
                 this._sensorDiscoveryTimeoutId = 0;
                 this._refresh_add_colors_dropdowns();
-                this._refresh_pinned_sensor_rows();
+                this._refresh_add_sensor_row();
                 return GLib.SOURCE_REMOVE;
             });
+    }
+
+    _query_discovery() {
+        this._sensors?.query((label, value, type, format) => {
+            this._collect_discovered_sensor(label, type, format);
+        }, 1);
     }
 
     _collect_discovered_sensor(label, type, format) {
@@ -118,7 +160,13 @@ class Settings {
         if (!key || key.startsWith('__'))
             return;
 
-        this._discoveredLabels[key] = label;
+        if (this._discoveredLabels[key] !== label) {
+            this._discoveredLabels[key] = label;
+            this._pinnedRows.get(key)?.set_title(_(label));
+            // a second GPU adds numbers to the default labels
+            if (key.startsWith('_gpu#2_'))
+                this._sync_default_labels();
+        }
 
         let pageName = colorPageForSensor(type, format);
         if (!pageName)
@@ -171,7 +219,8 @@ class Settings {
             image.clear();
             image.set_from_icon_name(iconName);
         }
-        this._refresh_pinned_sensor_rows();
+        for (let row of this._pinnedRows.values())
+            this._set_pinned_icon(row);
     }
 
     ensure_threshold_colors_for_page(pageName) {
@@ -230,7 +279,8 @@ class Settings {
             'voltage': { toggle: 'show-voltage', widgets: [] },
             'fan': { toggle: 'show-fan', widgets: [] },
             'power': { toggle: 'show-power', widgets: ['use-powercap'] },
-            'memory': { toggle: 'show-memory', widgets: ['include-memory-swap', 'memory-measurement'] },
+            'memory': { toggle: 'show-memory', widgets: ['memory-measurement'] },
+            'swap': { toggle: 'show-swap', widgets: ['swap-measurement'] },
             'processor': { toggle: 'show-processor', widgets: ['include-static-info', 'include-processor-cores', 'use-processor-cpufreq'] },
             'system': { toggle: 'show-system', widgets: ['monitor-cmd'] },
             'network': {
@@ -316,11 +366,11 @@ class Settings {
         // process sensor toggles
         let sensors = [ 'show-temperature', 'include-temperature-cores', 'show-voltage', 'show-fan',
                         'show-power', 'use-powercap',
-                        'show-memory', 'include-memory-swap', 'show-processor', 'show-system',
+                        'show-memory', 'show-swap', 'show-processor', 'show-system',
                         'show-network', 'show-storage', 'use-higher-precision',
                         'alphabetize', 'hide-zeros', 'include-public-ip',
                         'network-public-ip-show-flag', 'show-battery', 'fixed-widths',
-                        'hide-icons', 'menu-centered', 'include-static-info',
+                        'menu-centered', 'include-static-info',
                         'include-processor-cores', 'use-processor-cpufreq',
                         'show-gpu', 'include-static-gpu-info', 'show-history-chart',
                         'history-axis-labels' ];
@@ -340,14 +390,19 @@ class Settings {
                         this._restore_hot_sensors_for_group(group);
                 }
                 this._settings.set_boolean(sensor, val);
+
+                if (sensor.startsWith('show-'))
+                    this._refresh_add_sensor_row();
+                if (val && /^(show|include)-/.test(sensor))
+                    this._rerun_sensor_discovery();
             });
         }
 
         // process individual drop down sensor preferences
         sensors = [
             'position-in-panel', 'unit', 'network-speed-format', 'network-speed-unit',
-            'memory-measurement', 'storage-measurement', 'battery-slot', 'icon-style',
-            'network-public-ip-provider'
+            'storage-measurement', 'battery-slot', 'icon-style',
+            'network-public-ip-provider', 'panel-indicator'
         ];
         for (let key in sensors) {
             let sensor = sensors[key];
@@ -358,6 +413,10 @@ class Settings {
                 this._settings.set_int(sensor, widget.get_active());
             });
         }
+
+        // one setting, shown on both pages; bind keeps them in sync
+        for (let id of ['memory-measurement', 'swap-measurement'])
+            this._settings.bind('memory-measurement', this.builder.get_object(id), 'active', Gio.SettingsBindFlags.DEFAULT);
 
         let providerWidget = this.builder.get_object('network-public-ip-provider');
         providerWidget.connect('changed', () => {
@@ -403,8 +462,31 @@ class Settings {
         this._pinnedList = this.builder.get_object('pinned-sensors');
         this._pinnedSensorsChangedId = this._settings.connect('changed::hot-sensors', () => {
             this._sync_pinned_sensors();
+            this._refresh_add_sensor_row();
         });
         this._sync_pinned_sensors();
+
+        this._addSensorDropdown = this.builder.get_object('add-sensor');
+        this._addSensorDropdown.set_expression(Gtk.PropertyExpression.new(SensorItem.$gtype, null, 'name'));
+        this._addSensorDropdown.set_list_factory(this._make_label_factory(item => item.title));
+        this._addSensorDropdown.set_header_factory(this._make_label_factory(item => item.heading, {css_classes: ['heading'], margin_start: 16}));
+        this._show_first_header(this._addSensorDropdown);
+        this.builder.get_object('add-sensor-button').connect('clicked', () => {
+            let key = this._addSensorKeys[this._addSensorDropdown.get_selected()];
+            if (key)
+                this._set_sensor_pinned(key, true);
+        });
+        this._refresh_add_sensor_row();
+
+        this.builder.get_object('panel-indicator').connect('changed', () => this._sync_panel_indicator());
+    }
+
+    // Labels can only be edited while the top bar shows them.
+    _sync_panel_indicator() {
+        let indicator = this.builder.get_object('panel-indicator').get_active();
+        let textMode = indicator === PanelIndicator.TEXT || indicator === PanelIndicator.TEXT_ABOVE;
+        for (let row of this._pinnedRows.values())
+            row._labelEntry.set_visible(textMode);
     }
 
     // Rows are moved rather than rebuilt, so the list keeps its scroll position.
@@ -431,20 +513,119 @@ class Settings {
             row._upButton.set_sensitive(index > 0);
             row._downButton.set_sensitive(index < keys.length - 1);
         });
-        this._refresh_pinned_sensor_rows();
+        this._sync_panel_indicator();
+        this._sync_default_labels();
     }
 
-    _refresh_pinned_sensor_rows() {
-        for (let [key, row] of this._pinnedRows) {
-            let {group, number, label, icon} = describePinnedSensor(key);
-            if (this._settings.get_int('icon-style') === 1 && key.startsWith('_memory_swap_'))
-                icon = sensorCatalog['memory']['icon-swap'];
+    _sync_default_labels() {
+        let multipleGpus = Object.keys(this._discoveredLabels).some(key => key.startsWith('_gpu#2_'));
+        for (let [key, row] of this._pinnedRows)
+            row._labelEntry.set_placeholder_text(defaultPanelLabel(key, multipleGpus));
+    }
 
-            row.set_title(_(this._discoveredLabels[key] ?? label));
-            row.set_subtitle(number > 1 ? `${_(group)} ${number}` : _(group));
-            row._sensorIcon.clear();
-            row._sensorIcon.set_from_icon_name(icon.replace('.svg', ''));
+    // Clearing first makes GTK load the icon again after the icon style changed.
+    _set_pinned_icon(row) {
+        row._sensorIcon.clear();
+        row._sensorIcon.set_from_icon_name(describePinnedSensor(row._sensorKey).icon.replace('.svg', ''));
+    }
+
+    _set_sensor_pinned(key, pinned) {
+        let sensors = this._settings.get_strv('hot-sensors');
+        if (sensors.includes(key) !== pinned)
+            this._settings.set_strv('hot-sensors', setSensorPinned(sensors, key, pinned));
+    }
+
+    _pinnable_sensors() {
+        let keys = Object.keys(this._discoveredLabels);
+        return keys.concat(aggregateKeys(keys)).filter(key => {
+            let section = sensorSection(key);
+            return section in sensorCatalog && this._settings.get_boolean('show-' + section);
+        });
+    }
+
+    _find_child(widget, type) {
+        for (let child = widget?.get_first_child(); child; child = child.get_next_sibling()) {
+            let found = child instanceof type ? child : this._find_child(child, type);
+            if (found)
+                return found;
         }
+        return null;
+    }
+
+    // GTK opens the list with the first item at the top, which hides the header above it.
+    _show_first_header(dropdown) {
+        let popover = this._find_child(dropdown, Gtk.Popover);
+        let adjustment = this._find_child(popover, Gtk.ScrolledWindow)?.vadjustment;
+        let search = this._find_child(popover, Gtk.SearchEntry);
+        if (!adjustment || !search)
+            return;
+
+        // the list settles over a few frames after opening or searching
+        let scrollToTop = () => {
+            let frames = 0;
+            popover.add_tick_callback(() => {
+                adjustment.value = 0;
+                if (adjustment.upper > 0)
+                    frames++;
+                return frames < 4 ? GLib.SOURCE_CONTINUE : GLib.SOURCE_REMOVE;
+            });
+        };
+        popover.connect('map', scrollToTop);
+        search.connect('search-changed', scrollToTop);
+    }
+
+    _make_label_factory(getText, props = {}) {
+        let factory = new Gtk.SignalListItemFactory();
+        factory.connect('setup', (_factory, row) => row.set_child(new Gtk.Label({xalign: 0, ...props})));
+        factory.connect('bind', (_factory, row) => row.child.set_label(getText(row.item)));
+        return factory;
+    }
+
+    // Offers every sensor that is not pinned yet, in the order of the dropdown menu.
+    _refresh_add_sensor_row() {
+        let pinned = pinnedSensors(this._settings.get_strv('hot-sensors'));
+        let order = Object.keys(sensorCatalog);
+        let sensors = this._pinnable_sensors().filter(key => !pinned.includes(key)).map(key => {
+            let {group, number, label} = describePinnedSensor(key);
+            let heading = number > 1 ? `${_(group)} ${number}` : _(group);
+            return {
+                key,
+                order: order.indexOf(sensorSection(key)),
+                heading,
+                title: _(this._discoveredLabels[key] ?? label),
+            };
+        });
+        sensors.sort((a, b) => a.order - b.order ||
+            a.heading.localeCompare(b.heading, undefined, {numeric: true}) ||
+            a.title.localeCompare(b.title, undefined, {numeric: true, sensitivity: 'base'}));
+
+        // keep the selection, or move on to the next sensor once the selected one is pinned
+        let dropdown = this._addSensorDropdown;
+        let selected = dropdown.get_selected();
+        let index = sensors.findIndex(({key}) => key === this._addSensorKeys[selected]);
+        if (index < 0)
+            index = selected < sensors.length ? selected : 0;
+
+        this._addSensorKeys = sensors.map(({key}) => key);
+
+        // each list inside a FlattenListModel is a section with its own header
+        let lists = new Map();
+        for (let {heading, title} of sensors) {
+            if (!lists.has(heading))
+                lists.set(heading, new Gio.ListStore({item_type: SensorItem.$gtype}));
+            let item = new SensorItem({name: `${heading} ${title}`});
+            item.heading = heading;
+            item.title = title;
+            lists.get(heading).append(item);
+        }
+        let sections = new Gio.ListStore({item_type: Gio.ListModel.$gtype});
+        for (let list of lists.values())
+            sections.append(list);
+        dropdown.set_model(new Gtk.FlattenListModel({model: sections}));
+
+        if (sensors.length > 0)
+            dropdown.set_selected(index);
+        this.builder.get_object('add-sensor-row').set_sensitive(sensors.length > 0);
     }
 
     _move_pinned_sensor(key, targetKey) {
@@ -454,15 +635,48 @@ class Settings {
         return this._settings.set_strv('hot-sensors', sensors);
     }
 
+    // An empty entry removes the custom label, so the default is shown again.
+    _make_panel_label_entry(key) {
+        let entry = new Gtk.Entry({
+            text: this._settings.get_value('panel-text-labels').deepUnpack()[key] ?? '',
+            tooltip_text: _('Top bar label. Leave empty to use the default.'),
+            valign: Gtk.Align.CENTER,
+            width_chars: 8,
+            max_width_chars: 8,
+        });
+        entry.connect('changed', () => {
+            let labels = this._settings.get_value('panel-text-labels').deepUnpack();
+            let text = entry.get_text().trim();
+            if (text)
+                labels[key] = text;
+            else
+                delete labels[key];
+            this._settings.set_value('panel-text-labels', new GLib.Variant('a{ss}', labels));
+        });
+        return entry;
+    }
+
     _make_pinned_sensor_row(key) {
-        let row = new Adw.ActionRow({use_markup: false});
+        let {group, number, label} = describePinnedSensor(key);
+        let row = new Adw.ActionRow({
+            use_markup: false,
+            // the real name replaces this as soon as the sensor has been read
+            title: _(this._discoveredLabels[key] ?? label),
+            subtitle: number > 1 ? `${_(group)} ${number}` : _(group),
+        });
+        row._sensorKey = key;
         row._sensorIcon = new Gtk.Image({pixel_size: 16});
+        this._set_pinned_icon(row);
         // prefixes are added right to left
         row.add_prefix(row._sensorIcon);
         row.add_prefix(new Gtk.Image({
             icon_name: 'list-drag-handle-symbolic',
+            cursor: Gdk.Cursor.new_from_name('grab', null),
             css_classes: ['dim-label'],
         }));
+
+        row._labelEntry = this._make_panel_label_entry(key);
+        row.add_suffix(row._labelEntry);
 
         let addMoveButton = (offset, icon_name, tooltip_text) => {
             let button = this._flatButton({icon_name, tooltip_text});
@@ -479,17 +693,22 @@ class Settings {
         row._upButton = addMoveButton(-1, 'go-up-symbolic', _('Move up'));
         row._downButton = addMoveButton(1, 'go-down-symbolic', _('Move down'));
 
+        let unpinButton = this._flatButton({icon_name: 'window-close-symbolic', tooltip_text: _('Unpin')});
+        unpinButton.connect('clicked', () => this._set_sensor_pinned(key, false));
+        row.add_suffix(unpinButton);
+
         let dragSource = new Gtk.DragSource({actions: Gdk.DragAction.MOVE});
         dragSource.connect('prepare', (source, x, y) => {
             source.set_icon(new Gtk.WidgetPaintable({widget: row}), x, y);
-            return Gdk.ContentProvider.new_for_value(key);
+            // not a string, or dropping on a label entry would paste it there
+            return Gdk.ContentProvider.new_for_value(row);
         });
         dragSource.connect('drag-begin', () => row.set_opacity(0.4));
         dragSource.connect('drag-end', () => row.set_opacity(1));
         row.add_controller(dragSource);
 
-        let dropTarget = Gtk.DropTarget.new(GObject.TYPE_STRING, Gdk.DragAction.MOVE);
-        dropTarget.connect('drop', (_target, draggedKey) => this._move_pinned_sensor(draggedKey, key));
+        let dropTarget = Gtk.DropTarget.new(Adw.ActionRow.$gtype, Gdk.DragAction.MOVE);
+        dropTarget.connect('drop', (_target, dragged) => this._move_pinned_sensor(dragged._sensorKey, key));
         row.add_controller(dropTarget);
 
         return row;
@@ -923,6 +1142,8 @@ class Settings {
             hexpand: true,
             tooltip_text: _('Apply a color scale to all sensors or one sensor'),
         });
+        // plain rows, without a checkmark on the selected one
+        addColorsDropdown.set_list_factory(this._make_label_factory(item => item.string));
         this._populate_add_colors_dropdown_model(addColorsDropdown, pageName, settingsKey);
 
         let addColorsButton = this._flatButton({
@@ -985,7 +1206,7 @@ export default class VitalsPrefs extends ExtensionPreferences {
         // Replace PreferencesWindow's bottom-tab navigation with the sidebar shell.
         window.get_content().set_child(root);
 
-        for (let name of ['behavior', 'pinned', 'appearance', 'history', ...Object.keys(sensorCatalog)]) {
+        for (let name of ['behavior', 'appearance', 'pinned', 'history', ...Object.keys(sensorCatalog)]) {
             let page = settings.builder.get_object(name + '-page');
             let title = page.get_title();
             let iconName = page.get_icon_name();

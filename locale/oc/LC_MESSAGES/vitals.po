@@ -542,3 +542,84 @@ msgstr "Libre"
 #, fuzzy
 msgid "storage"
 msgstr "Susvelhar l’emmagazinatge"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "Espinglats"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar."
+msgstr "Lisatz per cambiar l’òrdre dins la barra superiora."
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "Apondre un captaire"
+
+#: prefs.ui
+#: prefs.js
+msgid "Add"
+msgstr "Apondre"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "Desespinglar"
+
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "Podètz tanben espinglar o desespinglar de captaires dempuèi lo menú desenrotlant de Vitals. Los captaires de las seccions desactivadas son pas afichats."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Cap de captaire pas espinglat"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Desplaçar cap amont"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Desplaçar cap aval"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Consum electric del processor e de la memòria. La màger part dels sistèmas autorizan pas que los administrators a legir aqueles captaires."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Indicador de la barra superiora"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Afichar una icòna o una etiqueta de tèxt amb cada valor. Modificatz las etiquetas dins « Espinglats »."
+
+#: prefs.ui
+msgid "Icon beside value"
+msgstr "Icòna al costat de la valor"
+
+#: prefs.ui
+msgid "Text beside value"
+msgstr "Tèxt al costat de la valor"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Tèxt al dessús de la valor"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Icòna al dessús de la valor"
+
+#: prefs.ui
+msgid "Values only"
+msgstr "Sonque las valors"
+
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Susvelhar l’escambi"
+
+#: prefs.ui
+msgid "Applies to both memory and swap"
+msgstr "S’aplica a la memòria e a l’escambi"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Etiqueta de la barra superiora. Daissatz void per utilizar la valor per defaut."

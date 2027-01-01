@@ -535,3 +535,84 @@ msgstr "Livre"
 #: sensors.js:471
 msgid "storage"
 msgstr "armazenamento"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "Fixados"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar."
+msgstr "Arraste para alterar a ordem na barra superior."
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "Adicionar sensor"
+
+#: prefs.ui
+#: prefs.js
+msgid "Add"
+msgstr "Adicionar"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "Desafixar"
+
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "Você também pode fixar ou desafixar sensores no menu suspenso do Vitals. Os sensores das seções desativadas não são listados."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Nenhum sensor fixado"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Mover para cima"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Mover para baixo"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Consumo de energia do processador e da memória. A maioria dos sistemas só permite que administradores leiam esses sensores."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Indicador na barra superior"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Mostrar um ícone ou um rótulo de texto com cada valor. Edite os rótulos em “Fixados”."
+
+#: prefs.ui
+msgid "Icon beside value"
+msgstr "Ícone ao lado do valor"
+
+#: prefs.ui
+msgid "Text beside value"
+msgstr "Texto ao lado do valor"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Texto acima do valor"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Ícone acima do valor"
+
+#: prefs.ui
+msgid "Values only"
+msgstr "Somente valores"
+
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Monitorar troca"
+
+#: prefs.ui
+msgid "Applies to both memory and swap"
+msgstr "Aplica-se à memória e à troca"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Rótulo na barra superior. Deixe em branco para usar o padrão."

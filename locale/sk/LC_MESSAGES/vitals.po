@@ -539,3 +539,84 @@ msgstr "Voľné"
 #: sensors.js:471
 msgid "storage"
 msgstr "úložisko"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "Pripnuté"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar."
+msgstr "Potiahnutím zmeníte poradie v hornej lište."
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "Pridať senzor"
+
+#: prefs.ui
+#: prefs.js
+msgid "Add"
+msgstr "Pridať"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "Odopnúť"
+
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "Senzory môžete pripnúť alebo odopnúť aj v rozbaľovacej ponuke Vitals. Senzory z vypnutých sekcií sa nezobrazujú."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Žiadne pripnuté senzory"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Posunúť nahor"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Posunúť nadol"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Spotreba energie procesora a pamäte. Väčšina systémov povoľuje čítanie týchto senzorov iba správcom."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Indikátor v hornej lište"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Zobraziť pri každej hodnote ikonu alebo textový popis. Popisy upravíte v časti „Pripnuté“."
+
+#: prefs.ui
+msgid "Icon beside value"
+msgstr "Ikona vedľa hodnoty"
+
+#: prefs.ui
+msgid "Text beside value"
+msgstr "Text vedľa hodnoty"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Text nad hodnotou"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Ikona nad hodnotou"
+
+#: prefs.ui
+msgid "Values only"
+msgstr "Iba hodnoty"
+
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Sledovať swap"
+
+#: prefs.ui
+msgid "Applies to both memory and swap"
+msgstr "Platí pre pamäť aj swap"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Popis v hornej lište. Nechajte prázdne pre predvolený."

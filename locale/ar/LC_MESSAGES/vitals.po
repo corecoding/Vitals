@@ -755,4 +755,83 @@ msgstr "المعالج"
 msgid "Fan"
 msgstr "المروحة"
 
+#: prefs.ui
+msgid "Pinned"
+msgstr "المثبتة"
 
+#: prefs.ui
+msgid "Drag to change the order in the top bar."
+msgstr "اسحب لتغيير الترتيب في الشريط العلوي."
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "إضافة حساس"
+
+#: prefs.ui
+#: prefs.js
+msgid "Add"
+msgstr "إضافة"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "إلغاء التثبيت"
+
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "يمكنك أيضًا تثبيت الحساسات أو إلغاء تثبيتها من قائمة Vitals المنسدلة. لا تظهر حساسات الأقسام المعطّلة."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "لا توجد حساسات مثبتة"
+
+#: prefs.js
+msgid "Move up"
+msgstr "نقل لأعلى"
+
+#: prefs.js
+msgid "Move down"
+msgstr "نقل لأسفل"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "استهلاك المعالج والذاكرة للطاقة. معظم الأنظمة لا تسمح إلا للمسؤولين بقراءة هذه الحساسات."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "مؤشر الشريط العلوي"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "إظهار أيقونة أو تسمية نصية مع كل قيمة. عدّل التسميات ضمن «المثبتة»."
+
+#: prefs.ui
+msgid "Icon beside value"
+msgstr "أيقونة بجانب القيمة"
+
+#: prefs.ui
+msgid "Text beside value"
+msgstr "نص بجانب القيمة"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "نص فوق القيمة"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "أيقونة فوق القيمة"
+
+#: prefs.ui
+msgid "Values only"
+msgstr "القيم فقط"
+
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "راقب مساحة التبديل"
+
+#: prefs.ui
+msgid "Applies to both memory and swap"
+msgstr "ينطبق على الذاكرة ومساحة التبديل معًا"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "تسمية الشريط العلوي. اتركها فارغة لاستخدام الافتراضي."

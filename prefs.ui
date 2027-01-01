@@ -82,34 +82,6 @@
                     </child>
                     <child>
                       <object class="GtkListBoxRow">
-                        <property name="name">pinned</property>
-                        <child>
-                          <object class="GtkBox">
-                            <property name="orientation">horizontal</property>
-                            <property name="spacing">12</property>
-                            <property name="margin-start">6</property>
-                            <property name="margin-end">6</property>
-                            <property name="margin-top">4</property>
-                            <property name="margin-bottom">4</property>
-                            <child>
-                              <object class="GtkImage" id="sidebar-icon-pinned">
-                                <property name="icon-name">view-pin-symbolic</property>
-                                <property name="pixel-size">16</property>
-                              </object>
-                            </child>
-                            <child>
-                              <object class="GtkLabel">
-                                <property name="label" translatable="yes">Pinned sensors</property>
-                                <property name="xalign">0</property>
-                                <property name="hexpand">True</property>
-                              </object>
-                            </child>
-                          </object>
-                        </child>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkListBoxRow">
                         <property name="name">appearance</property>
                         <child>
                           <object class="GtkBox">
@@ -128,6 +100,34 @@
                             <child>
                               <object class="GtkLabel">
                                 <property name="label" translatable="yes">Appearance</property>
+                                <property name="xalign">0</property>
+                                <property name="hexpand">True</property>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkListBoxRow">
+                        <property name="name">pinned</property>
+                        <child>
+                          <object class="GtkBox">
+                            <property name="orientation">horizontal</property>
+                            <property name="spacing">12</property>
+                            <property name="margin-start">6</property>
+                            <property name="margin-end">6</property>
+                            <property name="margin-top">4</property>
+                            <property name="margin-bottom">4</property>
+                            <child>
+                              <object class="GtkImage" id="sidebar-icon-pinned">
+                                <property name="icon-name">view-pin-symbolic</property>
+                                <property name="pixel-size">16</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label" translatable="yes">Pinned</property>
                                 <property name="xalign">0</property>
                                 <property name="hexpand">True</property>
                               </object>
@@ -316,6 +316,34 @@
                             <child>
                               <object class="GtkLabel">
                                 <property name="label" translatable="yes">Memory</property>
+                                <property name="xalign">0</property>
+                                <property name="hexpand">True</property>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkListBoxRow">
+                        <property name="name">swap</property>
+                        <child>
+                          <object class="GtkBox">
+                            <property name="orientation">horizontal</property>
+                            <property name="spacing">12</property>
+                            <property name="margin-start">6</property>
+                            <property name="margin-end">6</property>
+                            <property name="margin-top">4</property>
+                            <property name="margin-bottom">4</property>
+                            <child>
+                              <object class="GtkImage" id="sidebar-icon-swap">
+                                <property name="icon-name">swap-symbolic</property>
+                                <property name="pixel-size">16</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label" translatable="yes">Swap</property>
                                 <property name="xalign">0</property>
                                 <property name="hexpand">True</property>
                               </object>
@@ -610,14 +638,14 @@
     </child>
   </object>
 
-  <!-- Pinned sensors -->
+  <!-- Pinned -->
   <object class="AdwPreferencesPage" id="pinned-page">
     <property name="name">pinned</property>
-    <property name="title" translatable="yes">Pinned sensors</property>
+    <property name="title" translatable="yes">Pinned</property>
     <property name="icon-name">view-pin-symbolic</property>
     <child>
       <object class="AdwPreferencesGroup">
-        <property name="description" translatable="yes">Drag to change the order in the top bar. Pin or unpin sensors from the Vitals menu.</property>
+        <property name="description" translatable="yes">Drag to change the order in the top bar.</property>
         <property name="margin-start">10</property>
         <property name="margin-end">10</property>
         <child>
@@ -640,6 +668,43 @@
         </child>
       </object>
     </child>
+    <child>
+      <object class="AdwPreferencesGroup">
+        <property name="title" translatable="yes">Add sensor</property>
+        <property name="description" translatable="yes">You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed.</property>
+        <property name="margin-start">10</property>
+        <property name="margin-end">10</property>
+        <child>
+          <object class="AdwPreferencesRow" id="add-sensor-row">
+            <property name="activatable">False</property>
+            <property name="child">
+              <object class="GtkBox">
+                <property name="spacing">6</property>
+                <property name="margin-top">10</property>
+                <property name="margin-bottom">10</property>
+                <property name="margin-start">12</property>
+                <property name="margin-end">12</property>
+                <child>
+                  <object class="GtkDropDown" id="add-sensor">
+                    <property name="hexpand">True</property>
+                    <property name="enable-search">True</property>
+                    <property name="search-match-mode">substring</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="add-sensor-button">
+                    <property name="label" translatable="yes">Add</property>
+                    <style>
+                      <class name="flat"/>
+                    </style>
+                  </object>
+                </child>
+              </object>
+            </property>
+          </object>
+        </child>
+      </object>
+    </child>
   </object>
 
   <!-- Appearance -->
@@ -651,6 +716,40 @@
       <object class="AdwPreferencesGroup">
         <property name="margin-start">10</property>
         <property name="margin-end">10</property>
+        <child>
+          <object class="AdwActionRow">
+            <property name="title" translatable="yes">Top bar indicator</property>
+            <property name="subtitle" translatable="yes">Show an icon or a text label with each value. Edit the labels under Pinned.</property>
+            <property name="activatable-widget">panel-indicator</property>
+            <child type="suffix">
+              <object class="GtkComboBoxText" id="panel-indicator">
+                <property name="valign">center</property>
+                <items>
+                  <item translatable="yes">Icon beside value</item>
+                  <item translatable="yes">Icon above value</item>
+                  <item translatable="yes">Text beside value</item>
+                  <item translatable="yes">Text above value</item>
+                  <item translatable="yes">Values only</item>
+                </items>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwActionRow">
+            <property name="title" translatable="yes">Icon style</property>
+            <property name="activatable-widget">icon-style</property>
+            <child type="suffix">
+              <object class="GtkComboBoxText" id="icon-style">
+                <property name="valign">center</property>
+                <items>
+                  <item translatable="yes">Original</item>
+                  <item translatable="yes">GNOME</item>
+                </items>
+              </object>
+            </child>
+          </object>
+        </child>
         <child>
           <object class="AdwActionRow">
             <property name="title" translatable="yes">Use higher precision</property>
@@ -691,32 +790,6 @@
             <child type="suffix">
               <object class="GtkSwitch" id="fixed-widths">
                 <property name="valign">center</property>
-              </object>
-            </child>
-          </object>
-        </child>
-        <child>
-          <object class="AdwActionRow">
-            <property name="title" translatable="yes">Hide icons in top bar</property>
-            <property name="activatable-widget">hide-icons</property>
-            <child type="suffix">
-              <object class="GtkSwitch" id="hide-icons">
-                <property name="valign">center</property>
-              </object>
-            </child>
-          </object>
-        </child>
-        <child>
-          <object class="AdwActionRow">
-            <property name="title" translatable="yes">Icon style</property>
-            <property name="activatable-widget">icon-style</property>
-            <child type="suffix">
-              <object class="GtkComboBoxText" id="icon-style">
-                <property name="valign">center</property>
-                <items>
-                  <item translatable="yes">Original</item>
-                  <item translatable="yes">GNOME</item>
-                </items>
               </object>
             </child>
           </object>
@@ -897,6 +970,7 @@
         <child>
           <object class="AdwActionRow">
             <property name="title" translatable="yes">Read powercap</property>
+            <property name="subtitle" translatable="yes">Processor and memory power usage. Most systems only allow administrators to read these sensors.</property>
             <property name="activatable-widget">use-powercap</property>
             <child type="suffix">
               <object class="GtkSwitch" id="use-powercap">
@@ -931,10 +1005,39 @@
         </child>
         <child>
           <object class="AdwActionRow">
-            <property name="title" translatable="yes">Show swap</property>
-            <property name="activatable-widget">include-memory-swap</property>
+            <property name="title" translatable="yes">Measurement</property>
+            <property name="subtitle" translatable="yes">Applies to both memory and swap</property>
+            <property name="activatable-widget">memory-measurement</property>
             <child type="suffix">
-              <object class="GtkSwitch" id="include-memory-swap">
+              <object class="GtkComboBoxText" id="memory-measurement">
+                <property name="valign">center</property>
+                <items>
+                  <item translatable="yes">Binary</item>
+                  <item translatable="yes">Decimal</item>
+                </items>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+  </object>
+
+  <!-- Swap -->
+  <object class="AdwPreferencesPage" id="swap-page">
+    <property name="name">swap</property>
+    <property name="title" translatable="yes">Swap</property>
+    <property name="icon-name">swap-symbolic</property>
+    <child>
+      <object class="AdwPreferencesGroup">
+        <property name="margin-start">10</property>
+        <property name="margin-end">10</property>
+        <child>
+          <object class="AdwActionRow">
+            <property name="title" translatable="yes">Monitor swap</property>
+            <property name="activatable-widget">show-swap</property>
+            <child type="suffix">
+              <object class="GtkSwitch" id="show-swap">
                 <property name="valign">center</property>
               </object>
             </child>
@@ -943,9 +1046,10 @@
         <child>
           <object class="AdwActionRow">
             <property name="title" translatable="yes">Measurement</property>
-            <property name="activatable-widget">memory-measurement</property>
+            <property name="subtitle" translatable="yes">Applies to both memory and swap</property>
+            <property name="activatable-widget">swap-measurement</property>
             <child type="suffix">
-              <object class="GtkComboBoxText" id="memory-measurement">
+              <object class="GtkComboBoxText" id="swap-measurement">
                 <property name="valign">center</property>
                 <items>
                   <item translatable="yes">Binary</item>

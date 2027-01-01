@@ -537,3 +537,84 @@ msgstr "Vrij"
 #, fuzzy
 msgid "storage"
 msgstr "Opslagmonitor"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "Vastgemaakt"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar."
+msgstr "Sleep om de volgorde op de bovenbalk te wijzigen."
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "Sensor toevoegen"
+
+#: prefs.ui
+#: prefs.js
+msgid "Add"
+msgstr "Toevoegen"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "Losmaken"
+
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "U kunt sensoren ook vast- of losmaken via het uitklapmenu van Vitals. Sensoren uit uitgeschakelde secties worden niet getoond."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Geen sensoren vastgemaakt"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Omhoog verplaatsen"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Omlaag verplaatsen"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Stroomverbruik van processor en geheugen. Op de meeste systemen mogen alleen beheerders deze sensoren uitlezen."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Aanduiding op bovenbalk"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Toon bij elke waarde een pictogram of tekstlabel. Bewerk de labels onder ‘Vastgemaakt’."
+
+#: prefs.ui
+msgid "Icon beside value"
+msgstr "Pictogram naast waarde"
+
+#: prefs.ui
+msgid "Text beside value"
+msgstr "Tekst naast waarde"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Tekst boven waarde"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Pictogram boven waarde"
+
+#: prefs.ui
+msgid "Values only"
+msgstr "Alleen waarden"
+
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Wisselgeheugenmonitor"
+
+#: prefs.ui
+msgid "Applies to both memory and swap"
+msgstr "Geldt voor zowel geheugen als wisselgeheugen"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Label op de bovenbalk. Laat leeg om de standaard te gebruiken."

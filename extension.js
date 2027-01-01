@@ -19,7 +19,8 @@ import * as MenuItem from './menuItem.js';
 import * as HistoryChart from './historyChart.js';
 import * as ProcessSampler from './processSampler.js';
 import * as SensorCatalog from './helpers/catalog.js';
-import { normalizePinnedKey, pinnedSensors } from './helpers/pinned.js';
+import { PanelIndicator, defaultPanelLabel, pinnedSensors, setSensorPinned } from './helpers/pinned.js';
+import { upgradeSettings } from './helpers/upgrade.js';
 
 // Limits what a crash can lose; disable() and Shell shutdown always save
 const HISTORY_SAVE_INTERVAL_MS = 60 * 1000;
@@ -106,12 +107,13 @@ var VitalsMenuButton = GObject.registerClass({
             'changed::update-time', this._initializeTimer.bind(this),
             'changed::position-in-panel', this._positionInPanelChanged.bind(this),
             'changed::menu-centered', this._positionInPanelChanged.bind(this),
-            'changed::hot-sensors', this._reorderHotItems.bind(this),
+            'changed::hot-sensors', this._syncHotItems.bind(this),
+            'changed::storage-path', this._storagePathChanged.bind(this),
             this);
 
         let settings = [ 'use-higher-precision', 'alphabetize', 'hide-zeros',
-                         'fixed-widths', 'hide-icons', 'unit', 'icon-style',
-                         'memory-measurement', 'include-memory-swap', 'include-public-ip', 'network-public-ip-interval',
+                         'fixed-widths', 'unit', 'icon-style', 'panel-indicator', 'panel-text-labels',
+                         'memory-measurement', 'include-public-ip', 'network-public-ip-interval',
                          'network-public-ip-show-flag', 'network-public-ip-provider', 'network-speed-format', 'network-speed-unit', 'storage-measurement',
                          'include-static-info', 'include-processor-cores', 'include-static-gpu-info' ];
 
@@ -663,6 +665,21 @@ var VitalsMenuButton = GObject.registerClass({
         this._querySensors();
     }
 
+    // Start the section over, as the new path may not have disk speeds to show.
+    _storagePathChanged() {
+        for (let key in this._sensorMenuItems) {
+            if (!key.startsWith('_storage_')) continue;
+            this._sensorMenuItems[key].destroy();
+            delete this._sensorMenuItems[key];
+        }
+
+        for (let key in this._hotLabels)
+            if (key.startsWith('_storage_')) this._hotLabels[key].text = '';
+
+        this._values.resetHistory(this._numGpus);
+        this._querySensors();
+    }
+
     _initializeMenu() {
         // display sensor categories
         for (let sensor in this._sensorIcons) {
@@ -796,34 +813,6 @@ var VitalsMenuButton = GObject.registerClass({
         return button;
     }
 
-    _removeMissingHotSensors(hotSensors) {
-        for (let i = hotSensors.length - 1; i >= 0; i--) {
-            let sensor = hotSensors[i];
-
-            // make sure default icon (if any) stays visible
-            if (sensor == '_default_icon_') continue;
-
-            // removes sensors that are no longer available
-            if (!this._sensorMenuItems[sensor]) {
-                hotSensors.splice(i, 1);
-                this._removeHotItem(sensor);
-            }
-        }
-
-        return hotSensors;
-    }
-
-    _saveHotSensors(hotSensors) {
-        // removes any sensors that may not currently be available
-        hotSensors = this._removeMissingHotSensors(hotSensors);
-
-        this._settings.set_strv('hot-sensors', hotSensors.filter(
-            function(item, pos) {
-                return hotSensors.indexOf(item) == pos;
-            }
-        ));
-    }
-
     _initializeTimer() {
         this._destroyTimer();
 
@@ -841,16 +830,36 @@ var VitalsMenuButton = GObject.registerClass({
     }
 
     _createHotItem(key, value, gicon, style) {
-        let item = new St.BoxLayout({
-            style_class: 'vitals-panel-item',
-        });
+        // the placeholder is always an icon, or there would be nothing to click
+        let indicator = key == '_default_icon_' ? PanelIndicator.ICON : this._settings.get_int('panel-indicator');
+        // Clutter.BoxLayout keeps vertical layout working on Shell 45-51
+        let stacked = indicator === PanelIndicator.TEXT_ABOVE || indicator === PanelIndicator.ICON_ABOVE;
+        let item = stacked
+            ? new St.Widget({
+                style_class: 'vitals-panel-item vitals-panel-item-stacked',
+                layout_manager: new Clutter.BoxLayout({ orientation: Clutter.Orientation.VERTICAL }),
+                y_align: Clutter.ActorAlign.CENTER
+            })
+            : new St.BoxLayout({ style_class: 'vitals-panel-item' });
         this._hotItems[key] = item;
         this._menuLayout.add_child(item);
 
-        if (!this._settings.get_boolean('hide-icons') || key == '_default_icon_') {
+        if (indicator === PanelIndicator.ICON || indicator === PanelIndicator.ICON_ABOVE) {
             let icon = this._defaultIcon(key);
+            if (stacked) icon.x_align = Clutter.ActorAlign.CENTER;
             if (gicon) icon.gicon = gicon;
             item.add_child(icon);
+        } else if (indicator !== PanelIndicator.NONE) {
+            let text = this._panelText(key);
+            if (text) {
+                item.add_child(new St.Label({
+                    style_class: 'vitals-panel-text',
+                    text,
+                    x_align: stacked ? Clutter.ActorAlign.CENTER : Clutter.ActorAlign.FILL,
+                    y_expand: !stacked,
+                    y_align: Clutter.ActorAlign.CENTER
+                }));
+            }
         }
 
         // don't add a label when no sensors are in the panel
@@ -862,11 +871,14 @@ var VitalsMenuButton = GObject.registerClass({
                 : 'vitals-panel-label',
             text: value ?? '',
             style: style || null,
-            y_expand: true,
+            x_align: stacked ? Clutter.ActorAlign.CENTER : Clutter.ActorAlign.FILL,
+            y_expand: !stacked,
             y_align: Clutter.ActorAlign.CENTER
         });
         // attempt to prevent ellipsizes
         label.get_clutter_text().ellipsize = 0;
+        // fixed widths leave spare room; keep the value centered under its icon or text
+        if (stacked) label.get_clutter_text().x_align = Clutter.ActorAlign.CENTER;
         // keep track of label for removal later
         this._hotLabels[key] = label;
         // prevent "called on the widget"  "which is not in the stage" errors by adding before width below
@@ -927,22 +939,31 @@ var VitalsMenuButton = GObject.registerClass({
         }
     }
 
-    // Match the panel to the saved order (#93). Only moves existing items: pinning,
-    // unpinning and group toggles redraw the panel themselves.
-    _reorderHotItems() {
-        let index = 0;
-        for (let key of pinnedSensors(this._settings.get_strv('hot-sensors'))) {
-            let item = this._hotItems[key];
-            if (item)
-                this._menuLayout.set_child_at_index(item, index++);
-        }
-    }
+    // Match the panel to the saved list, which Preferences can reorder (#93), add to and remove from.
+    _syncHotItems() {
+        let keys = pinnedSensors(this._settings.get_strv('hot-sensors'));
+        if (keys.length === 0)
+            keys = ['_default_icon_'];
 
-    _redrawHotSensors() {
-        this._removeHotItems();
-        this._drawMenu();
-        this._values.resetHistory(this._numGpus);
-        this._querySensors();
+        for (let key of Object.keys(this._hotItems)) {
+            if (!keys.includes(key))
+                this._removeHotItem(key);
+        }
+
+        let added = keys.filter(key => !(key in this._hotItems));
+        for (let key of added)
+            this._drawHotItem(key);
+
+        keys.forEach((key, index) => this._menuLayout.set_child_at_index(this._hotItems[key], index));
+
+        for (let key in this._sensorMenuItems) {
+            if (!key.includes('-group'))
+                this._sensorMenuItems[key].checked = key in this._hotLabels;
+        }
+
+        // sensors are only read while pinned or while the menu is open
+        if (added.length > 0)
+            this._querySensors();
     }
 
     _redrawMenu() {
@@ -958,20 +979,22 @@ var VitalsMenuButton = GObject.registerClass({
             this._groups[groupName].icon.gicon = Gio.icon_new_for_string(this._sensorIconPath(groupName));
 
         this._sensors.resetHistory(false);
-        this._redrawHotSensors();
+        this._removeHotItems();
+        this._drawMenu();
+        this._values.resetHistory(this._numGpus);
+        this._querySensors();
     }
 
     _drawMenu() {
         // grab list of selected menubar icons
-        let hotSensors = this._settings.get_strv('hot-sensors');
-        for (let key of Object.values(hotSensors)) {
-            // fixes issue #225 which started when _max_ was moved to the end
-            key = normalizePinnedKey(key);
+        for (let key of this._settings.get_strv('hot-sensors'))
+            this._drawHotItem(key);
+    }
 
-            // reuse dropdown value/icon/style so pin doesn't flash "…" or uncolored text
-            let menuItem = this._sensorMenuItems[key];
-            this._createHotItem(key, menuItem?.value, menuItem?.gicon, menuItem?.valueStyle);
-        }
+    _drawHotItem(key) {
+        // reuse dropdown value/icon/style so pin doesn't flash "…" or uncolored text
+        let menuItem = this._sensorMenuItems[key];
+        this._createHotItem(key, menuItem?.value, menuItem?.gicon, menuItem?.valueStyle);
     }
 
     _destroyTimer() {
@@ -1026,32 +1049,13 @@ var VitalsMenuButton = GObject.registerClass({
         let split = sensor.type.split('-');
         let type = split[0];
         let icon = (split.length == 2)?'icon-' + split[1]:'icon';
-        let gicon = Gio.icon_new_for_string(this._sensorIconPath(type, icon, key));
+        let gicon = Gio.icon_new_for_string(this._sensorIconPath(type, icon));
 
         let item = new MenuItem.MenuItem(gicon, key, sensor.label, sensor.value, this._hotLabels[key]);
         item.connect('toggle', (self) => {
+            // the top bar follows this setting, see _syncHotItems()
             let hotSensors = this._settings.get_strv('hot-sensors');
-
-            if (self.checked) {
-                // add selected sensor to panel
-                hotSensors.push(self.key);
-            } else {
-                // remove selected sensor from panel
-                hotSensors.splice(hotSensors.indexOf(self.key), 1);
-            }
-
-            if (hotSensors.length <= 0) {
-                // add generic icon to panel when no sensors are selected
-                hotSensors.push('_default_icon_');
-            } else {
-                let defIconPos = hotSensors.indexOf('_default_icon_');
-                if (defIconPos >= 0)
-                    hotSensors.splice(defIconPos, 1);
-            }
-
-            // this code is called asynchronously - make sure to save it for next round
-            this._saveHotSensors(hotSensors);
-            this._redrawHotSensors();
+            this._settings.set_strv('hot-sensors', setSensorPinned(hotSensors, self.key, self.checked));
         });
 
         this._sensorMenuItems[key] = item;
@@ -1076,6 +1080,11 @@ var VitalsMenuButton = GObject.registerClass({
         });
     }
 
+    _panelText(key) {
+        let custom = this._settings.get_value('panel-text-labels').deepUnpack();
+        return custom[key]?.trim() || defaultPanelLabel(key, this._numGpus > 1);
+    }
+
     _defaultIcon(key) {
         let split = key.replaceAll('_', ' ').trim().split(' ')[0].split('-');
         let type = split[0];
@@ -1095,13 +1104,13 @@ var VitalsMenuButton = GObject.registerClass({
             icon.gicon = Gio.icon_new_for_string(this._sensorIconPath('system'));
         } else { // support for hide icons #80
             let iconObj = (split.length == 2)?'icon-' + split[1]:'icon';
-            icon.gicon = Gio.icon_new_for_string(this._sensorIconPath(type, iconObj, key));
+            icon.gicon = Gio.icon_new_for_string(this._sensorIconPath(type, iconObj));
         }
 
         return icon;
     }
 
-    _sensorIconPath(sensor, icon = 'icon', key = '') {
+    _sensorIconPath(sensor, icon = 'icon') {
         let sensorKey = sensor;
 
         // If the sensor is a numbered gpu, use the gpu icon. Otherwise use whatever icon associated with the sensor name.
@@ -1116,8 +1125,6 @@ var VitalsMenuButton = GObject.registerClass({
         }
 
         const iconPathPrefixIndex = this._settings.get_int('icon-style');
-        if (sensorKey === 'memory' && iconPathPrefixIndex === 1 && key.startsWith('_memory_swap_'))
-            icon = 'icon-swap';
         return this._extensionObject.path + this._sensorsIconPathPrefix[iconPathPrefixIndex] + icons[icon];
     }
 
@@ -1179,7 +1186,7 @@ var VitalsMenuButton = GObject.registerClass({
         let wantedKeys = this.menu.isOpen ? null : new Set(Object.keys(this._hotLabels));
 
         this._sensors.query((label, value, type, format) => {
-            // reads started here can finish after destroy(), which nulls _sensors first
+            // reads started here can finish after destroy(), which nulls _sensors
             if (!this._sensors)
                 return;
 
@@ -1242,7 +1249,7 @@ var VitalsMenuButton = GObject.registerClass({
                     // Geo / flags: stable key (no country in key); type stays network-<cc> for icon-us etc.
                     const stem = item.type.slice('network-'.length);
                     let flagGIcon = Gio.icon_new_for_string(this._sensorIconPath('network', 'icon-' + stem));
-                    if (this._hotItems[item.key] && !this._settings.get_boolean('hide-icons')) {
+                    if (this._hotItems[item.key]) {
                         // change icon in menu bar
                         let icon = this._hotItems[item.key].get_first_child();
                         if (icon instanceof St.Icon)
@@ -1290,10 +1297,9 @@ var VitalsMenuButton = GObject.registerClass({
         this._settings.disconnectObject(this);
         this.menu.disconnectObject(this);
 
-        // null before in-flight reads deliver, so the query callback no-ops
-        let sensors = this._sensors;
+        // the query callback returns when this is null, so late reads do nothing
+        this._sensors.destroy();
         this._sensors = null;
-        sensors.destroy();
 
         this._hotLabels = {};
         this._hotItems = {};
@@ -1305,6 +1311,7 @@ var VitalsMenuButton = GObject.registerClass({
 
 export default class VitalsExtension extends Extension {
     enable() {
+        upgradeSettings(this.getSettings());
         vitalsMenu = new VitalsMenuButton(this);
         let position = vitalsMenu._positionInPanel();
         Main.panel.addToStatusArea('vitalsMenu', vitalsMenu, position[1], position[0]);

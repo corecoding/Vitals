@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist gettext-domain="gnome-shell-extensions">
   <schema id="org.gnome.shell.extensions.vitals" path="/org/gnome/shell/extensions/vitals/">
+    <key type="i" name="settings-version">
+      <default>0</default>
+      <summary>Settings version</summary>
+      <description>Set once settings from an older version have been carried over</description>
+    </key>
     <key name="hot-sensors" type="as">
       <default>['_memory_usage_', '_system_load_1m_', '__network-rx_max__']</default>
       <summary>Sensors to show in panel</summary>
@@ -60,6 +65,11 @@
       <default>true</default>
       <summary>Monitor memory</summary>
       <description>Display memory information</description>
+    </key>
+    <key type="b" name="show-swap">
+      <default>true</default>
+      <summary>Monitor swap</summary>
+      <description>Display swap information</description>
     </key>
     <key type="b" name="show-processor">
       <default>true</default>
@@ -128,12 +138,12 @@
     <key type="i" name="memory-measurement">
       <default>1</default>
       <summary>Memory measurement</summary>
-      <description>Can use gigabyte or gibibyte for memory</description>
+      <description>Can use gigabyte or gibibyte for memory and swap</description>
     </key>
     <key type="b" name="include-memory-swap">
       <default>true</default>
       <summary>Show swap memory</summary>
-      <description>Display swap usage alongside physical memory</description>
+      <description>Replaced by show-swap. Kept so the old choice can be carried over when upgrading.</description>
     </key>
     <key type="i" name="storage-measurement">
       <default>1</default>
@@ -153,7 +163,17 @@
     <key type="b" name="hide-icons">
       <default>false</default>
       <summary>Hide icons in top bar</summary>
-      <description>Keep top bar clean by only showing sensor values</description>
+      <description>Replaced by panel-indicator. Kept so the old choice can be carried over when upgrading.</description>
+    </key>
+    <key type="i" name="panel-indicator">
+      <default>0</default>
+      <summary>Top bar indicator</summary>
+      <description>What to show next to each sensor value in the top bar. 0=Icon beside value, 1=Icon above value (two rows), 2=Text beside value, 3=Text above value (two rows), 4=Values only</description>
+    </key>
+    <key name="panel-text-labels" type="a{ss}">
+      <default>{}</default>
+      <summary>Custom top bar text labels</summary>
+      <description>Text shown instead of icons when the top bar indicator is set to text, keyed by hot sensor key (e.g. _temperature_cpu_). Missing or empty entries use the built-in default for the sensor group.</description>
     </key>
     <key type="b" name="menu-centered">
       <default>false</default>
@@ -214,6 +234,11 @@
       <default>[]</default>
       <summary>Memory usage color thresholds</summary>
       <description>Color rules matched against memory usage percentage. Entries are "threshold r g b" or "threshold r g b sensor:&lt;key&gt;". Unknown sensor keys are ignored.</description>
+    </key>
+    <key name="swap-colors" type="as">
+      <default>[]</default>
+      <summary>Swap usage color thresholds</summary>
+      <description>Color rules matched against swap usage percentage. Entries are "threshold r g b" or "threshold r g b sensor:&lt;key&gt;". Unknown sensor keys are ignored.</description>
     </key>
     <key name="processor-colors" type="as">
       <default>[]</default>

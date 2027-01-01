@@ -748,6 +748,91 @@ msgstr "Procesor"
 msgid "Fan"
 msgstr "Ventilátor"
 
+#: prefs.ui
+msgid "Pinned"
+msgstr "Připnuté"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar."
+msgstr "Přetažením změníte pořadí v horní liště."
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "Přidat senzor"
+
+#: prefs.ui
+#: prefs.js
+msgid "Add"
+msgstr "Přidat"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "Odepnout"
+
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "Senzory můžete připnout nebo odepnout také v rozbalovacím menu Vitals. Senzory z vypnutých sekcí se nezobrazují."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Žádné připnuté senzory"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Posunout nahoru"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Posunout dolů"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Spotřeba energie procesoru a paměti. Většina systémů povoluje čtení těchto senzorů pouze správcům."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Indikátor v horní liště"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Zobrazit u každé hodnoty ikonu nebo textový popisek. Popisky upravíte v části „Připnuté“."
+
+#: prefs.ui
+msgid "Icon beside value"
+msgstr "Ikona vedle hodnoty"
+
+#: prefs.ui
+msgid "Text beside value"
+msgstr "Text vedle hodnoty"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Text nad hodnotou"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Ikona nad hodnotou"
+
+#: prefs.ui
+msgid "Values only"
+msgstr "Pouze hodnoty"
+
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Sledovat swap"
+
+#: prefs.ui
+msgid "Applies to both memory and swap"
+msgstr "Platí pro paměť i swap"
+
+#: prefs.ui
+msgid "Swap"
+msgstr "Swap"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Popisek v horní liště. Ponechte prázdné pro výchozí."
+
 #~ msgid "Battery slot to monitor"
 #~ msgstr "Slot baterie, která se má monitorovat"
 

@@ -735,6 +735,87 @@ msgstr "Процесор"
 msgid "Fan"
 msgstr "Вентилятор"
 
+#: prefs.ui
+msgid "Pinned"
+msgstr "Закріплені"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar."
+msgstr "Перетягніть, щоб змінити порядок на верхній панелі."
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "Додати сенсор"
+
+#: prefs.ui
+#: prefs.js
+msgid "Add"
+msgstr "Додати"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "Відкріпити"
+
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "Закріплювати або відкріплювати сенсори можна також у спадному меню Vitals. Сенсори з вимкнених розділів не показано."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Немає закріплених сенсорів"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Перемістити вгору"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Перемістити вниз"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Енергоспоживання процесора та пам'яті. У більшості систем читати ці сенсори можуть лише адміністратори."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Індикатор на верхній панелі"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Показувати значок або текстовий підпис біля кожного значення. Підписи можна змінити в розділі «Закріплені»."
+
+#: prefs.ui
+msgid "Icon beside value"
+msgstr "Значок поруч зі значенням"
+
+#: prefs.ui
+msgid "Text beside value"
+msgstr "Текст поруч зі значенням"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Текст над значенням"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Значок над значенням"
+
+#: prefs.ui
+msgid "Values only"
+msgstr "Лише значення"
+
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Монітор swap"
+
+#: prefs.ui
+msgid "Applies to both memory and swap"
+msgstr "Застосовується до пам'яті та swap"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Підпис на верхній панелі. Залиште порожнім, щоб використовувати типовий."
+
 #~ msgid "Battery slot to monitor"
 #~ msgstr "Акумуляторний слот для моніторингу"
 

@@ -727,6 +727,87 @@ msgstr "Processeur"
 msgid "Fan"
 msgstr "Ventilateur"
 
+#: prefs.ui
+msgid "Pinned"
+msgstr "Épinglés"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar."
+msgstr "Faites glisser pour modifier l'ordre dans la barre supérieure."
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "Ajouter un capteur"
+
+#: prefs.ui
+#: prefs.js
+msgid "Add"
+msgstr "Ajouter"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "Désépingler"
+
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "Vous pouvez aussi épingler ou désépingler des capteurs depuis le menu déroulant de Vitals. Les capteurs des sections désactivées ne sont pas affichés."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Aucun capteur épinglé"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Déplacer vers le haut"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Déplacer vers le bas"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Consommation électrique du processeur et de la mémoire. La plupart des systèmes n'autorisent que les administrateurs à lire ces capteurs."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Indicateur de la barre supérieure"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Afficher une icône ou un libellé avec chaque valeur. Modifiez les libellés dans « Épinglés »."
+
+#: prefs.ui
+msgid "Icon beside value"
+msgstr "Icône à côté de la valeur"
+
+#: prefs.ui
+msgid "Text beside value"
+msgstr "Texte à côté de la valeur"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Texte au-dessus de la valeur"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Icône au-dessus de la valeur"
+
+#: prefs.ui
+msgid "Values only"
+msgstr "Valeurs uniquement"
+
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Surveiller l'espace d'échange"
+
+#: prefs.ui
+msgid "Applies to both memory and swap"
+msgstr "S'applique à la mémoire et à l'espace d'échange"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Libellé dans la barre supérieure. Laissez vide pour utiliser la valeur par défaut."
+
 #~ msgid "Battery slot to monitor"
 #~ msgstr "Batterie a surveiller"
 

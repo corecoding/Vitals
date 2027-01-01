@@ -547,3 +547,84 @@ msgstr "Livre"
 #, fuzzy
 msgid "storage"
 msgstr "Monitorizar o armazenamento"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "Afixados"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar."
+msgstr "Arraste para alterar a ordem na barra superior."
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "Adicionar sensor"
+
+#: prefs.ui
+#: prefs.js
+msgid "Add"
+msgstr "Adicionar"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "Desafixar"
+
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "Também pode afixar ou desafixar sensores a partir do menu pendente do Vitals. Os sensores das secções desativadas não são apresentados."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Nenhum sensor afixado"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Mover para cima"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Mover para baixo"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Consumo de energia do processador e da memória. A maioria dos sistemas só permite que os administradores leiam estes sensores."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Indicador na barra superior"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Mostrar um ícone ou uma etiqueta de texto com cada valor. Edite as etiquetas em «Afixados»."
+
+#: prefs.ui
+msgid "Icon beside value"
+msgstr "Ícone ao lado do valor"
+
+#: prefs.ui
+msgid "Text beside value"
+msgstr "Texto ao lado do valor"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Texto acima do valor"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Ícone acima do valor"
+
+#: prefs.ui
+msgid "Values only"
+msgstr "Apenas valores"
+
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Monitorizar a troca"
+
+#: prefs.ui
+msgid "Applies to both memory and swap"
+msgstr "Aplica-se à memória e à troca"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Etiqueta na barra superior. Deixe em branco para usar a predefinida."

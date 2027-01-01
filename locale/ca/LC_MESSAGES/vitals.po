@@ -730,6 +730,87 @@ msgstr "Processador"
 msgid "Fan"
 msgstr "Ventilador"
 
+#: prefs.ui
+msgid "Pinned"
+msgstr "Fixats"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar."
+msgstr "Arrossegueu per canviar l'ordre a la barra superior."
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "Afegeix un sensor"
+
+#: prefs.ui
+#: prefs.js
+msgid "Add"
+msgstr "Afegeix"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "Deixa de fixar"
+
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "També podeu fixar o deixar de fixar sensors des del menú desplegable de Vitals. Els sensors de les seccions desactivades no es mostren."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "No hi ha cap sensor fixat"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Mou amunt"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Mou avall"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Consum d'energia del processador i la memòria. La majoria de sistemes només permeten llegir aquests sensors als administradors."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Indicador de la barra superior"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Mostra una icona o una etiqueta de text amb cada valor. Editeu les etiquetes a «Fixats»."
+
+#: prefs.ui
+msgid "Icon beside value"
+msgstr "Icona al costat del valor"
+
+#: prefs.ui
+msgid "Text beside value"
+msgstr "Text al costat del valor"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Text sobre el valor"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Icona sobre el valor"
+
+#: prefs.ui
+msgid "Values only"
+msgstr "Només els valors"
+
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Monitor d'intercanvi"
+
+#: prefs.ui
+msgid "Applies to both memory and swap"
+msgstr "S'aplica tant a la memòria com a l'intercanvi"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Etiqueta de la barra superior. Deixeu-la buida per utilitzar la predeterminada."
+
 #~ msgid "Battery slot to monitor"
 #~ msgstr "Ranura de bateria que cal monitoritzar"
 

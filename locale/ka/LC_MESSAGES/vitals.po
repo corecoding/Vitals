@@ -738,3 +738,84 @@ msgstr "პროცესორი"
 #: sensors.js:759
 msgid "Fan"
 msgstr "ვენტილატორი"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "მიმაგრებული"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar."
+msgstr "გადაათრიეთ ზედა ზოლში მიმდევრობის შესაცვლელად."
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "სენსორის დამატება"
+
+#: prefs.ui
+#: prefs.js
+msgid "Add"
+msgstr "დამატება"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "მოხსნა"
+
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "სენსორების მიმაგრება ან მოხსნა Vitals-ის ჩამოსაშლელი მენიუდანაც შეგიძლიათ. გამორთული სექციების სენსორები ნაჩვენები არაა."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "მიმაგრებული სენსორები არაა"
+
+#: prefs.js
+msgid "Move up"
+msgstr "აწევა"
+
+#: prefs.js
+msgid "Move down"
+msgstr "ჩამოწევა"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "პროცესორისა და მეხსიერების ენერგომოხმარება. სისტემების უმეტესობა ამ სენსორების წაკითხვის უფლებას მხოლოდ ადმინისტრატორებს აძლევს."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "ზედა ზოლის ინდიკატორი"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "თითოეულ მნიშვნელობასთან ხატულის ან ტექსტური წარწერის ჩვენება. წარწერების ჩასწორება შეგიძლიათ განყოფილებაში „მიმაგრებული“."
+
+#: prefs.ui
+msgid "Icon beside value"
+msgstr "ხატულა მნიშვნელობის გვერდით"
+
+#: prefs.ui
+msgid "Text beside value"
+msgstr "ტექსტი მნიშვნელობის გვერდით"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "ტექსტი მნიშვნელობის ზემოთ"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "ხატულა მნიშვნელობის ზემოთ"
+
+#: prefs.ui
+msgid "Values only"
+msgstr "მხოლოდ მნიშვნელობები"
+
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "სვაპის მონიტორი"
+
+#: prefs.ui
+msgid "Applies to both memory and swap"
+msgstr "ვრცელდება მეხსიერებასა და სვაპზე"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "ზედა ზოლის წარწერა. ნაგულისხმევის გამოსაყენებლად დატოვეთ ცარიელი."

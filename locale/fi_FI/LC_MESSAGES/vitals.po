@@ -544,3 +544,84 @@ msgstr "Vapaana"
 #, fuzzy
 msgid "storage"
 msgstr "Valvo tallennustilaa"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "Kiinnitetyt"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar."
+msgstr "Muuta järjestystä yläpalkissa vetämällä."
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "Lisää anturi"
+
+#: prefs.ui
+#: prefs.js
+msgid "Add"
+msgstr "Lisää"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "Irrota"
+
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "Voit kiinnittää tai irrottaa antureita myös Vitalsin pudotusvalikosta. Pois käytöstä olevien osioiden antureita ei näytetä."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Ei kiinnitettyjä antureita"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Siirrä ylös"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Siirrä alas"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Suorittimen ja muistin virrankulutus. Useimmissa järjestelmissä vain ylläpitäjät voivat lukea näitä antureita."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Yläpalkin ilmaisin"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Näytä jokaisen arvon yhteydessä kuvake tai tekstiselite. Muokkaa selitteitä kohdassa ”Kiinnitetyt”."
+
+#: prefs.ui
+msgid "Icon beside value"
+msgstr "Kuvake arvon vieressä"
+
+#: prefs.ui
+msgid "Text beside value"
+msgstr "Teksti arvon vieressä"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Teksti arvon yläpuolella"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Kuvake arvon yläpuolella"
+
+#: prefs.ui
+msgid "Values only"
+msgstr "Vain arvot"
+
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Valvo sivutustilaa"
+
+#: prefs.ui
+msgid "Applies to both memory and swap"
+msgstr "Koskee sekä muistia että sivutustilaa"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Yläpalkin selite. Jätä tyhjäksi käyttääksesi oletusta."

@@ -26,7 +26,7 @@
 
 import GObject from 'gi://GObject';
 
-import {colorsKeyForSensor, hwmonPrefixes} from './helpers/catalog.js';
+import {colorsKeyForSensor} from './helpers/catalog.js';
 import {getUsageColor} from './helpers/colors.js';
 import {CacheFile} from './helpers/cacheFile.js';
 
@@ -49,6 +49,15 @@ const ESSENTIAL_SERIES_KEYS = new Set([
     '__network-tx_max__',
 ]);
 
+// 1536 bytes with a unit of 1024 is [1.5, 1]: the scaled value, and how many steps up it is
+const autoScale = (value, unit) => {
+    if (!(value > 0)) return [value, 0];
+
+    let exp = Math.max(0, Math.floor(Math.log(value) / Math.log(unit)));
+    if (value >= Math.pow(unit, exp) * (unit - 0.05)) exp++;
+    return [value / Math.pow(unit, exp), exp];
+};
+
 export const Values = GObject.registerClass({
        GTypeName: 'Values',
 }, class Values extends GObject.Object {
@@ -66,7 +75,7 @@ export const Values = GObject.registerClass({
         this._timePointCallback = null;
         this._cacheFile = new CacheFile('history.json');
         this._unsavedPoints = {}; // newest points per series that are not in the cache file
-        this._graphableFormats = ['temp', 'in', 'fan', 'percent', 'hertz', 'memory', 'speed', 'storage', 'watt', 'watt-gpu', 'milliamp', 'milliamp-hour', 'load'];
+        this._graphableFormats = ['temp', 'in', 'fan', 'percent', 'hertz', 'memory', 'speed', 'storage', 'watt', 'watt-gpu', 'load'];
         this.resetHistory();
         this._recordHistoryChart = this._settings.get_boolean('show-history-chart');
     }
@@ -247,9 +256,7 @@ export const Values = GObject.registerClass({
         if (value === null)
             return { text: 'N/A', style: '' };
         let use_higher_precision = this._settings.get_boolean('use-higher-precision');
-        let memory_measurement = this._settings.get_int('memory-measurement')
-        let storage_measurement = this._settings.get_int('storage-measurement')
-        let use_bps = (this._settings.get_int('network-speed-format') == 1);
+        let one_or_two_decimals = use_higher_precision ? '%.2f %s' : '%.1f %s';
 
         let format = '';
         let ending = '';
@@ -280,87 +287,43 @@ export const Values = GObject.registerClass({
                 break;
             case 'in': // voltage
                 value = value / 1000;
-                format = ((value >= 0) ? '+' : '-') + ((use_higher_precision)?'%.2f %s':'%.1f %s');
+                format = ((value >= 0) ? '+' : '-') + one_or_two_decimals;
                 ending = 'V';
                 break;
             case 'power': // hwmon reports microwatts
                 value = value / 1000000;
-                format = (use_higher_precision)?'%.2f %s':'%.1f %s';
+                format = one_or_two_decimals;
                 ending = 'W';
                 break;
             case 'hertz':
-                if (value > 0) {
-                    exp = Math.max(0, Math.floor(Math.log(value) / Math.log(unit)));
-                    if (value >= Math.pow(unit, exp) * (unit - 0.05)) exp++;
-                    value = parseFloat((value / Math.pow(unit, exp)));
-                }
-
-                format = (use_higher_precision)?'%.2f %s':'%.1f %s';
+                [value, exp] = autoScale(value, unit);
+                format = one_or_two_decimals;
                 ending = hertz[exp];
                 break;
             case 'memory':
-                unit = (memory_measurement)?1000:1024;
-
-                if (value > 0) {
-                    value *= unit;
-                    exp = Math.floor(Math.log(value) / Math.log(unit));
-                    if (value >= Math.pow(unit, exp) * (unit - 0.05)) exp++;
-                    value = parseFloat((value / Math.pow(unit, exp)));
-                }
-
-                format = (use_higher_precision)?'%.2f %s':'%.1f %s';
-
-                if (memory_measurement)
-                    ending = decimal[exp];
-                else
-                    ending = binary[exp];
-
-                break;
             case 'storage':
-                unit = (storage_measurement)?1000:1024;
+            case 'storage-speed':
+                let use_decimal = this._settings.get_int(sensorClass == 'memory' ? 'memory-measurement' : 'storage-measurement');
+                unit = use_decimal ? 1000 : 1024;
+                // memory is reported in kilobytes
+                if (sensorClass == 'memory' && value > 0) value *= unit;
 
-                if (value > 0) {
-                    exp = Math.floor(Math.log(value) / Math.log(unit));
-                    if (value >= Math.pow(unit, exp) * (unit - 0.05)) exp++;
-                    value = parseFloat((value / Math.pow(unit, exp)));
-                }
-
-                format = (use_higher_precision)?'%.2f %s':'%.1f %s';
-
-                if (storage_measurement)
-                    ending = decimal[exp];
-                else
-                    ending = binary[exp];
-
+                [value, exp] = autoScale(value, unit);
+                format = one_or_two_decimals;
+                ending = (use_decimal ? decimal : binary)[exp];
+                if (sensorClass == 'storage-speed') ending += '/s';
                 break;
             case 'speed':
+                let use_bps = this._settings.get_int('network-speed-format') == 1;
                 let fixed_unit = this._settings.get_int('network-speed-unit');
+                if (use_bps && value > 0) value *= 8;
 
-                if (value > 0) {
-                    if (use_bps) value *= 8;
-
-                    if (fixed_unit > 0) {
-                        // fixed unit: force to K (exp=1) or M (exp=2)
-                        exp = fixed_unit;
-                        value = parseFloat((value / Math.pow(unit, exp)));
-                    } else {
-                        // auto: current behavior
-                        exp = Math.floor(Math.log(value) / Math.log(unit));
-                        if (value >= Math.pow(unit, exp) * (unit - 0.05)) exp++;
-                        value = parseFloat((value / Math.pow(unit, exp)));
-                    }
-                } else {
-                    exp = 0;
-                }
-
-                format = (use_higher_precision)?'%.1f %s':'%.0f %s';
-
-                if (use_bps) {
-                    ending = decimal[exp].replace('B', 'bps');
-                } else {
-                    ending = decimal[exp] + '/s';
-                }
-
+                // a fixed unit is 1 for K or 2 for M
+                [value, exp] = fixed_unit > 0 && value > 0
+                    ? [value / Math.pow(unit, fixed_unit), fixed_unit]
+                    : autoScale(value, unit);
+                format = use_higher_precision ? '%.1f %s' : '%.0f %s';
+                ending = use_bps ? decimal[exp].replace('B', 'bps') : decimal[exp] + '/s';
                 break;
             case 'runtime':
             case 'uptime':
@@ -381,34 +344,22 @@ export const Values = GObject.registerClass({
 
                 format = '%s';
                 break;
-            case 'milliamp':
-                format = (use_higher_precision)?'%.1f %s':'%d %s';
-                value = value / 1000;
-                ending = 'mA';
-                break;
-            case 'milliamp-hour':
-                format = (use_higher_precision)?'%.1f %s':'%d %s';
-                value = value / 1000;
-                ending = 'mAh';
-                break;
             case 'watt':
-                format = (
-                    ((value > 0) ? '+' : '') + ((use_higher_precision)?'%.2f %s':'%.1f %s')
-                );
+                format = ((value > 0) ? '+' : '') + one_or_two_decimals;
                 value = value / 1000000;
                 ending = 'W';
                 break;
             case 'watt-gpu':
-                format = (use_higher_precision)?'%.2f %s':'%.1f %s';
+                format = one_or_two_decimals;
                 ending = 'W';
                 break;
             case 'watt-hour':
-                format = (use_higher_precision)?'%.2f %s':'%.1f %s';
+                format = one_or_two_decimals;
                 value = value / 1000000;
                 ending = 'Wh';
                 break;
             case 'load':
-                format = (use_higher_precision)?'%.2f %s':'%.1f %s';
+                format = one_or_two_decimals;
                 value = parseFloat(value);
                 break;
             case 'pcie':
@@ -438,180 +389,101 @@ export const Values = GObject.registerClass({
 
     returnIfDifferent(dwell, label, value, type, format, key) {
         let output = [];
+        let add = (label, value, format, type, key) => {
+            let { text, style } = this._legible(value, format, type, key);
+            output.push({ label, value: text, style, type, key });
+        };
+
+        let isTraffic = type == 'network-rx' || type == 'network-tx';
 
         // Use one history bucket for network-<cc> types (geo IP), except for rx/tx.
         let historyType = (/^network-(?!rx$|tx$)[a-z]{2}(?:-group)?$/.test(type)) ? 'network' : type;
 
         // make sure the keys exist
-        if (!(historyType in this._history)) this._history[historyType] = {};
+        let history = this._history[historyType] ??= {};
+        let previous = history[key];
 
         // Record essential series every poll even when the displayed value is unchanged
-        if (this._recordHistoryChart && ESSENTIAL_SERIES_KEYS.has(key) &&
-            historyType != 'network-rx' && historyType != 'network-tx' &&
-            typeof value === 'number') {
+        if (!isTraffic && typeof value === 'number')
             this._pushTimePoint(key, value, format);
-        }
 
         // no sense in continuing when the raw value has not changed
-        if (historyType != 'network-rx' && historyType != 'network-tx' &&
-            key in this._history[historyType] && this._history[historyType][key][1] == value)
-                return output;
+        if (!isTraffic && previous && previous[1] == value)
+            return output;
 
         // is the value different from last time?
         let legible = this._legible(value, format, type, key);
 
         // don't return early when dealing with network traffic
-        if (historyType != 'network-rx' && historyType != 'network-tx') {
+        if (!isTraffic) {
             // only update when we are coming through for the first time, or if a value has changed
-            if (key in this._history[historyType] && this._history[historyType][key][0] == legible.text)
+            if (previous && previous[0] == legible.text)
                 return output;
 
             // add label as it was sent from sensors class; type stays e.g. network-us for display/icons
             output.push({ label, value: legible.text, style: legible.style, type, key });
-
-            // History chart only needs the essential series — skip other sensors
         }
 
         // save previous values to update screen on changes only
-        let previousValue = this._history[historyType][key];
-        this._history[historyType][key] = [legible.text, value];
+        history[key] = [legible.text, value];
 
         // process average, min and max values
-        if (type in hwmonPrefixes) {
-            let vals = Object.values(this._history[type]).map(x => parseFloat(x[1]));
+        if (this._sensorIcons[type]?.hwmon) {
+            let vals = Object.values(history).map(x => parseFloat(x[1]));
+            let avg = vals.reduce((a, b) => a + b) / vals.length;
 
             // show value in group even if there is one value present
-            let sum = vals.reduce((a, b) => a + b);
-            let avg = this._legible(sum / vals.length, format, type, null);
-            output.push({
-                label: type,
-                value: avg.text,
-                style: avg.style,
-                type: type + '-group',
-                key: '',
-            });
+            add(type, avg, format, type + '-group', '');
 
             // If only one value is present, don't display avg, min and max
             if (vals.length > 1) {
-                let avgKey = '__' + type + '_avg__';
-                avg = this._legible(sum / vals.length, format, type, avgKey);
-                output.push({
-                    label: 'Average',
-                    value: avg.text,
-                    style: avg.style,
-                    type,
-                    key: avgKey,
-                });
-
-                // calculate Minimum value
-                let min = Math.min(...vals);
-                let minKey = '__' + type + '_min__';
-                let minFormatted = this._legible(min, format, type, minKey);
-                output.push({
-                    label: 'Minimum',
-                    value: minFormatted.text,
-                    style: minFormatted.style,
-                    type,
-                    key: minKey,
-                });
-
-                // calculate Maximum value
-                let max = Math.max(...vals);
-                let maxKey = '__' + type + '_max__';
-                let maxFormatted = this._legible(max, format, type, maxKey);
-                output.push({
-                    label: 'Maximum',
-                    value: maxFormatted.text,
-                    style: maxFormatted.style,
-                    type,
-                    key: maxKey,
-                });
+                add('Average', avg, format, type, '__' + type + '_avg__');
+                add('Minimum', Math.min(...vals), format, type, '__' + type + '_min__');
+                add('Maximum', Math.max(...vals), format, type, '__' + type + '_max__');
             }
-        } else if (type == 'network-rx' || type == 'network-tx') {
+        } else if (isTraffic) {
             let direction = type.split('-')[1];
 
             // appends total upload and download for all interfaces for #216
-            let vals = Object.values(this._history[type]).map(x => parseFloat(x[1]));
-            let sum = vals.reduce((partialSum, a) => partialSum + a, 0);
-            let bootKey = '__' + type + '_boot__';
-            let boot = this._legible(sum, format, type, bootKey);
-            output.push({
-                label: 'Boot ' + direction,
-                value: boot.text,
-                style: boot.style,
-                type,
-                key: bootKey,
-            });
+            let sum = Object.values(history).reduce((total, x) => total + parseFloat(x[1]), 0);
+            add('Boot ' + direction, sum, format, type, '__' + type + '_boot__');
 
             // per-iface byte counter at first sight; session = sum of deltas (#234)
             if (!(key in this._networkSpeedOffset))
                 this._networkSpeedOffset[key] = value;
 
             let sessionBytes = 0;
-            for (let k in this._history[type]) {
-                let cur = parseFloat(this._history[type][k][1]);
+            for (let k in history) {
+                let cur = parseFloat(history[k][1]);
                 sessionBytes += cur - (this._networkSpeedOffset[k] ?? cur);
             }
-
-            let sessionKey = '__' + type + '_ses__';
-            let session = this._legible(sessionBytes, format, type, sessionKey);
-            output.push({
-                label: 'Session ' + direction,
-                value: session.text,
-                style: session.style,
-                type,
-                key: sessionKey,
-            });
+            add('Session ' + direction, sessionBytes, format, type, '__' + type + '_ses__');
 
             // calculate speed for this interface. No previous sample, a zero
             // baseline, or a counter reset (VPN/tunnel recycle) is not a rate.
-            let prevBytes = previousValue ? parseFloat(previousValue[1]) : 0;
+            let prevBytes = previous ? parseFloat(previous[1]) : 0;
             let speed = (prevBytes && value >= prevBytes) ? (value - prevBytes) / dwell : 0;
-            let speedFormatted = this._legible(speed, 'speed', type, key);
-
-            output.push({
-                label,
-                value: speedFormatted.text,
-                style: speedFormatted.style,
-                type,
-                key,
-            });
+            add(label, speed, 'speed', type, key);
 
             // store speed for Device report
-            if (!(direction in this._networkSpeeds)) this._networkSpeeds[direction] = {};
-            if (!(label in this._networkSpeeds[direction])) this._networkSpeeds[direction][label] = 0;
+            let speeds = this._networkSpeeds[direction] ??= {};
+            speeds[label] ??= 0;
 
             // store value for next go around
             if (value > 0 || (value == 0 && !this._settings.get_boolean('hide-zeros')))
-                this._networkSpeeds[direction][label] = speed;
+                speeds[label] = speed;
 
             // calculate total upload and download device speed
-            for (let dir in this._networkSpeeds) {
-                let sumNum = 0;
-                for (let iface in this._networkSpeeds[dir])
-                    sumNum += parseFloat(this._networkSpeeds[dir][iface]);
-
-                let deviceKey = '__network-' + dir + '_max__';
-                let device = this._legible(sumNum, 'speed', 'network-' + dir, deviceKey);
-                output.push({
-                    label: 'Device ' + dir,
-                    value: device.text,
-                    style: device.style,
-                    type: 'network-' + dir,
-                    key: deviceKey,
-                });
+            for (let direction in this._networkSpeeds) {
+                let total = Object.values(this._networkSpeeds[direction]).reduce((a, b) => a + b, 0);
+                let deviceKey = '__network-' + direction + '_max__';
+                add('Device ' + direction, total, 'speed', 'network-' + direction, deviceKey);
                 // Device rx/tx totals are the network series used by the history chart
-                this._pushTimePoint(deviceKey, sumNum, 'speed');
+                this._pushTimePoint(deviceKey, total, 'speed');
+
                 // append download speed to group itself
-                if (dir == 'rx') {
-                    output.push({
-                        label: type,
-                        value: device.text,
-                        style: device.style,
-                        type: type + '-group',
-                        key: '',
-                    });
-                }
+                if (direction == 'rx')
+                    add(type, total, 'speed', type + '-group', '');
             }
         }
 

@@ -568,3 +568,84 @@ msgstr "Boş"
 #: sensors.js:471
 msgid "storage"
 msgstr "depolama"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "Sabitlenenler"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar."
+msgstr "Üst çubuktaki sırayı değiştirmek için sürükleyin."
+
+#: prefs.ui
+msgid "Add sensor"
+msgstr "Algılayıcı ekle"
+
+#: prefs.ui
+#: prefs.js
+msgid "Add"
+msgstr "Ekle"
+
+#: prefs.js
+msgid "Unpin"
+msgstr "Sabitlemeyi kaldır"
+
+#: prefs.ui
+msgid "You can also pin or unpin sensors from the Vitals dropdown menu. Sensors in sections that are turned off are not listed."
+msgstr "Algılayıcıları Vitals açılır menüsünden de sabitleyebilir veya sabitlemelerini kaldırabilirsiniz. Kapalı bölümlerdeki algılayıcılar listelenmez."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "Sabitlenmiş algılayıcı yok"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Yukarı taşı"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Aşağı taşı"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "İşlemci ve bellek güç tüketimi. Çoğu sistem bu algılayıcıları yalnızca yöneticilerin okumasına izin verir."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Üst çubuk göstergesi"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Her değerle birlikte bir simge veya metin etiketi göster. Etiketleri “Sabitlenenler” bölümünde düzenleyin."
+
+#: prefs.ui
+msgid "Icon beside value"
+msgstr "Değerin yanında simge"
+
+#: prefs.ui
+msgid "Text beside value"
+msgstr "Değerin yanında metin"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Değerin üstünde metin"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Değerin üstünde simge"
+
+#: prefs.ui
+msgid "Values only"
+msgstr "Yalnızca değerler"
+
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Takası izle"
+
+#: prefs.ui
+msgid "Applies to both memory and swap"
+msgstr "Hem bellek hem de takas için geçerlidir"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Üst çubuk etiketi. Varsayılanı kullanmak için boş bırakın."
