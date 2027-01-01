@@ -33,6 +33,7 @@ import * as FileModule from './helpers/file.js';
 // these return promises when no callback is passed
 Gio._promisify(Gio.DBusConnection.prototype, 'call');
 Gio._promisify(Gio.File.prototype, 'query_filesystem_info_async');
+Gio._promisify(Gio.File.prototype, 'query_info_async');
 const UPOWER_KIND_UPS = 3;
 
 const HYBRID_LABELS = {
@@ -75,8 +76,7 @@ export const Sensors = GObject.registerClass({
         this._frameMonitorAccTime = 0;
         this._frameMonitorCurrentHz = 0;
 
-        this._storageDevice = '';
-        this._findStorageDevice();
+        this._storageDevice = this._findStorageDevice();
         this._lastRead = 0;
         this._lastWrite = 0;
     }
@@ -115,16 +115,21 @@ export const Sensors = GObject.registerClass({
         }).catch(err => { });
     }
 
-    _findStorageDevice() {
-        new FileModule.File('/proc/mounts').read("\n").then(lines => {
-            for (let line of lines) {
-                let loadArray = line.trim().split(/\s+/);
-                if (loadArray[1] == this._settings.get_string('storage-path')) {
-                    this._storageDevice = loadArray[0];
-                    break;
-                }
-            }
-        }).catch(err => { });
+    async _findStorageDevice() {
+        let lines = await new FileModule.File('/proc/mounts').read("\n").catch(() => []);
+        let mounts = lines.map(line => line.split(' '));
+        let mount = mounts.find(mount => mount[1] == this._settings.get_string('storage-path'));
+        return mount ? this._resolveDevice(mount[0]) : '';
+    }
+
+    // Encrypted and LVM disks are mounted by a link such as /dev/mapper/luks-..., but
+    // /proc/diskstats lists the device it points to, such as dm-0.
+    async _resolveDevice(path) {
+        let device = Gio.File.new_for_path(path);
+        let info = await device.query_info_async('standard::symlink-target',
+            Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, GLib.PRIORITY_DEFAULT, null).catch(() => null);
+        let target = info?.get_attribute_byte_string('standard::symlink-target');
+        return target ? device.get_parent().resolve_relative_path(target).get_path() : path;
     }
 
     query(callback, dwell, wantedKeys) {
@@ -463,10 +468,11 @@ export const Sensors = GObject.registerClass({
         }).catch(err => { });
 
         // check disk performance stats
-        new FileModule.File('/proc/diskstats').read("\n").then(lines => {
+        new FileModule.File('/proc/diskstats').read("\n").then(async lines => {
+            let device = await this._storageDevice;
             for (let line of lines) {
                 let loadArray = line.trim().split(/\s+/);
-                if ('/dev/' + loadArray[2] == this._storageDevice) {
+                if ('/dev/' + loadArray[2] == device) {
                     var read = (loadArray[5] * 512);
                     var write = (loadArray[9] * 512);
                     this._returnValue(callback, 'Read total', read, 'storage', 'storage');
