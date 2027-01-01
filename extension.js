@@ -672,23 +672,18 @@ var VitalsMenuButton = GObject.registerClass({
                 }
             }
 
+            // Country can change independently of the address. Clear stale flags too.
+            if (key === '_network_public_ip_') {
+                const iconKey = type === 'network' ? 'icon' : 'icon-' + type.slice('network-'.length);
+                const gicon = Gio.icon_new_for_string(this._sensorIconPath('network', iconKey));
+                const panelIcon = this._hotItems[key]?.get_first_child();
+                if (panelIcon instanceof St.Icon) panelIcon.gicon = gicon;
+                const row = this._sensorMenuItems[key];
+                if (row) row.gicon = gicon;
+            }
+
             let items = this._values.returnIfDifferent(dwell, label, value, type, format, key);
             for (let item of items) {
-                if (item.type.startsWith('network-') && item.type.length == 10 && item.type != 'network-rx' && item.type != 'network-tx') {
-                    // Geo / flags: stable key (no country in key); type stays network-<cc> for icon-us etc.
-                    const stem = item.type.slice('network-'.length);
-                    let flagGIcon = Gio.icon_new_for_string(this._sensorIconPath('network', 'icon-' + stem));
-                    if (this._hotItems[item.key]) {
-                        // change icon in menu bar
-                        let icon = this._hotItems[item.key].get_first_child();
-                        if (icon instanceof St.Icon)
-                        icon.gicon = flagGIcon;
-                    }
-                    // change icon in dropdown
-                    let menuRow = this._sensorMenuItems[item.key];
-                    if (menuRow) menuRow.gicon = flagGIcon;
-                }
-
                 this._updateDisplay(_(item.label), item.value, item.type, item.key, item.style);
             }
         }, dwell, wantedKeys);
