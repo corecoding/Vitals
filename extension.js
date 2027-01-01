@@ -16,7 +16,7 @@ import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/ex
 import * as Values from './values.js';
 import * as MenuItem from './menuItem.js';
 import * as SensorCatalog from './helpers/catalog.js';
-import { PanelIndicator, defaultPanelLabel, pinnedSensors } from './helpers/pinned.js';
+import { PanelIndicator, defaultPanelLabel, pinnedSensors, setSensorPinned } from './helpers/pinned.js';
 import { upgradeSettings } from './helpers/upgrade.js';
 
 let vitalsMenu;
@@ -235,34 +235,6 @@ var VitalsMenuButton = GObject.registerClass({
         return button;
     }
 
-    _removeMissingHotSensors(hotSensors) {
-        for (let i = hotSensors.length - 1; i >= 0; i--) {
-            let sensor = hotSensors[i];
-
-            // make sure default icon (if any) stays visible
-            if (sensor == '_default_icon_') continue;
-
-            // removes sensors that are no longer available
-            if (!this._sensorMenuItems[sensor]) {
-                hotSensors.splice(i, 1);
-                this._removeHotItem(sensor);
-            }
-        }
-
-        return hotSensors;
-    }
-
-    _saveHotSensors(hotSensors) {
-        // removes any sensors that may not currently be available
-        hotSensors = this._removeMissingHotSensors(hotSensors);
-
-        this._settings.set_strv('hot-sensors', hotSensors.filter(
-            function(item, pos) {
-                return hotSensors.indexOf(item) == pos;
-            }
-        ));
-    }
-
     _initializeTimer() {
         this._destroyTimer();
 
@@ -407,13 +379,6 @@ var VitalsMenuButton = GObject.registerClass({
             this._querySensors();
     }
 
-    _redrawHotSensors() {
-        this._removeHotItems();
-        this._drawMenu();
-        this._values.resetHistory(this._numGpus);
-        this._querySensors();
-    }
-
     _redrawMenu() {
         for (let key in this._sensorMenuItems) {
             if (key.includes('-group')) continue;
@@ -427,7 +392,10 @@ var VitalsMenuButton = GObject.registerClass({
             this._groups[groupName].icon.gicon = Gio.icon_new_for_string(this._sensorIconPath(groupName));
 
         this._sensors.resetHistory(false);
-        this._redrawHotSensors();
+        this._removeHotItems();
+        this._drawMenu();
+        this._values.resetHistory(this._numGpus);
+        this._querySensors();
     }
 
     _drawMenu() {
@@ -498,28 +466,9 @@ var VitalsMenuButton = GObject.registerClass({
 
         let item = new MenuItem.MenuItem(gicon, key, sensor.label, sensor.value, this._hotLabels[key]);
         item.connect('toggle', (self) => {
+            // the top bar follows this setting, see _syncHotItems()
             let hotSensors = this._settings.get_strv('hot-sensors');
-
-            if (self.checked) {
-                // add selected sensor to panel
-                hotSensors.push(self.key);
-            } else {
-                // remove selected sensor from panel
-                hotSensors.splice(hotSensors.indexOf(self.key), 1);
-            }
-
-            if (hotSensors.length <= 0) {
-                // add generic icon to panel when no sensors are selected
-                hotSensors.push('_default_icon_');
-            } else {
-                let defIconPos = hotSensors.indexOf('_default_icon_');
-                if (defIconPos >= 0)
-                    hotSensors.splice(defIconPos, 1);
-            }
-
-            // this code is called asynchronously - make sure to save it for next round
-            this._saveHotSensors(hotSensors);
-            this._redrawHotSensors();
+            this._settings.set_strv('hot-sensors', setSensorPinned(hotSensors, self.key, self.checked));
         });
 
         this._sensorMenuItems[key] = item;
