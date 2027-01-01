@@ -131,6 +131,7 @@ export const Values = GObject.registerClass({
 
                 break;
             case 'storage':
+            case 'storage-speed':
                 unit = (storage_measurement)?1000:1024;
 
                 if (value > 0) {
@@ -145,6 +146,8 @@ export const Values = GObject.registerClass({
                     ending = decimal[exp];
                 else
                     ending = binary[exp];
+
+                if (sensorClass == 'storage-speed') ending += '/s';
 
                 break;
             case 'speed':

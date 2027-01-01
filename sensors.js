@@ -485,9 +485,9 @@ export const Sensors = GObject.registerClass({
                     this._returnValue(callback, 'Write total', write, 'storage', 'storage');
                     // skip rates until counters are seeded (same pattern as processor cores)
                     if (this._lastRead > 0)
-                        this._returnValue(callback, 'Read rate', (read - this._lastRead) / dwell, 'storage', 'storage');
+                        this._returnValue(callback, 'Read rate', (read - this._lastRead) / dwell, 'storage', 'storage-speed');
                     if (this._lastWrite > 0)
-                        this._returnValue(callback, 'Write rate', (write - this._lastWrite) / dwell, 'storage', 'storage');
+                        this._returnValue(callback, 'Write rate', (write - this._lastWrite) / dwell, 'storage', 'storage-speed');
                     this._lastRead = read;
                     this._lastWrite = write;
                     break;
