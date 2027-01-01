@@ -1,23 +1,27 @@
-/* Shared sensor catalog for shell and preferences. */
+/* Shared sensor catalog for shell and preferences.
+ *
+ * icon, icon-<variant>   file in icons/<style>/
+ * text, text-<variant>   default top bar label when the indicator is set to text
+ * hwmon                  sysfs file prefix for hardware monitor sensors (temp1_input, in0_input, ...)
+ * colorFormats           value formats that support color thresholds
+ */
 export const sensorCatalog = {
-    'temperature' : { 'icon': 'temperature-symbolic.svg', colorFormats: ['temp'] },
-        'voltage' : { 'icon': 'voltage-symbolic.svg' },
-            'fan' : { 'icon': 'fan-symbolic.svg', colorFormats: ['fan'] },
-          'power' : { 'icon': 'power-symbolic.svg' },
-         'memory' : { 'icon': 'memory-symbolic.svg', 'icon-swap': 'swap-symbolic.svg', colorFormats: ['percent'] },
-      'processor' : { 'icon': 'cpu-symbolic.svg', colorFormats: ['percent'] },
-         'system' : { 'icon': 'system-symbolic.svg', colorFormats: ['load'] },
-        'network' : { 'icon': 'network-symbolic.svg',
-                   'icon-rx': 'network-download-symbolic.svg',
-                   'icon-tx': 'network-upload-symbolic.svg'
+    'temperature' : { 'icon': 'temperature-symbolic.svg', 'text': 'TEMP', hwmon: 'temp', colorFormats: ['temp'] },
+        'voltage' : { 'icon': 'voltage-symbolic.svg', 'text': 'VOLT', hwmon: 'in' },
+            'fan' : { 'icon': 'fan-symbolic.svg', 'text': 'FAN', hwmon: 'fan', colorFormats: ['fan'] },
+          'power' : { 'icon': 'power-symbolic.svg', 'text': 'PWR', hwmon: 'power' },
+         'memory' : { 'icon': 'memory-symbolic.svg', 'text': 'RAM', colorFormats: ['percent'] },
+           'swap' : { 'icon': 'swap-symbolic.svg', 'text': 'SWAP', colorFormats: ['percent'] },
+      'processor' : { 'icon': 'cpu-symbolic.svg', 'text': 'CPU', colorFormats: ['percent'] },
+         'system' : { 'icon': 'system-symbolic.svg', 'text': 'SYS', colorFormats: ['load'] },
+        'network' : { 'icon': 'network-symbolic.svg', 'text': 'NET',
+                   'icon-rx': 'network-download-symbolic.svg', 'text-rx': 'DL',
+                   'icon-tx': 'network-upload-symbolic.svg', 'text-tx': 'UL'
         },
-        'storage' : { 'icon': 'storage-symbolic.svg' },
-        'battery' : { 'icon': 'battery-symbolic.svg', colorFormats: ['percent'] },
-            'gpu' : { 'icon': 'gpu-symbolic.svg', colorFormats: ['percent'] }
+        'storage' : { 'icon': 'storage-symbolic.svg', 'text': 'DISK' },
+        'battery' : { 'icon': 'battery-symbolic.svg', 'text': 'BAT', colorFormats: ['percent'] },
+            'gpu' : { 'icon': 'gpu-symbolic.svg', 'text': 'GPU', colorFormats: ['percent'] }
         };
-
-// hwmon sensor type -> sysfs file prefix (temp1_input, in0_input, ...)
-export const hwmonPrefixes = { 'temperature': 'temp', 'voltage': 'in', 'fan': 'fan', 'power': 'power' };
 
 export function sensorGroupFromType(type) {
     let group = (type || '').replace(/-group$/, '');

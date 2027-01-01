@@ -544,3 +544,67 @@ msgstr "Libre"
 #, fuzzy
 msgid "storage"
 msgstr "Monitor del almacenamiento"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "Fijados"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr "Arrastre para cambiar el orden en el panel superior. Fije o desfije sensores desde el menú desplegable de Vitals."
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "No hay sensores fijados"
+
+#: prefs.js
+msgid "Move up"
+msgstr "Mover hacia arriba"
+
+#: prefs.js
+msgid "Move down"
+msgstr "Mover hacia abajo"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "Consumo de energía del procesador y la memoria. La mayoría de los sistemas solo permiten a los administradores leer estos sensores."
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "Indicador del panel superior"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "Mostrar un icono o una etiqueta de texto con cada valor. Edite las etiquetas en «Fijados»."
+
+#: prefs.ui
+msgid "Icon beside value"
+msgstr "Icono junto al valor"
+
+#: prefs.ui
+msgid "Text beside value"
+msgstr "Texto junto al valor"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "Texto sobre el valor"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "Icono sobre el valor"
+
+#: prefs.ui
+msgid "None"
+msgstr "Ninguno"
+
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "Monitor del intercambio"
+
+#: prefs.ui
+msgid "Applies to both memory and swap"
+msgstr "Se aplica tanto a la memoria como al intercambio"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "Etiqueta del panel superior. Déjela vacía para usar la predeterminada."

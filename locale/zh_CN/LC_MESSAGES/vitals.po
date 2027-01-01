@@ -369,6 +369,10 @@ msgstr "已分配"
 msgid "Swap"
 msgstr "交换"
 
+#: sensors.js
+msgid "Swap Used"
+msgstr "交换区已用"
+
 #: sensors.js:189
 msgid "Average"
 msgstr "平均"
@@ -533,3 +537,67 @@ msgstr "剩余"
 #: sensors.js:471
 msgid "storage"
 msgstr "存储"
+
+#: prefs.ui
+msgid "Pinned"
+msgstr "已固定"
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr "拖动以更改顶栏中的顺序。可在 Vitals 下拉菜单中固定或取消固定传感器。"
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr "没有已固定的传感器"
+
+#: prefs.js
+msgid "Move up"
+msgstr "上移"
+
+#: prefs.js
+msgid "Move down"
+msgstr "下移"
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr "处理器和内存的功耗。大多数系统只允许管理员读取这些传感器。"
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr "顶栏指示器"
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr "在每个数值旁显示图标或文字标签。可在“已固定”中编辑标签。"
+
+#: prefs.ui
+msgid "Icon beside value"
+msgstr "图标在数值旁边"
+
+#: prefs.ui
+msgid "Text beside value"
+msgstr "文字在数值旁边"
+
+#: prefs.ui
+msgid "Text above value"
+msgstr "文字在数值上方"
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr "图标在数值上方"
+
+#: prefs.ui
+msgid "None"
+msgstr "无"
+
+#: prefs.ui
+msgid "Monitor swap"
+msgstr "监测交换空间"
+
+#: prefs.ui
+msgid "Applies to both memory and swap"
+msgstr "同时适用于内存和交换空间"
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
+msgstr "顶栏标签。留空则使用默认值。"

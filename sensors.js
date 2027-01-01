@@ -29,7 +29,6 @@ import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
 import * as SubProcessModule from './helpers/subprocess.js';
 import * as FileModule from './helpers/file.js';
-import {hwmonPrefixes} from './helpers/catalog.js';
 
 let GTop, hasGTop = true;
 try {
@@ -193,7 +192,7 @@ export const Sensors = GObject.registerClass({
                 continue;
             }
 
-            if (sensor in hwmonPrefixes) {
+            if (this._sensorIcons[sensor].hwmon) {
                 // wantedKeys filters individual hwmon files when the menu is closed
                 this._queryTempVoltFan(callback, sensor, wantedKeys);
 
@@ -204,8 +203,9 @@ export const Sensors = GObject.registerClass({
             }
         }
 
-        // /proc/cpuinfo readers above already hold this poll's promise
+        // readers above already hold this poll's promises
         this._cpuinfo = null;
+        this._meminfo = null;
     }
 
     _queryTempVoltFan(callback, type, wantedKeys) {
@@ -229,34 +229,39 @@ export const Sensors = GObject.registerClass({
         }
     }
 
-    _queryMemory(callback) {
-        // check memory info
-        new FileModule.File('/proc/meminfo').read().then(lines => {
-            let m = Object.fromEntries([...lines.matchAll(/^(\w+):\s+(\d+)/gm)].map(x => [x[1], +x[2]]));
-            let total = m.MemTotal || 0, avail = m.MemAvailable || 0, swapTotal = m.SwapTotal || 0;
-            let swapFree = m.SwapFree || 0, cached = m.Cached || 0, memFree = m.MemFree || 0;
+    // shared by memory and swap within one poll
+    _readMeminfo() {
+        return this._meminfo ??= new FileModule.File('/proc/meminfo').read().then(lines =>
+            Object.fromEntries([...lines.matchAll(/^(\w+):\s+(\d+)/gm)].map(x => [x[1], +x[2]])));
+    }
 
+    _queryMemory(callback) {
+        this._readMeminfo().then(m => {
+            let total = m.MemTotal || 0, avail = m.MemAvailable || 0;
             let used = total - avail;
             let utilized = total ? used / total : 0;
-            let swapUsed = swapTotal - swapFree;
-            let swapUtilized = swapTotal ? swapUsed / swapTotal : 0;
 
             this._returnValue(callback, 'Usage', utilized, 'memory', 'percent');
             this._returnValue(callback, 'memory', utilized, 'memory-group', 'percent');
             this._returnValue(callback, 'Physical', total, 'memory', 'memory');
             this._returnValue(callback, 'Available', avail, 'memory', 'memory');
             this._returnValue(callback, 'Allocated', used, 'memory', 'memory');
-            this._returnValue(callback, 'Cached', cached, 'memory', 'memory');
-            this._returnValue(callback, 'Free', memFree, 'memory', 'memory');
+            this._returnValue(callback, 'Cached', m.Cached || 0, 'memory', 'memory');
+            this._returnValue(callback, 'Free', m.MemFree || 0, 'memory', 'memory');
+        }).catch(err => { });
+    }
 
-            // swap shares /proc/meminfo with memory, so there is no separate read to skip
-            if (!this._settings.get_boolean('include-memory-swap'))
-                return;
+    _querySwap(callback) {
+        this._readMeminfo().then(m => {
+            let total = m.SwapTotal || 0, free = m.SwapFree || 0;
+            let used = total - free;
+            let utilized = total ? used / total : 0;
 
-            this._returnValue(callback, 'Swap Total', swapTotal, 'memory', 'memory');
-            this._returnValue(callback, 'Swap Free', swapFree, 'memory', 'memory');
-            this._returnValue(callback, 'Swap Used', swapUsed, 'memory', 'memory');
-            this._returnValue(callback, 'Swap Usage', swapUtilized, 'memory', 'percent');
+            this._returnValue(callback, 'Usage', utilized, 'swap', 'percent');
+            this._returnValue(callback, 'swap', utilized, 'swap-group', 'percent');
+            this._returnValue(callback, 'Total', total, 'swap', 'memory');
+            this._returnValue(callback, 'Used', used, 'swap', 'memory');
+            this._returnValue(callback, 'Free', free, 'swap', 'memory');
         }).catch(err => { });
     }
 
@@ -1028,10 +1033,12 @@ export const Sensors = GObject.registerClass({
 
         // process sensor_types now so it is not called multiple times below
         let sensor_types = {};
-        for (let [type, prefix] of Object.entries(hwmonPrefixes)) {
+        for (let [type, {hwmon}] of Object.entries(this._sensorIcons)) {
+            if (!hwmon) continue;
+
             this._tempVoltFanSensors[type] = {};
             if (this._settings.get_boolean('show-' + type))
-                sensor_types[prefix] = type;
+                sensor_types[hwmon] = type;
         }
 
         let coreNumbersPromise = this._readCoreNumbers();
@@ -1386,7 +1393,7 @@ export const Sensors = GObject.registerClass({
         if (label == 'Package id 1') label = 'Processor 1';
         label = label.replace('Package id', 'CPU');
 
-        for (let type in hwmonPrefixes) {
+        for (let type in this._tempVoltFanSensors) {
             // check if this label already exists
             if (label in this._tempVoltFanSensors[type]) {
                 for (let i = 2; i <= 9; i++) {

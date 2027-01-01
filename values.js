@@ -26,7 +26,7 @@
 
 import GObject from 'gi://GObject';
 
-import {sensorCatalog, colorsKeyForSensor, hwmonPrefixes} from './helpers/catalog.js';
+import {colorsKeyForSensor} from './helpers/catalog.js';
 import {getUsageColor} from './helpers/colors.js';
 
 const cbFun = (d, c) => {
@@ -282,7 +282,7 @@ export const Values = GObject.registerClass({
         this._history[historyType][key] = [legible.text, value];
 
         // process average, min and max values
-        if (type in hwmonPrefixes) {
+        if (this._sensorIcons[type]?.hwmon) {
             let vals = Object.values(this._history[type]).map(x => parseFloat(x[1]));
 
             // show value in group even if there is one value present

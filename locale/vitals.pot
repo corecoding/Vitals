@@ -114,7 +114,6 @@ msgstr ""
 msgid "Use fixed widths"
 msgstr ""
 
-#: prefs.ui:328
 #: schemas/org.gnome.shell.extensions.vitals.gschema.xml:171
 msgid "Hide icons in top bar"
 msgstr ""
@@ -749,4 +748,68 @@ msgstr ""
 
 #: sensors.js:759
 msgid "Fan"
+msgstr ""
+
+#: prefs.ui
+msgid "Pinned"
+msgstr ""
+
+#: prefs.ui
+msgid "Drag to change the order in the top bar. Pin or unpin sensors from the Vitals dropdown menu."
+msgstr ""
+
+#: prefs.ui
+msgid "No sensors pinned"
+msgstr ""
+
+#: prefs.js
+msgid "Move up"
+msgstr ""
+
+#: prefs.js
+msgid "Move down"
+msgstr ""
+
+#: prefs.ui
+msgid "Processor and memory power usage. Most systems only allow administrators to read these sensors."
+msgstr ""
+
+#: prefs.ui
+msgid "Top bar indicator"
+msgstr ""
+
+#: prefs.ui
+msgid "Show an icon or a text label with each value. Edit the labels under Pinned."
+msgstr ""
+
+#: prefs.ui
+msgid "Icon beside value"
+msgstr ""
+
+#: prefs.ui
+msgid "Text beside value"
+msgstr ""
+
+#: prefs.ui
+msgid "Text above value"
+msgstr ""
+
+#: prefs.ui
+msgid "Icon above value"
+msgstr ""
+
+#: prefs.ui
+msgid "None"
+msgstr ""
+
+#: prefs.ui
+msgid "Monitor swap"
+msgstr ""
+
+#: prefs.ui
+msgid "Applies to both memory and swap"
+msgstr ""
+
+#: prefs.js
+msgid "Top bar label. Leave empty to use the default."
 msgstr ""
