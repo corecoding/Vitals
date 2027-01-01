@@ -61,6 +61,12 @@ export const Sensors = GObject.registerClass({
         this._addSettingChangedSignal('update-time', this._reconfigureNvidiaSmiProcess.bind(this));
         this._addSettingChangedSignal('network-public-ip-interval', () => {this._next_public_ip_check = 0;});
         this._addSettingChangedSignal('network-public-ip-provider', () => {this._next_public_ip_check = 0;});
+        this._addSettingChangedSignal('storage-path', () => {
+            this._storageDevice = this._findStorageDevice();
+            this._storageSpace = null;
+            this._lastRead = 0;
+            this._lastWrite = 0;
+        });
         //this._addSettingChangedSignal('include-static-gpu-info', this._reconfigureNvidiaSmiProcess.bind(this));
 
         this._gpu_drm_vendors = null;
@@ -497,9 +503,11 @@ export const Sensors = GObject.registerClass({
         if (this._storageSpace) return;
 
         let attributes = 'filesystem::size,filesystem::free,filesystem::used';
-        this._storageSpace = Gio.File.new_for_path(this._settings.get_string('storage-path'))
+        let request = this._storageSpace = Gio.File.new_for_path(this._settings.get_string('storage-path'))
             .query_filesystem_info_async(attributes, GLib.PRIORITY_DEFAULT, null)
             .catch(() => null).then(info => {
+                // the path was changed while waiting
+                if (request !== this._storageSpace) return;
                 this._storageSpace = null;
 
                 // a missing path reads as zero

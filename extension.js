@@ -78,6 +78,7 @@ var VitalsMenuButton = GObject.registerClass({
             'changed::position-in-panel', this._positionInPanelChanged.bind(this),
             'changed::menu-centered', this._positionInPanelChanged.bind(this),
             'changed::hot-sensors', this._syncHotItems.bind(this),
+            'changed::storage-path', this._storagePathChanged.bind(this),
             this);
 
         let settings = [ 'use-higher-precision', 'alphabetize', 'hide-zeros',
@@ -103,6 +104,21 @@ var VitalsMenuButton = GObject.registerClass({
     }
 
     _thresholdColorsChanged() {
+        this._values.resetHistory(this._numGpus);
+        this._querySensors();
+    }
+
+    // Start the section over, as the new path may not have disk speeds to show.
+    _storagePathChanged() {
+        for (let key in this._sensorMenuItems) {
+            if (!key.startsWith('_storage_')) continue;
+            this._sensorMenuItems[key].destroy();
+            delete this._sensorMenuItems[key];
+        }
+
+        for (let key in this._hotLabels)
+            if (key.startsWith('_storage_')) this._hotLabels[key].text = '';
+
         this._values.resetHistory(this._numGpus);
         this._querySensors();
     }
