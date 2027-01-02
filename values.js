@@ -119,8 +119,8 @@ export const Values = GObject.registerClass({
             case 'storage-speed':
                 let use_decimal = this._settings.get_int(sensorClass == 'memory' ? 'memory-measurement' : 'storage-measurement');
                 unit = use_decimal ? 1000 : 1024;
-                // memory is reported in kilobytes
-                if (sensorClass == 'memory' && value > 0) value *= unit;
+                // memory is reported in units of 1024 bytes
+                if (sensorClass == 'memory' && value > 0) value *= 1024;
 
                 [value, exp] = autoScale(value, unit);
                 format = one_or_two_decimals;
