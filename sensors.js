@@ -890,10 +890,10 @@ export const Sensors = GObject.registerClass({
         this._returnStaticGpuValue(callback, 'Temperature Limit', parseInt(staticInfo['temp_limit']) * 1000, typeName, 'temp');
 
         this._returnGpuValue(callback, 'Memory Usage', parseInt(mem_used) / parseInt(mem_total), typeName, 'percent');
-        this._returnGpuValue(callback, 'Memory Total', parseInt(mem_total) * 1000, typeName, 'memory');
-        this._returnGpuValue(callback, 'Memory Used', parseInt(mem_used) * 1000, typeName, 'memory');
-        this._returnGpuValue(callback, 'Memory Reserved', parseInt(mem_reserved) * 1000, typeName, 'memory');
-        this._returnGpuValue(callback, 'Memory Free', parseInt(mem_free) * 1000, typeName, 'memory');
+        this._returnGpuValue(callback, 'Memory Total', parseInt(mem_total) * 1024, typeName, 'memory');
+        this._returnGpuValue(callback, 'Memory Used', parseInt(mem_used) * 1024, typeName, 'memory');
+        this._returnGpuValue(callback, 'Memory Reserved', parseInt(mem_reserved) * 1024, typeName, 'memory');
+        this._returnGpuValue(callback, 'Memory Free', parseInt(mem_free) * 1024, typeName, 'memory');
 
         this._returnGpuValue(callback, 'Memory Utilization', parseInt(util_mem) * 0.01, typeName, 'percent');
         this._returnGpuValue(callback, 'Utilization', parseInt(util_gpu) * 0.01, typeName, 'percent');
@@ -927,7 +927,6 @@ export const Sensors = GObject.registerClass({
     }
 
     _readGpuDrm(callback) {
-        const unit = this._settings.get_int('memory-measurement') ? 1000 : 1024;
         for (let z = 0; z < this._gpu_drm_indices.length; z++) {
             let i = this._gpu_drm_indices[z];
             const typeName = 'gpu#' + (z + 1);
@@ -959,10 +958,10 @@ export const Sensors = GObject.registerClass({
                     this._returnGpuGroupHeader(callback, typeName, null);
                 });
                 new FileModule.File(cardBase + 'mem_info_vram_used').read().then(value => {
-                    this._returnGpuValue(callback, 'Memory Used', parseInt(value) / unit, typeName, 'memory');
+                    this._returnGpuValue(callback, 'Memory Used', parseInt(value) / 1024, typeName, 'memory');
                 }).catch(err => { });
                 new FileModule.File(cardBase + 'mem_info_vram_total').read().then(value => {
-                    this._returnGpuValue(callback, 'Memory Total', parseInt(value) / unit, typeName, 'memory');
+                    this._returnGpuValue(callback, 'Memory Total', parseInt(value) / 1024, typeName, 'memory');
                 }).catch(err => { });
             }
         }
