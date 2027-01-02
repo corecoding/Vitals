@@ -227,6 +227,11 @@ export const Values = GObject.registerClass({
         return this._legible(rawValue, format, null, key).text;
     }
 
+    formatMemory(bytes) {
+        const unit = this._settings.get_int('memory-measurement') ? 1000 : 1024;
+        return this._legible(bytes / unit, 'memory', null).text;
+    }
+
     /** Threshold color from preferences for a percentage, as used for the live sensors. */
     percentStyle(type, percent, key) {
         return this._styleFor(percent, type, 'percent', key);

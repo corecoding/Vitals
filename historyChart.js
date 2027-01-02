@@ -688,9 +688,8 @@ export const HistoryChartMenuItem = GObject.registerClass({
 
     _formatProcValueFor(metricId, proc) {
         if (metricId === 'memory') {
-            const mib = (proc.rss || 0) / (1024 * 1024);
             const pct = this._procPercent(metricId, proc);
-            return `${mib >= 10 ? Math.round(mib) : mib.toFixed(1)} MiB · ${pct}%`;
+            return `${this._values.formatMemory(proc.bytes)} · ${pct}%`;
         }
         if (metricId === 'network')
             return this._values.getMetricLines(metricId)

@@ -457,29 +457,46 @@ export const ProcessSampler = GObject.registerClass({
                     const row = memByName.get(entry.name) || {
                         name: entry.name,
                         rss: 0,
+                        pids: [],
                         count: 0,
                     };
                     row.rss += entry.rssBytes;
+                    row.pids.push(entry.pid);
                     row.count += 1;
                     memByName.set(entry.name, row);
                 }
             }
 
             const topCpu = Array.from(cpuByName.values()).sort((a, b) => b.cpu - a.cpu);
-            const topMemory = Array.from(memByName.values()).sort((a, b) => b.rss - a.rss);
+            const topMemory = this._topMemory(Array.from(memByName.values()));
 
             this._snapshots.dropBefore(now - this._maxAge());
             this._snapshots.push(now);
             this._unsaved++;
             const newest = this._snapshots.length - 1;
             this._snapshots.setList(newest, LIST_CPU, topCpu, 'cpu');
-            this._snapshots.setList(newest, LIST_MEMORY, topMemory, 'rss');
+            this._snapshots.setList(newest, LIST_MEMORY, topMemory, 'bytes');
             this._snapshots.setList(newest, LIST_NETWORK, this._latestTopNetwork, 'net');
         }
 
         this._prev = next;
         this._nameByPid = new Map(Array.from(next.values(), entry => [entry.pid, entry.name]));
         this._lastSampleAt = now;
+    }
+
+    // Ranked without the memory that processes share, such as libraries, as it would be counted
+    // again for each of them. System Monitor does the same. That takes another file per process,
+    // so programs whose total is too small to make the list are skipped.
+    _topMemory(rows) {
+        const top = [];
+        for (const row of rows.sort((a, b) => b.rss - a.rss)) {
+            if (top.length >= TOP_N && row.rss <= top[TOP_N - 1].bytes)
+                break;
+            row.bytes = row.pids.reduce((sum, pid) => sum + this._readOwnMemory(pid), 0);
+            top.push(row);
+            top.sort((a, b) => b.bytes - a.bytes);
+        }
+        return top;
     }
 
     /**
@@ -533,13 +550,13 @@ export const ProcessSampler = GObject.registerClass({
             topCpu: this._snapshots.getList(index, LIST_CPU)
                 .map(({ name, value, count }) => ({ name, count, cpu: value })),
             topMemory: this._snapshots.getList(index, LIST_MEMORY)
-                .map(({ name, value, count }) => ({ name, count, rss: value, mem: this._memFraction(value) })),
+                .map(({ name, value, count }) => ({ name, count, bytes: value, mem: this._memFraction(value) })),
             topNetwork: this._snapshots.getNetworkList(index),
         };
     }
 
-    _memFraction(rss) {
-        return this._memTotalBytes > 0 ? rss / this._memTotalBytes : 0;
+    _memFraction(bytes) {
+        return this._memTotalBytes > 0 ? bytes / this._memTotalBytes : 0;
     }
 
     /**
@@ -737,6 +754,16 @@ export const ProcessSampler = GObject.registerClass({
             // the process is gone
         }
         return kernelName;
+    }
+
+    _readOwnMemory(pid) {
+        try {
+            const bytes = GLib.file_get_contents(`/proc/${pid}/statm`)[1];
+            const [, resident, shared] = new TextDecoder('utf-8').decode(bytes).split(' ');
+            return (resident - shared) * this._pageSize;
+        } catch (e) {
+            return 0; // the process is gone
+        }
     }
 
     _readStatSync(pid) {
